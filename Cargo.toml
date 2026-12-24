@@ -1,0 +1,15 @@
+[package]
+name="mandate-spike"
+version="0.1.0"
+edition="2021"
+publish=false
+
+[dev-dependencies]
+soroban-sdk={version="=28.0.0", features=["testutils"]}
+stellar-tokens="=0.8.0"
+ed25519-dalek={version="=2.2.0", features=["rand_core"]}
+rand_core={version="=0.6.4",features=["getrandom"]}
+sha2="=0.10.9"
+
+[profile.dev]
+debug=0

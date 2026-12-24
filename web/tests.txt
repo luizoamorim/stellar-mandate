@@ -1,0 +1,23 @@
+
+running 16 tests
+test signed::absent_or_incorrect_agent ... ok
+test signed::amount_and_replay ... ok
+test signed::expired_auth_before_mandate_expiry ... ok
+test signed::issue_requires_both_parties ... ok
+test signed::presigned_then_revoked_and_matched_control ... revoked=false holder=800 allowance=200
+revoked=true holder=850 allowance=250
+ok
+test signed::signature_required_by_host ... ok
+test tests::alternate_spender_with_allowance ... ok
+test tests::amount_substitution ... ok
+test tests::cap_across_transfers ... ok
+test tests::eligible_but_out_of_scope ... ok
+test tests::expiry_while_allowance_is_live ... ok
+test tests::issuer_can_veto ... ok
+test tests::missing_agent_authorization ... ok
+test tests::same_spender_two_agents_selective_revocation ... ok
+test tests::stale_sequence ... ok
+test tests::wrong_agent ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+

@@ -1,0 +1,14 @@
+/target/
+/test_snapshots/
+**/target/
+**/test_snapshots/
+.env*
+!.env.example
+.DS_Store
+*.log
+*.pem
+*.key
+.stellar/
+.soroban/
+secrets/
+node_modules/
