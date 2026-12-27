@@ -22,7 +22,7 @@ Mandate keeps the single spender and the single allowance. It adds a per-agent p
 
 ## How to run
 
-Use Node.js 24 and a modern browser. The browser simulation needs no package installation, wallet, credentials, RPC endpoint or funds. Run this command from the repository root.
+Use Node.js 20 or newer and a modern browser. We tested with Node.js 24.10.0. The browser simulation needs no package installation, wallet, credentials, RPC endpoint or funds. Run this command from the repository root.
 
 ```sh
 node web/tools/build-dist.mjs && node web/tools/serve-dist.mjs
@@ -69,7 +69,7 @@ sequenceDiagram
     X->>G: ctx(from, to) must be empty
 ```
 
-The contracts make no `try_` calls. Any failure stops the whole invocation and reverts every change: balances, allowance, staged context, spending and sequence. The tests check this ([atomicity tests](integration-tests/tests/atomicity.rs)).
+The contracts make no `try_` calls. Any failure stops the whole invocation and reverts the contract-state changes made by that invocation: balances, allowance, staged context, spending and sequence. The tests check this ([atomicity tests](integration-tests/tests/atomicity.rs)).
 
 | Contract | Role |
 |---|---|
@@ -99,13 +99,13 @@ The table distinguishes two local environments from the planned Testnet demonstr
 |---|---|---|---|
 | **Browser simulation** (`web/`) | A JavaScript model of the two journeys, with the same values as the contracts | None. Prepared orders are simulated. | 93 unit tests, 284 browser checks on the source and 278 on the built site, all passing |
 | **Local Soroban host** (`integration-tests/`) | The four contracts, natively and as compiled Wasm, on `soroban-env-host` 28.0.2 | Real Ed25519 signatures with test keys generated for each run | Full contract suites passing in both modes (below) |
-| **Stellar Testnet** (`scripts/testnet/`, `infra/testnet/`) | Nothing deployed yet. The tooling runs offline only, and network writes are locked in the plan. | None | No verified deployment IDs or on-chain transaction receipts. See the [evidence register](docs/TESTNET-EVIDENCE.md). |
+| **Stellar Testnet** (`scripts/testnet/`, `infra/testnet/`) | The deployment workflow has been tested offline. The plan blocks network writes. Read-only network checks do not demonstrate contract execution. | None | No verified deployment IDs or on-chain transaction receipts. See the [evidence register](docs/TESTNET-EVIDENCE.md). |
 
-**Results on the local host.** Measured on the integration commit `5eeecf8`. These counts describe that revision.
+**Results on the local host.** Measured on the integration commit `5eeecf8`, except where noted. The contracts and the web demo have not changed since that revision.
 
 - Every Wasm file builds identically twice from the locked sources. Only the Gate changes between interface packages v1 and v2.
 - The contract matrix passes natively and as Wasm. The earlier regression suite has 27 tests per mode. The event and independence suites have 16 tests per mode, and native and Wasm produce the same 90 result lines. The ported reference suite has 51 tests. The ABI, generated-client and resource tests also pass.
-- The offline Testnet tooling passes 334 tests on Python 3.14 and on Python 3.9. The 22 shared feed-delivery cases give 44 out of 44 correct decisions.
+- The offline Testnet tooling passes 354 tests on Python 3.14 and on Python 3.9 at commit `d787a5b`, which adds the I-04 recovery tests to the 334 measured at `5eeecf8`. The 22 shared feed-delivery cases give 44 out of 44 correct decisions.
 
 | Wasm (v2 package) | Bytes | SHA-256 |
 |---|---:|---|

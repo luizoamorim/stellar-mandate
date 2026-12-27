@@ -85,7 +85,7 @@ RUST_BIN="$(dirname "$(rustup which rustc)")"
 env -i HOME="$T/home" TMPDIR="$T/tmp" PATH="$RUST_BIN:/opt/homebrew/bin:/usr/bin:/bin" tests/testnet/run.sh
 ```
 
-The reference result for commit `5eeecf8` is 334 tests passing on Python 3.14.2 and on 3.9.6, with no skips. Without the Rust toolchain on `PATH`, one preflight test is skipped and gives its reason. Keep the original bytes of the intentionally malformed delivery vectors: one uses CRLF line endings, others contain invalid JSON and UTF-8.
+The reference result for commit `d787a5b` is 354 tests passing on Python 3.14.2 and on 3.9.6, with no skips. Commit `5eeecf8`, before the I-04 recovery tests, gave 334. Without the Rust toolchain on `PATH`, one preflight test is skipped and gives its reason. Keep the original bytes of the intentionally malformed delivery vectors: one uses CRLF line endings, others contain invalid JSON and UTF-8.
 
 ## 4. Build and test the contracts
 

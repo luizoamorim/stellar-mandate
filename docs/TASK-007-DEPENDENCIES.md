@@ -1,158 +1,169 @@
-# TASK-007 · Dependências e decisões (atualizado na R1)
+# TASK-007 · Dependencies and decisions
 
-Os identificadores abaixo aparecem em `infra/testnet/deploy-plan.json` (`blocked_by`), `identities.json` e `scenarios.v1.json`. Há ainda um bloqueio operacional, `P2-IDENTITIES`: as identidades só são criadas quando houver autorização.
+The identifiers below appear in `infra/testnet/deploy-plan.json` (`blocked_by`), `identities.json` and `scenarios.v1.json`. There is also an operational blocker, `P2-IDENTITIES`: the identities are created only once authorized.
 
-Legenda de estado:
+## Release status · 27 December 2026
 
-- **Decidido:** confirmado pelo coordenador.
-- **Recomendado:** adotado como padrão técnico, com a recomendação do Codex B. Ainda depende de confirmação e não autoriza operação.
-- **Pendente:** depende de outro agente ou de decisão.
+This update applies to the integrated source at `d787a5b`. It takes precedence over the dated records below. The deployment plan in that revision still controls which operations can run.
 
-Fontes: decisões do coordenador na abertura da R1; revisão independente do Codex B (`TASK-007-INDEPENDENT-REVIEW.md`, seção 8); plano da TASK-004 (Codex B). O plano da TASK-004 é proposta, não ABI definitiva.
+- **I-01.** The contracts, deployment tooling and demo are integrated. Local rebuilds reproduced the four v2 Wasm files. The plan still lists I-01 in `blocked_by`. Changing that restriction requires a separate decision.
+- **C-01.** The producer and the web reader agree on the offline delivery cases. The reader remains inactive and the public site excludes it. The demo shows a browser simulation. It does not display Testnet evidence.
+- **I-04 and I-04-W.** Recovery controls are integrated. I-04 still blocks uploads. The submission path must record the validity window before dispatch to resolve I-04-W. A missing terminal response is insufficient to prove that no submission occurred.
+- **Network status.** Read-only health observations on 27 December reported protocol 30. The four Wasm modules target protocol 28. Contract execution on this network remains unverified. Network writes are disabled.
 
-Resumo (após a TASK-004): 27 itens. São **5 decididos** (D-01, D-03, D-08, D-10 e A-02, agora entregue), **5 entregues pela TASK-004 em revisão** (A-01, A-03, A-04, A-06 parcial, A-08), **14 recomendados** e **3 pendentes** (A-05, A-07, C-01). A integração acrescentou 6 bloqueios (I-01, I-02, I-03, R-04, E-01 e P2-ONLINE), além do P2-IDENTITIES, que já existia.
+Section 0000 records the recovery change. Section 000 records the phase 2 R3 position on 26 December. Sections 00 through 3 preserve earlier decisions and may refer to work completed since then.
 
-## 0000. Remediação I-04 (27/12/2026, branch `fix/task-007-i04-recovery`) · prevalece sobre §000 para I-04
+Status legend:
 
-Somente I-04 mudou; o restante de §000 vale como está. Detalhes em [TASK-007-I04-RECOVERY.md](TASK-007-I04-RECOVERY.md).
+- **Decided:** confirmed by the project owner.
+- **Recommended:** adopted as the technical default after independent review. It still needs confirmation and does not authorize any operation.
+- **Pending:** depends on another work track or on a decision.
 
-| ID | Estado | O que a remediação fez | O que ainda depende de quem |
+Sources: the project owner's decisions at the start of round R1; section 8 of the independent review of the phase 1 tooling (verdict `PASS_OFFLINE_WITH_CONDITIONS`), an internal AI-assisted review that is not distributed, whose items are recorded in the tables below; and the TASK-004 implementation plan. That plan is a proposal, not the final ABI. The final ABI is in [TASK-004-CONTRACT-INTERFACES.md](TASK-004-CONTRACT-INTERFACES.md).
+
+Summary (after TASK-004): 27 items. **5 are decided** (D-01, D-03, D-08, D-10 and A-02, now delivered), **5 were delivered by TASK-004 and are under review** (A-01, A-03, A-04, A-06 in part, A-08), **14 are recommended** and **3 are pending** (A-05, A-07, C-01). Integration added 6 blockers (I-01, I-02, I-03, R-04, E-01 and P2-ONLINE), on top of the existing P2-IDENTITIES.
+
+## 0000. I-04 remediation (27/12/2026, branch `fix/task-007-i04-recovery`) · supersedes §000 for I-04
+
+This section records the change to I-04 at the time of the recovery review. For subsequent integration work, see the release status above. Details in [TASK-007-I04-RECOVERY.md](TASK-007-I04-RECOVERY.md).
+
+| ID | Status | What the remediation did | What still depends on whom |
 | --- | --- | --- | --- |
-| I-04 | Aberto, **ainda bloqueio explícito dos uploads**; pendência do Codex B corrigida offline, aguardando revisão | Reconhecimento vinculado à tentativa (run, passo, tentativa, início, hash; `binding: attempt/v1`); uma tentativa nova do mesmo passo nunca herda reconhecimento, e um `RUN_ID` repetido não a cobre (exige token da tentativa); entradas antigas (run, passo) não cobrem nada; avaliação na criação, na retomada **e antes de cada escrita**. Marcador durável `submission` (`not_started` → `started` antes de iniciar a CLI): interrupção antes dele é comprovadamente inofensiva e repetida, depois dele é incerta. `deploy abandon` (o run nunca mais retoma nem escreve, sem resolver nada) e `deploy uncertain` (tokens). Schema aceita a observação `NOT_FOUND` de uma tentativa `unknown` | **Codex B:** revisar. **Coordenação:** decidir se I-04 sai de `blocked_by` dos uploads. **I-04-W (rede):** caminho de submissão que grave a janela de validade antes do envio; sem ele, `not_submitted` continua inalcançável e uma tentativa sem hash ou sem resposta terminal só sai por abandono e novo namespace |
+| I-04 | Open, **still an explicit blocker of the uploads**. The offline correction passed independent review and is merged into this tree. | Acknowledgment bound to the attempt (run, step, attempt, start, hash; `binding: attempt/v1`). A new attempt of the same step never inherits an acknowledgment, and a repeated `RUN_ID` does not cover it (the attempt token is required). Old (run, step) entries cover nothing. Evaluation at creation, at resume **and before every write**. Durable `submission` marker (`not_started` → `started` before the CLI starts): an interruption before it is provably harmless and is repeated, after it the attempt is uncertain. `deploy abandon` (the run never resumes or writes again, and nothing is resolved) and `deploy uncertain` (tokens). The schema accepts the `NOT_FOUND` observation of an `unknown` attempt | **Project owner:** decide whether I-04 leaves the `blocked_by` of the uploads. **I-04-W (network):** a submission path that records the validity window before sending. Without it, `not_submitted` remains unreachable, and an attempt with no hash or no terminal response can only be left by abandoning the run and using a new namespace |
 
-## 000. Estado após a Fase 2 R3 (26/12/2026) · prevalece sobre §00 e as tabelas abaixo
+## 000. Historical state after phase 2 R3 (26/12/2026) · supersedes §00 at that date
 
-A R3 alterou somente F-03 (F-03-R2), I-04 (limite de `running` interrompido) e a referência histórica ao R-04 no comentário do plano e do mapa de erros. O restante da tabela é o estado da R2, preservado. Detalhes em [TASK-007-PHASE-2-R3-REPORT.md](TASK-007-PHASE-2-R3-REPORT.md).
+R3 changed only F-03 (F-03-R2), I-04 (the limit for an interrupted `running` step) and the historical reference to R-04 in the comments of the plan and of the error map. The rest of the table is the R2 state, preserved. Details in [TASK-007-PHASE-2-R3-REPORT.md](TASK-007-PHASE-2-R3-REPORT.md).
 
-Decisões da coordenação na R2: contratos v2 aprovados para integração local, eventos com esquema v1, feed `mandate.testnet.feed/v1`, namespace padrão `v2`, design do frontend congelado, C-01 aprovado e escritas de rede bloqueadas.
+Project owner's decisions in R2: v2 contracts approved for local integration, events with schema v1, feed `mandate.testnet.feed/v1`, default namespace `v2`, frontend design frozen, C-01 approved and network writes blocked.
 
-| ID | Estado | O que a R2 fez | O que ainda depende de quem |
+| ID | Status | What R2 did | What still depends on whom |
 | --- | --- | --- | --- |
-| N-01 | **Fechado** | Regra única `pipeline.resolve_namespace` em previsão, criação, derivação e retomada. Padrão do plano `v2`, sem `v1` implícito, `v1` reservado (`salt_scheme.reserved_namespaces`). Run existente usa sempre o namespace gravado, e uma mudança explícita é recusada. Namespace já usado por outro run na mesma rede é recusado na criação e na previsão. Os 4 IDs previstos são iguais aos persistidos (testes de paridade) | — |
-| R-04 | **Encerrado** | Codex A: TASK-004_FINAL `PASS` e V2_PACKAGE_FINAL `PASS`. Retirado dos uploads no plano (revisão `phase-2-r2-offline`). Na R3 o comentário do plano (revisão `phase-2-r3-offline`, mesmos 68 passos) e o do mapa de erros deixaram de citar a revisão como em andamento | TASK-005_R1 e TASK-006_LOCAL seguem `PASS_WITH_CONDITIONS` (F-01 logs da entrega, F-02 errata), a cargo de **Claude A**, sem efeito nos bytes |
-| E-01 | **Decidido** | Pacote v2 (Gate `f7871d1a…`, eventos v1) no conjunto `task-005`, pin `SHA256SUMS 3cd365e5…` | — |
-| I-01 | Aberto | Bytes verificados nos dois conjuntos | **Integração dos branches** (coordenação, fora desta rodada): workspace, crates, lock e toolchain para `rebuild_wasm` + `compare_rebuild` idênticos |
-| I-02 | Aberto | Coerência do bootstrap verificada offline | **Rede + A-05:** dupla autorização de `issue` e agente com relayer, em ensaio autorizado |
-| I-03 | Aberto, **agora bloqueio explícito dos 4 deploys** | ABI integral (formato 2); formato de eventos documentado; ingestão independe do formato do id | **Rede (simulação autorizada):** codificação JSON de structs e nomes nos construtores (`--cfg`) e invocações, forma dos retornos, forma de `getEvents` (`topicJson`/`valueJson`, i128, id/cursor) |
-| I-04 | Aberto, **agora bloqueio explícito dos uploads** (primeiras escritas) | Tratamento conservador: sem resposta terminal o passo fica `unknown`, nunca é reenviado (nem com `--retry-failed`). A consulta `NOT_FOUND` fica vinculada ao hash. Um novo run na mesma rede é recusado enquanto outro tiver escrita `unknown`, salvo `--acknowledge-unknown` registrado no manifesto. O namespace do run abandonado continua ocupado. **R3:** uma escrita deixada `running` por um run sem lock vivo (processo morto no meio da escrita) conta como `unknown`; um run com lock vivo e escrita `running` é escrita em andamento, recusada sem possibilidade de reconhecimento; a avaliação dos outros runs também acontece na **retomada**, e cada reconhecimento fica gravado uma vez no manifesto do run que o fez. Limite: o lock de run é um arquivo com pid, válido só nesta máquina e neste diretório de estado; a relabelagem para `unknown` continua acontecendo ao retomar o run original | **Coordenação, antes da primeira escrita:** aprovar um caminho comprovado de recuperação (janela de validade gravada antes do envio) ou decidir explicitamente a política de indisponibilidade e abandono. **Abandonar um run não desfaz efeitos** |
-| F-03 | **Fechado offline após F-03-R2 (R3)**; ingestão contínua não liberada | Store durável por (rede, Gate): página aplicada inteira ou nada, cursores opacos (só igualdade), geração esperada, reentrega da última página idempotente, ordem (ledger, chegada), rejeições persistidas e deduplicadas, conflito sem efeito, revalidação de todas as provas ao restaurar, escritor único, entrada operacional só com manifesto integralmente validado (plano, digest do plano, rede, run e digest do manifesto). **R3:** toda atualização, inclusive o reconhecimento de reentrega, acontece sob o lock e começa relendo o checkpoint persistido (existência, schema, rede, Gate, geração, cursor, digest do estado e digest dos bytes iguais à base da instância); base antiga é recusada sem gravar nada e invalida a instância. Falha **antes** da troca não avança disco nem memória; falha **depois** da troca invalida a instância. Instância invalidada só volta a ser usada após `reload()`, que revalida tudo | **Rede (I-03):** confirmar a forma real das páginas e do cursor. **Coordenação:** liberar a ingestão contínua só depois disso |
-| C-01 | **Aprovado; produtor pronto** | Caminho `public/testnet/current.json` e `public/testnet/feeds/feed.v1.<sha256>.json` (relativos à raiz do site). Tamanho e SHA-256 sobre os bytes brutos antes do UTF-8; `generated_at`, `feed_kind` e `projection` exatos; ponteiro com campos fixos; escritor único (lock **ao lado** do diretório servido); troca atômica com fsync. Só uma projeção pública válida é entregue. Vetores compartilhados em `infra/testnet/examples/delivery/` (22 casos) | **Claude C:** leitor do ponteiro no frontend (critérios 1–5 do parecer Codex C), sem alterar o design. **Coordenação:** ativar `PUBLIC_DISPLAY` só após evidência real revisada. Nada foi criado em `web/` |
-| C-05 | Corrigido na documentação | `ineligible` → `recipient_ineligible`; `issuer` é o ator | **Claude C:** alinhar o teste de tradução antes do leitor |
-| A-05 | Aberto | — | **Coordenação:** contas G ou de contrato por papel |
-| A-07 | Aberto, isolado | Cenário A `local_only` | **Contratos:** baseline A isolada, se desejada |
-| P2-IDENTITIES, P2-ONLINE | Abertos | — | **Coordenação:** autorizar identidades; **rede:** ledger atual para prazos |
+| N-01 | **Closed** | A single rule, `pipeline.resolve_namespace`, for prediction, creation, derivation and resume. The plan default is `v2`, with no implicit `v1`, and `v1` is reserved (`salt_scheme.reserved_namespaces`). An existing run always uses its recorded namespace, and an explicit change is refused. A namespace already used by another run on the same network is refused at creation and at prediction. The 4 predicted IDs equal the persisted ones (parity tests) | — |
+| R-04 | **Closed** | Independent contract review: TASK-004_FINAL `PASS` and V2_PACKAGE_FINAL `PASS`. Removed from the uploads in the plan (revision `phase-2-r2-offline`). In R3 the plan comment (revision `phase-2-r3-offline`, same 68 steps) and the error-map comment no longer describe that review as in progress | TASK-005_R1 and TASK-006_LOCAL remain `PASS_WITH_CONDITIONS` (F-01 delivery logs, F-02 erratum), assigned to the **contracts track**, with no effect on the bytes |
+| E-01 | **Decided** | Package v2 (Gate `f7871d1a…`, events v1) in set `task-005`, pin `SHA256SUMS 3cd365e5…` | — |
+| I-01 | Open | Bytes verified in both sets | **Branch integration** (project owner, outside this round): workspace, crates, lock and toolchain so that `rebuild_wasm` + `compare_rebuild` produce identical results |
+| I-02 | Open | Bootstrap coherence verified offline | **Network + A-05:** dual authorization of `issue`, and the agent with the relayer, in an authorized rehearsal |
+| I-03 | Open, **now an explicit blocker of the 4 deploys** | Full ABI (format 2); event format documented; ingestion does not depend on the id format | **Network (authorized simulation):** JSON encoding of structs and names in the constructors (`--cfg`) and invocations, shape of the return values, shape of `getEvents` (`topicJson`/`valueJson`, i128, id/cursor) |
+| I-04 | Open, **now an explicit blocker of the uploads** (the first writes) | Conservative handling: without a terminal response the step stays `unknown` and is never resent (not even with `--retry-failed`). The `NOT_FOUND` query is bound to the hash. A new run on the same network is refused while another one has an `unknown` write, unless `--acknowledge-unknown` is recorded in the manifest. The namespace of an abandoned run stays occupied. **R3:** a write left `running` by a run with no live lock (process died during the write) counts as `unknown`; a run with a live lock and a `running` write is a write in progress, refused with no possibility of acknowledgment; the other runs are also evaluated at **resume**, and each acknowledgment is recorded once in the manifest of the run that made it. Limit: the run lock is a file with a pid, valid only on this machine and in this state directory; relabeling to `unknown` still happens when the original run is resumed | **Project owner, before the first write:** approve a proven recovery path (validity window recorded before sending) or explicitly decide the policy for unavailability and abandonment. **Abandoning a run does not undo effects** |
+| F-03 | **Closed offline after F-03-R2 (R3)**; continuous ingestion not released | Durable store per (network, Gate): a page is applied entirely or not at all, opaque cursors (equality only), expected generation, idempotent redelivery of the last page, ordering (ledger, arrival), persisted and deduplicated rejections, conflict without effect, revalidation of every proof on restore, single writer, operational input only with a fully validated manifest (plan, plan digest, network, run and manifest digest). **R3:** every update, including the acknowledgment of a redelivery, happens under the lock and starts by rereading the persisted checkpoint (existence, schema, network, Gate, generation, cursor, state digest and byte digest equal to the instance's base); an old base is refused without writing anything and invalidates the instance. A failure **before** the swap advances neither disk nor memory; a failure **after** the swap invalidates the instance. An invalidated instance is used again only after `reload()`, which revalidates everything | **Network (I-03):** confirm the real shape of the pages and of the cursor. **Project owner:** release continuous ingestion only after that |
+| C-01 | **Approved; producer ready** | Path `public/testnet/current.json` and `public/testnet/feeds/feed.v1.<sha256>.json` (relative to the site root). Size and SHA-256 over the raw bytes before UTF-8 decoding; exact `generated_at`, `feed_kind` and `projection`; pointer with fixed fields; single writer (lock **next to** the served directory); atomic swap with fsync. Only a valid public projection is delivered. Shared vectors in `infra/testnet/examples/delivery/` (22 cases) | **Frontend:** a pointer reader in the site that follows the delivery rules (same origin, a single `no-store` read, digest check before decoding), without changing the design. The reader is now specified in [TASK-010-delivery-reader.md](TASK-010-delivery-reader.md). **Project owner:** enable `PUBLIC_DISPLAY` only after real, reviewed evidence. Nothing was created in `web/` |
+| C-05 | Corrected in the documentation | `ineligible` → `recipient_ineligible`; `issuer` is the actor | **Frontend:** align the translation test before the reader |
+| A-05 | Open | — | **Project owner:** G accounts or contract accounts per role |
+| A-07 | Open, isolated | Scenario A `local_only` | **Contracts:** an isolated baseline A, if wanted |
+| P2-IDENTITIES, P2-ONLINE | Open | — | **Project owner:** authorize the identities; **network:** current ledger for the deadlines |
 
-**Limitações que permanecem:**
+**Limitations that remain:**
 
-- **Recuperação:** a CLI não grava a janela de validade, então `not_submitted` é inalcançável e uma escrita incerta depende de resposta terminal. O perfil estrito verifica a última tentativa e a unicidade dos vínculos, sem autenticar a fonte RPC nem reexecutar tentativas históricas.
-- **Recarga do checkpoint:** depois de `StaleCheckpoint` ou de qualquer falha de armazenamento posterior à troca, o chamador precisa chamar `reload()` (ou abrir uma instância nova) e retomar do cursor persistido. A reentrega da última página é idempotente. O lock é consultivo (`flock`) e local: protege escritores que usam este código no mesmo sistema de arquivos, não cópias manuais do arquivo.
-- **Indexação:** a forma JSON real de `getEvents`, do id e do cursor não foi observada (I-03). O cursor é tratado como opaco. Uma rejeição de evento do próprio Gate bloqueia a reconciliação até ser resolvida. Não há coordenação entre duas fontes RPC para a mesma (rede, Gate): um único escritor por store.
-- **Entrega:** a troca atômica é local. Em hospedagem estática, o objeto imutável precisa estar disponível antes de o ponteiro ser divulgado, e caches podem servir o ponteiro anterior (critério do leitor: `no-store` no ponteiro).
+- **Recovery:** the CLI does not record the validity window, so `not_submitted` is unreachable and an uncertain write depends on a terminal response. The strict profile checks the last attempt and the uniqueness of the bindings, without authenticating the RPC source or re-executing historical attempts.
+- **Checkpoint reload:** after `StaleCheckpoint`, or after any storage failure that follows the swap, the caller must call `reload()` (or open a new instance) and resume from the persisted cursor. Redelivery of the last page is idempotent. The lock is advisory (`flock`) and local: it protects writers that use this code on the same file system, not manual copies of the file.
+- **Indexing:** the real JSON shape of `getEvents`, of the id and of the cursor has not been observed (I-03). The cursor is treated as opaque. A rejection of an event from the Gate itself blocks reconciliation until it is resolved. There is no coordination between two RPC sources for the same (network, Gate): one writer per store.
+- **Delivery:** the atomic swap is local. On static hosting, the immutable object must be available before the pointer is published, and caches may serve the previous pointer (reader criterion: `no-store` on the pointer).
 
-Dependências de **rede** (exigem autorização específica; nenhuma executada): preflight somente leitura, P2-ONLINE, I-02, I-03, I-04 (prova da janela) e todo deployment. Dependências de **coordenação**: I-01, I-04 (política), A-05, P2-IDENTITIES, ativação pública, commit.
+**Network** dependencies (each needs a specific authorization; none was executed): read-only preflight, P2-ONLINE, I-02, I-03, I-04 (proof of the window) and every deployment. **Project owner** dependencies: I-01, I-04 (policy), A-05, P2-IDENTITIES, public activation, commit.
 
-## 00. Estado após a Fase 2 R1 (25/12/2026) · prevalece sobre as tabelas abaixo
+## 00. State after phase 2 R1 (25/12/2026) · supersedes the tables below
 
-| ID | Estado | O que esta rodada fez | O que ainda depende de quem |
+| ID | Status | What this round did | What still depends on whom |
 | --- | --- | --- | --- |
-| R-04 | **Fechado com condições** | Codex A: TASK-004_R1 `PASS_WITH_CONDITIONS`, V2_PACKAGE_APPROVAL `PASS` (hashes do §5 do parecer = conjunto `task-005`) | **Coordenação:** autorizar a reexecução dos caminhos assinados (chaves Ed25519 efêmeras de teste) para o Codex A encerrar a condição; até lá os uploads seguem bloqueados por R-04 |
-| E-01 | **Decidido** | Pacote v2 adotado (Gate `f7871d1a…`, eventos v1); conjunto `task-005` importado pelo formato oficial, pin `SHA256SUMS 3cd365e5…`; E-01 retirado do plano | Nada (uma futura v3 entraria como novo conjunto) |
-| I-01 | Parcial | Bytes integrados e verificados (task-004 e task-005); `rust-toolchain.toml` e metadados conferidos nos binários | **Integração dos branches** (coordenação): trazer o workspace `contracts/`, `crates/` e o lock para este branch, para que `rebuild_wasm` + `compare_rebuild` provem rebuild idêntico |
-| I-02 | Aberto | Plano exige dupla autorização em `issue` e relayer como pagador; coerência do bootstrap verificada offline | **Rede + decisão A-05:** provar, em ensaio autorizado, a assinatura de entradas não-source (titular + emissor; agente com relayer) pelo fluxo da CLI |
-| I-03 | Parcial | ABI local integral (formato 2) e eventos; formato de eventos de entrada documentado | **Rede (simulação autorizada):** confirmar codificação JSON de structs (`--cfg`, `--m`), nomes snake_case, forma dos retornos, forma JSON de `getEvents` (`topicJson`/`valueJson`, i128) |
-| I-04 | **Novo**, aberto | Remoção de `never_signed`; `not_submitted` só com janela de validade gravada **antes** do envio | **Infra + rede:** o caminho de submissão pela CLI não fixa nem expõe a validade da transação; enquanto não houver um caminho que a grave antes do envio, toda escrita incerta só se resolve por resposta terminal (`SUCCESS`/`FAILED`) ou abandonando o run (novo namespace) |
-| A-05 | Aberto | — | **Coordenação:** escolher contas G ou de contrato por papel; validar carteira/assinatura correspondente (a TASK-004/005 só validou contas de contrato Ed25519) |
-| A-07 | Aberto, isolado | Cenário A mantido `local_only` (construtor e validador recusam evidência de rede) | **Contratos:** fornecer um baseline A isolado, se a demonstração em rede de A for desejada |
-| C-01 | **Proposta pronta** | Entrega atômica (`--deliver-dir`, ponteiro `current.json`, arquivo endereçado por digest) + `feed check-delivery`; regras em TASK-007-FEED-INTEGRATION §5 | **Claude C:** confirmar caminho servido, uso do ponteiro e verificação de digest no adaptador; **coordenação:** ativar `PUBLIC_DISPLAY` só após uma execução real revisada |
+| R-04 | **Closed with conditions** | Independent contract review: TASK-004_R1 `PASS_WITH_CONDITIONS`, V2_PACKAGE_APPROVAL `PASS` (the hashes in section 5 of that review equal set `task-005`) | **Project owner:** authorize re-running the signed paths (ephemeral Ed25519 test keys) so that the contract review can close the condition; until then the uploads stay blocked by R-04 |
+| E-01 | **Decided** | Package v2 adopted (Gate `f7871d1a…`, events v1); set `task-005` imported in the official format, pin `SHA256SUMS 3cd365e5…`; E-01 removed from the plan | Nothing (a future v3 would come in as a new set) |
+| I-01 | Partial | Bytes integrated and verified (task-004 and task-005); `rust-toolchain.toml` and metadata checked in the binaries | **Branch integration** (project owner): bring the `contracts/` and `crates/` workspace and the lock into this branch, so that `rebuild_wasm` + `compare_rebuild` prove an identical rebuild |
+| I-02 | Open | The plan requires dual authorization in `issue` and the relayer as payer; bootstrap coherence verified offline | **Network + A-05 decision:** prove, in an authorized rehearsal, the signing of non-source entries (holder + issuer; agent with relayer) through the CLI flow |
+| I-03 | Partial | Full local ABI (format 2) and events; input event format documented | **Network (authorized simulation):** confirm the JSON encoding of structs (`--cfg`, `--m`), snake_case names, shape of the return values, JSON shape of `getEvents` (`topicJson`/`valueJson`, i128) |
+| I-04 | **New**, open | `never_signed` removed; `not_submitted` only with a validity window recorded **before** sending | **Infrastructure + network:** the CLI submission path neither fixes nor exposes the transaction validity; until a path records it before sending, every uncertain write is resolved only by a terminal response (`SUCCESS`/`FAILED`) or by abandoning the run (new namespace) |
+| A-05 | Open | — | **Project owner:** choose G accounts or contract accounts per role; validate the corresponding wallet or signature (TASK-004/005 validated only Ed25519 contract accounts) |
+| A-07 | Open, isolated | Scenario A kept `local_only` (constructor and validator refuse network evidence) | **Contracts:** provide an isolated baseline A, if a network demonstration of A is wanted |
+| C-01 | **Proposal ready** | Atomic delivery (`--deliver-dir`, pointer `current.json`, file addressed by digest) + `feed check-delivery`; rules in TASK-007-FEED-INTEGRATION §5 | **Frontend:** confirm the served path, the use of the pointer and the digest check in the adapter; **project owner:** enable `PUBLIC_DISPLAY` only after a real, reviewed run |
 
-Dependências de **acesso à rede** (exigem autorização específica, nenhuma executada): preflight online somente leitura (`getHealth`, `getNetwork`, `getLatestLedger`), P2-ONLINE (ledger atual para `live_until_ledger` e `expires`), I-02, I-03, I-04 e todo deployment. Dependências de **intervenção da coordenação**: R-04 (autorização das chaves efêmeras de teste do Codex A), I-01 (integração dos branches), A-05, P2-IDENTITIES, ativação pública (C-01).
+**Network access** dependencies (each needs a specific authorization; none was executed): online read-only preflight (`getHealth`, `getNetwork`, `getLatestLedger`), P2-ONLINE (current ledger for `live_until_ledger` and `expires`), I-02, I-03, I-04 and every deployment. Dependencies that need **the project owner's intervention**: R-04 (authorization of the ephemeral test keys for the contract review), I-01 (branch integration), A-05, P2-IDENTITIES, public activation (C-01).
 
-## 0. Estado após a Fase 2 (offline)
+## 0. State after phase 2 (offline)
 
-Fonte: parecer do Codex B sobre a R1 (§9) e a implementação da Fase 2 ([TASK-007-PHASE-2-REPORT.md](TASK-007-PHASE-2-REPORT.md)). As tabelas das seções 1 a 3 abaixo trazem o histórico. Esta tabela prevalece.
+Sources: the blocker list from the independent review of round R1 (its section 9) and the phase 2 implementation ([TASK-007-PHASE-2-REPORT.md](TASK-007-PHASE-2-REPORT.md)). The tables in sections 1 to 3 below are the record. This table supersedes them.
 
-| ID | Estado | O que a Fase 2 fez / o que falta |
+| ID | Status | What phase 2 did / what is missing |
 | --- | --- | --- |
-| A-01 | **Integrado (candidato)** | Conjunto `task-004` com os 4 WASM no escopo, hashes publicados, ABI extraída dos binários e verificação integral. Falta: R-04, E-01 e as fontes para o rebuild (I-01) |
-| A-02 | **Fechado no plano** | Argumentos `admin`, `cfg`, `gate` e os 6 do Token, conferidos por tipo contra a ABI; argv testado com CLI falsa |
-| A-03 | Fechado em parte | MDA, 0 decimais, supply 1000, allowance 400, cap 200 e admin = emissor (lido por `admin()`). Falta a janela `live_until_ledger` e `expires` (P2-ONLINE) |
-| A-04 | Fechado na ABI | `issue` com dupla autorização, `revoke`, tuplas `move`/`exec`. Falta a montagem de assinaturas não-source e o relayer (I-02) |
-| A-05 | Aberto | Contas G ou contas de contrato por papel; a conta de contrato Ed25519 dos testes não valida carteiras externas |
-| A-06 | **Fechado offline** | 17 leituras com valor esperado; Executor por prova formal (`prove_executor_wiring`), sem chamada fictícia; validade da allowance documentada como parâmetro (sem getter inventado) |
-| A-07 | Aberto | Cenário A só local (`profile: local_only`) até haver baseline isolada |
-| A-08 | **Fechado offline** | `error-map.v1.json` por contrato, obrigatório na publicação; colisão do código 1 (Gate WrongToken × Identity NotEligible) tratada pelo papel |
-| C-01 | Aberto | Destino e entrega do `infra/testnet/public/feed.v1.json` (já com `.sha256`) |
-| C-02 | Recomendação confirmada | Nova/M-01/1, Ember/M-02/2, Atlas, Vega; relayer distinto dos agentes |
-| C-03 | Fechado | Strings para i128/u64; `amount_unit` = MDA, unidades inteiras |
-| C-04 | Fechado offline | Sete selos internos; o público só tem confirmação terminal, ou feed vazio |
-| C-05 | Fechado offline | Mapa A-08 ligado; `inconclusive` sem causa demonstrada |
-| C-06 | Mantido v1 | Acréscimos opcionais (`projection`, `profile`, `salt_namespace`, `plan_sha256`, `last_corr`); mudanças incompatíveis vão para a v2 |
-| C-07 | Fechado offline | URL canônica e vínculo do hash |
-| C-08 | Fechado offline | Adaptador consome só o feed público validado (`--public --digest`, fatos contra o modelo) |
-| D-01 | Fechado | Gate antes do Executor; convenção de salts versionada no manifesto (namespace, rótulo e salt efetivos) |
-| D-02 | Condicional | D.4 em ledger só com autorização futura e confirmação terminal |
-| D-03 | **Decidido** | Relayer separado; pagador distinto dos autorizadores. Execução depende de I-02 |
-| D-04 | Mantido | Atlas e Vega sem funding |
-| D-05 | **Decidido** | Instâncias independentes por cenário (namespace e run próprios), impostas pelo feed |
-| D-06 | Fechado offline | Brutos, respostas e manifestos no diretório privado; publicação só da projeção confirmada |
-| D-07 | Condicional | Critérios do `--online` implementados (protocolo ≥ 28, sequência, concordância); não executado |
-| D-08 | Fechado offline | Credenciais externas; aliases conferidos por existência, sem leitura |
-| D-09 | Fechado offline | Git atualizado antes de cada escrita; commit idêntico; árvore limpa para deployment real publicado |
-| D-10 | Decidido, parcial | `rust-toolchain.toml` chega com I-01; metadados dos binários conferidos (rsver 1.100.1, cliver 28.1.0, sdk 28.0.0) |
-| D-11 | Confirmado | Simulação, assinatura, submissão, incerteza e fatos terminais separados |
+| A-01 | **Integrated (candidate)** | Set `task-004` with the 4 WASM in scope, published hashes, ABI extracted from the binaries and full verification. Missing: R-04, E-01 and the sources for the rebuild (I-01) |
+| A-02 | **Closed in the plan** | Arguments `admin`, `cfg`, `gate` and the 6 of the Token, checked by type against the ABI; argv tested with a fake CLI |
+| A-03 | Closed in part | MDA, 0 decimals, supply 1000, allowance 400, cap 200 and admin = issuer (read through `admin()`). Missing: the `live_until_ledger` and `expires` window (P2-ONLINE) |
+| A-04 | **Closed in the ABI** | `issue` with dual authorization, `revoke`, `move`/`exec` tuples. Missing: assembling the non-source signatures and the relayer (I-02) |
+| A-05 | Open | G accounts or contract accounts per role; the Ed25519 contract account used in the tests does not validate external wallets |
+| A-06 | **Closed offline** | 17 reads with an expected value; Executor by formal proof (`prove_executor_wiring`), without a fictitious call; allowance validity documented as a parameter (no invented getter) |
+| A-07 | Open | Scenario A local only (`profile: local_only`) until an isolated baseline exists |
+| A-08 | **Closed offline** | `error-map.v1.json` per contract, mandatory for publication; collision of code 1 (Gate WrongToken × Identity NotEligible) resolved by role |
+| C-01 | Open | Destination and delivery of `infra/testnet/public/feed.v1.json` (already with `.sha256`) |
+| C-02 | Recommendation confirmed | Nova/M-01/1, Ember/M-02/2, Atlas, Vega; relayer distinct from the agents |
+| C-03 | Closed | Strings for i128/u64; `amount_unit` = MDA, whole units |
+| C-04 | Closed offline | Seven internal labels; the public only gets terminal confirmation, or an empty feed |
+| C-05 | Closed offline | A-08 map connected; `inconclusive` without a demonstrated cause |
+| C-06 | v1 kept | Optional additions (`projection`, `profile`, `salt_namespace`, `plan_sha256`, `last_corr`); incompatible changes go to v2 |
+| C-07 | Closed offline | Canonical URL and hash binding |
+| C-08 | Closed offline | The adapter consumes only the validated public feed (`--public --digest`, facts checked against the model) |
+| D-01 | Closed | Gate before Executor; salt convention versioned in the manifest (namespace, label and effective salt) |
+| D-02 | Conditional | D.4 on the ledger only with future authorization and terminal confirmation |
+| D-03 | **Decided** | Separate relayer; payer distinct from the authorizers. Execution depends on I-02 |
+| D-04 | Kept | Atlas and Vega not funded |
+| D-05 | **Decided** | Independent instances per scenario (own namespace and run), enforced by the feed |
+| D-06 | Closed offline | Raw data, responses and manifests in the private directory; only the confirmed projection is published |
+| D-07 | Conditional | `--online` criteria implemented (protocol ≥ 28, sequence, agreement); not executed |
+| D-08 | Closed offline | External credentials; aliases checked for existence, without reading them |
+| D-09 | Closed offline | Git refreshed before each write; identical commit; clean tree for a real published deployment |
+| D-10 | Decided, partial | `rust-toolchain.toml` arrives with I-01; binary metadata checked (rsver 1.100.1, cliver 28.1.0, sdk 28.0.0) |
+| D-11 | Confirmed | Simulation, signing, submission, uncertainty and terminal facts kept separate |
 
-## 1. Claude A (contratos, TASK-004)
+## 1. Contracts (TASK-004)
 
-Atualizado em 24/12/2026 com a ABI implementada (`docs/TASK-004-CONTRACT-INTERFACES.md`, specs compilados). A TASK-004 está **em revisão independente** (R-04): "entregue" significa implementado e testado localmente pelo Claude A, ainda não revisado. Detalhes em [TASK-007-TASK-004-INTEGRATION.md](TASK-007-TASK-004-INTEGRATION.md).
+Updated on 24/12/2026 with the implemented ABI (`docs/TASK-004-CONTRACT-INTERFACES.md`, compiled specs). TASK-004 is **under independent review** (R-04): "delivered" means implemented and tested locally by the contracts track, not yet reviewed. Details in [TASK-007-TASK-004-INTEGRATION.md](TASK-007-TASK-004-INTEGRATION.md).
 
-| ID | Estado | Entrega da TASK-004 | Reflexo na TASK-007 | O que ainda falta |
+| ID | Status | TASK-004 delivery | Effect on TASK-007 | What is still missing |
 | --- | --- | --- | --- | --- |
-| A-01 | **Entregue** (em revisão) | Quatro crates `cdylib + rlib` (`demo-identity`, `mandate-gate`, `executor`, `rwa-token`); WASM em `evidence/task-004/wasm`; dois builds limpos idênticos | Pacotes, artefatos e hashes esperados no plano; `check_expected_artifacts`, `rebuild_wasm` e `compare_rebuild`; preflight compara os hashes | I-01 (integração neste branch), R-04, E-01 (eventos mudariam o hash do Gate) |
-| A-02 | **Entregue** (em revisão) | `Identity(admin)`, `Gate(cfg: Config{issuer, token, executor})`, `Executor(gate)` com `WrongWiring` #902, `Token(issuer, compliance, identity, decimals, name, symbol)` | Os quatro deploys são comandos completos; `check_interfaces` confirmado com os WASM reais | I-03 (codificação JSON do struct na CLI) |
-| A-03 | **Entregue** (em revisão) | `set_eligible` pelo admin; `mint` pelo emissor com `created`; `approve(owner, spender, amount, live_until_ledger)`; 0 decimais, MDA | `set_eligible` ×3, `mint`, `approve`; admin = emissor (convenção dos testes) | P2-ONLINE (`live_until_ledger`) |
-| A-04 | **Entregue** (em revisão) | `issue(id, Mandate{principal, agent, payee, cap, expires})` com titular **e** emissor; `revoke(id)` pelo titular, terminal; tuplas `move` e `exec` | `issue_mandate_m01/m02` concretos; correspondência dos cenários (§6 da integração) | I-02 (dupla autorização pela CLI), P2-ONLINE (`expires`), E-01 (eventos) |
-| A-05 | Pendente | Validadas só contas de contrato Ed25519 (AddressV2); contas G e carteiras não | Funding de Nova e Ember mantido como hipótese | Exercitar as autorizações com contas G (ou decidir por contas de contrato) |
-| A-06 | **Entregue em parte** | Views de Gate, Token e Identity; o Executor não tem view | 15 leituras `--send=no` com `expect_json` | Leitura da instância do Executor (I-03); hoje a fiação é garantida pelo construtor e pelo hash |
-| A-07 | Pendente | Não há baseline sem Gate | Cenário A sem implantação | Contrato ou configuração de baseline isolada |
-| A-08 | **Entregue** (em revisão) | `GateError` 1–18, `ExecError` 901/902, `TokenError` 4001/4002, erros OpenZeppelin, `IdentityError` 1 | `infra/testnet/error-map.v1.json` (candidato), padrão em `evidence validate` e `feed build` | Confirmar no primeiro `transaction_failed` real que o código chega à raiz |
+| A-01 | **Delivered** (under review) | Four `cdylib + rlib` crates (`demo-identity`, `mandate-gate`, `executor`, `rwa-token`); WASM in `evidence/task-004/wasm`; two identical clean builds | Packages, artifacts and expected hashes in the plan; `check_expected_artifacts`, `rebuild_wasm` and `compare_rebuild`; the preflight compares the hashes | I-01 (integration into this branch), R-04, E-01 (events would change the Gate hash) |
+| A-02 | **Delivered** (under review) | `Identity(admin)`, `Gate(cfg: Config{issuer, token, executor})`, `Executor(gate)` with `WrongWiring` #902, `Token(issuer, compliance, identity, decimals, name, symbol)` | The four deploys are complete commands; `check_interfaces` confirmed with the real WASM | I-03 (JSON encoding of the struct in the CLI) |
+| A-03 | **Delivered** (under review) | `set_eligible` by the admin; `mint` by the issuer with `created`; `approve(owner, spender, amount, live_until_ledger)`; 0 decimals, MDA | `set_eligible` ×3, `mint`, `approve`; admin = issuer (test convention) | P2-ONLINE (`live_until_ledger`) |
+| A-04 | **Delivered** (under review) | `issue(id, Mandate{principal, agent, payee, cap, expires})` with holder **and** issuer; `revoke(id)` by the holder, terminal; `move` and `exec` tuples | Concrete `issue_mandate_m01/m02`; scenario correspondence (§6 of the integration document) | I-02 (dual authorization through the CLI), P2-ONLINE (`expires`), E-01 (events) |
+| A-05 | Pending | Only Ed25519 contract accounts (AddressV2) validated; G accounts and wallets not | Funding of Nova and Ember kept as an assumption | Exercise the authorizations with G accounts (or decide for contract accounts) |
+| A-06 | **Delivered in part** | Views of Gate, Token and Identity; the Executor has no view | 15 reads `--send=no` with `expect_json` | Reading the Executor instance (I-03); today the wiring is guaranteed by the constructor and by the hash |
+| A-07 | Pending | There is no baseline without the Gate | Scenario A without deployment | Contract or configuration for an isolated baseline |
+| A-08 | **Delivered** (under review) | `GateError` 1–18, `ExecError` 901/902, `TokenError` 4001/4002, OpenZeppelin errors, `IdentityError` 1 | `infra/testnet/error-map.v1.json` (candidate), default in `evidence validate` and `feed build` | Confirm on the first real `transaction_failed` that the code reaches the root |
 
-### Novos bloqueios de integração
+### New integration blockers
 
-| ID | Bloqueio |
+| ID | Blocker |
 | --- | --- |
-| I-01 | TASK-004 ainda não integrada a este branch (workspace, `evidence/task-004/wasm`, `rust-toolchain.toml`) |
-| I-02 | Assinatura de entradas não-source pela CLI (`issue` com duas autorizações; `execute` com o relayer como fonte) |
-| I-03 | Codificações da CLI a confirmar na primeira simulação: struct JSON, nomes snake_case, retorno JSON, leitura da instância do Executor |
-| R-04 | Revisão independente da TASK-004 (Codex A) |
-| E-01 | Decisão sobre os eventos do Gate (`mandate_issued`, `mandate_revoked`, `mandate_executed`): muda o hash do Gate |
-| P2-ONLINE | Parâmetros dependentes do ledger atual: `live_until_ledger`, `mandate_expires` |
-| P2-IDENTITIES | Identidades isoladas, criadas só com autorização |
+| I-01 | TASK-004 not yet integrated into this branch (workspace, `evidence/task-004/wasm`, `rust-toolchain.toml`) |
+| I-02 | Signing of non-source entries through the CLI (`issue` with two authorizations; `execute` with the relayer as source) |
+| I-03 | CLI encodings to confirm in the first simulation: JSON struct, snake_case names, JSON return value, reading the Executor instance |
+| R-04 | Independent review of TASK-004 (contracts) |
+| E-01 | Decision on the Gate events (`mandate_issued`, `mandate_revoked`, `mandate_executed`): changes the Gate hash |
+| P2-ONLINE | Parameters that depend on the current ledger: `live_until_ledger`, `mandate_expires` |
+| P2-IDENTITIES | Isolated identities, created only with authorization |
 
-## 2. Claude C (frontend, TASK-010)
+## 2. Frontend (TASK-010)
 
-| ID | Estado | Ponto | Proposta |
+| ID | Status | Point | Proposal |
 | --- | --- | --- | --- |
-| C-01 | Pendente | Entrega do feed | JSON estático validado, com versão, run, data e hash, copiado de forma atômica para o caminho indicado pelo Claude C. Hoje só o feed vazio é válido como "real" |
-| C-02 | Recomendado | Papéis, rótulos e M-01/M-02 | Iguais ao simulador do navegador, com os IDs reais ligados no feed quando existirem |
-| C-03 | Recomendado | Unidades e decimais | Strings decimais para valores; `expected_final` normalizado na R1; `decimals` pendente (A-03) |
-| C-04 | Recomendado | Selos por classe, fixture, assinatura e envio | Tabela em [TASK-007-FEED-INTEGRATION.md](TASK-007-FEED-INTEGRATION.md) §3; nunca deduzir um fato de `expected_result` |
-| C-05 | Recomendado | Mapeamento dos códigos do simulador | `revoked`→`mandate_revoked`, `scope`→`recipient_out_of_scope`, `cap`→`cap_exceeded`, `ineligible`→`recipient_ineligible` (`issuer` é o **ator** da suspensão/reabilitação, nunca um motivo nem sinônimo de revogação), só com causa observada; caso contrário, `inconclusive` |
-| C-06 | Recomendado | Versão do schema | Feed e evidência v1 congelados na R1: só acréscimos opcionais; nova classe, resultado ou status gera v2 |
-| C-07 | Recomendado (implementado) | Links | Só a URL canônica do explorer de Testnet, com id idêntico ao hash ou ID; validado na evidência e no feed |
-| C-08 | Recomendado | Fronteira do adaptador | A TASK-010 consome só o feed validado e recusa versão desconhecida, inconsistência, fixture em produção e evidência sem vínculo |
+| C-01 | Pending | Feed delivery | Validated static JSON, with version, run, date and hash, copied atomically to the path chosen by the frontend. Today only the empty feed is valid as "real" |
+| C-02 | Recommended | Roles, labels and M-01/M-02 | Same as the browser simulator, with the real IDs linked in the feed once they exist |
+| C-03 | Recommended | Units and decimals | Decimal strings for values; `expected_final` normalized in R1; `decimals` pending (A-03) |
+| C-04 | Recommended | Labels by class, fixture, signature and submission | Table in [TASK-007-FEED-INTEGRATION.md](TASK-007-FEED-INTEGRATION.md) §3; never infer a fact from `expected_result` |
+| C-05 | Recommended | Mapping of the simulator codes | `revoked`→`mandate_revoked`, `scope`→`recipient_out_of_scope`, `cap`→`cap_exceeded`, `ineligible`→`recipient_ineligible` (`issuer` is the **actor** of the suspension or reinstatement, never a reason nor a synonym of revocation), only with an observed cause; otherwise `inconclusive` |
+| C-06 | Recommended | Schema version | Feed and evidence v1 frozen in R1: only optional additions; a new class, result or status creates v2 |
+| C-07 | Recommended (implemented) | Links | Only the canonical Testnet explorer URL, with an id identical to the hash or ID; validated in the evidence and in the feed |
+| C-08 | Recommended | Adapter boundary | TASK-010 consumes only the validated feed and refuses an unknown version, an inconsistency, a fixture in production and evidence without a binding |
 
-## 3. Decisões
+## 3. Decisions
 
-| ID | Estado | Decisão | Situação na R1 |
+| ID | Status | Decision | Situation in R1 |
 | --- | --- | --- | --- |
-| D-01 | **Decidido** | Endereços pré-calculados, desenho assimétrico, sem setter | Implementado: `derive_contract_ids` com o endereço público, `deploy predict`, `expect` do ID em cada deploy e no reconcile |
-| D-02 | Recomendado | Comprovação em ledger da rejeição D.4 | Alvo futuro, só com autorização específica; até lá, exibir apenas a classe observada |
-| D-03 | **Decidido** | Quem paga e submete as transações dos agentes | Relayer descartável de Testnet (`mt7-relayer`, 8ª identidade, planejada e não criada); Nova e Ember só assinam a entrada `move`; o Executor continua spender e o Gate aplica o mandato. Execução depende de I-02 |
-| D-04 | Recomendado | Financiar Atlas e Vega | Não, enquanto forem só destinatários (condicionado à ABI) |
-| D-05 | Recomendado | Isolamento entre cenários | Instâncias próprias por cenário, com `run_id` novo e estado inicial comprovado; o feed exige um único run por cenário e marca `shared_run`; sem reset público |
-| D-06 | Recomendado (implementado) | Onde ficam logs e evidências brutas | Fora da árvore, em `<private>/state`; só exportações sanitizadas e revisadas podem ser propostas para versionamento |
-| D-07 | Recomendado | Provedor RPC | RPC público da SDF, sem segredo; host fora da lista commitada bloqueia escrita e evidência; a rede observada é validada antes do uso (`--online`, não executado) |
-| D-08 | **Decidido** | Armazenamento das credenciais | `$HOME/.config/stellar-mandate/testnet/` (0700/0600, dono, fora de qualquer worktree); nenhuma credencial no repositório, nem ignorada; nenhuma criada |
-| D-09 | Recomendado (implementado) | Árvore suja | Escrita e evidência real de rede exigem `git_dirty=false` e o mesmo commit, inclusive na retomada |
-| D-10 | **Decidido** | Fixar Rust, target e CLI no repositório | A TASK-004 traz `rust-toolchain.toml` (1.100.1) e o `Cargo.lock` preservado; o preflight confere o pino quando o arquivo existir (chega com I-01) |
-| D-11 | Recomendado | Interpretação dos trechos truncados | Item 2: configuração Testnet isolada com validação de passphrase. Item 6: simulação RPC. A R1 formalizou também envio reconhecido, envio incerto, recusa antes da inclusão e confirmação em ledger. Confirmar com o revisor |
+| D-01 | **Decided** | Precomputed addresses, asymmetric design, no setter | Implemented: `derive_contract_ids` with the public address, `deploy predict`, `expect` of the ID in each deploy and in the reconcile |
+| D-02 | Recommended | Proof on the ledger of the D.4 rejection | Future target, only with specific authorization; until then, show only the observed class |
+| D-03 | **Decided** | Who pays for and submits the agents' transactions | Disposable Testnet relayer (`mt7-relayer`, 8th identity, planned and not created); Nova and Ember only sign the `move` entry; the Executor remains the spender and the Gate applies the mandate. Execution depends on I-02 |
+| D-04 | Recommended | Fund Atlas and Vega | No, as long as they are only recipients (subject to the ABI) |
+| D-05 | Recommended | Isolation between scenarios | Own instances per scenario, with a new `run_id` and a proven initial state; the feed requires a single run per scenario and marks `shared_run`; no public reset |
+| D-06 | Recommended (implemented) | Where logs and raw evidence are kept | Outside the tree, in `<private>/state`; only sanitized and reviewed exports may be proposed for versioning |
+| D-07 | Recommended | RPC provider | Public SDF RPC, without a secret; a host outside the committed list blocks writes and evidence; the observed network is validated before use (`--online`, not executed) |
+| D-08 | **Decided** | Credential storage | `$HOME/.config/stellar-mandate/testnet/` (0700/0600, owner, outside any worktree); no credential in the repository, not even ignored; none created |
+| D-09 | Recommended (implemented) | Dirty tree | Writes and real network evidence require `git_dirty=false` and the same commit, including on resume |
+| D-10 | **Decided** | Pin Rust, target and CLI in the repository | TASK-004 brings `rust-toolchain.toml` (1.100.1) and the preserved `Cargo.lock`; the preflight checks the pin when the file exists (arrives with I-01) |
+| D-11 | Recommended | Interpretation of the truncated passages | Item 2: isolated Testnet configuration with passphrase validation. Item 6: RPC simulation. R1 also formalized acknowledged submission, uncertain submission, refusal before inclusion and confirmation on the ledger. To be confirmed in review |
