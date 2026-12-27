@@ -1,0 +1,896 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mandate.invalid/schema/mandate.testnet.evidence/v1",
+  "title": "Mandate Testnet evidence record (v1, stabilised in R1)",
+  "description": "Structural schema. Class rules (which facts each evidence_class may carry) are enforced by scripts/testnet/mandate_testnet/evidence.py::validate_evidence and documented in docs/TASK-007-EVIDENCE.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evidence_id",
+    "evidence_class",
+    "fixture",
+    "generated_at",
+    "provenance",
+    "network",
+    "operation",
+    "outcome",
+    "sanitization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "mandate.testnet.evidence/v1"
+    },
+    "evidence_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{2,95}$"
+    },
+    "evidence_class": {
+      "enum": [
+        "local_simulation",
+        "network_simulation",
+        "offchain_authorization",
+        "submission_rejected",
+        "pending_or_unknown",
+        "transaction_succeeded",
+        "transaction_failed"
+      ]
+    },
+    "fixture": {
+      "type": "boolean"
+    },
+    "generated_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "producer": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "git_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "git_dirty": {
+          "type": "boolean"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "toolchain": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "git_commit",
+        "git_dirty"
+      ]
+    },
+    "network": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "enum": [
+            "local",
+            "testnet"
+          ]
+        },
+        "passphrase_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "protocol_version": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rpc_host": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
+    "deployment": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "contracts": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "contract_id": {
+                    "type": "string",
+                    "pattern": "^C[A-Z2-7]{55}$"
+                  },
+                  "wasm_hash": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "contract_id"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scenario": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "attempt": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "branch": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "step"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "operation": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "agent_transfer",
+            "presign_order",
+            "submit_presigned",
+            "revoke_mandate",
+            "grant_mandate",
+            "set_allowance",
+            "set_eligibility",
+            "mint",
+            "upload_wasm",
+            "deploy_contract",
+            "initialize",
+            "configure",
+            "read_state"
+          ]
+        },
+        "actor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contract_role": {
+          "anyOf": [
+            {
+              "enum": [
+                "demo_identity",
+                "mandate_gate",
+                "executor",
+                "rwa_token",
+                "baseline_spender"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "function": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^-?[0-9]{1,39}$"
+        },
+        "recipient": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mandate_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sequence": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "order": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "eligible": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ]
+    },
+    "transaction": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "ledger": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "ledger_close_time": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fee_charged_stroops": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^-?[0-9]{1,39}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "resources": {
+              "type": "object"
+            },
+            "confirmation": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "SUCCESS",
+                    "FAILED"
+                  ]
+                },
+                "ledger": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "response_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "method",
+                "status",
+                "ledger",
+                "response_sha256"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "hash",
+            "ledger",
+            "confirmation"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "simulation": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "latest_ledger": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "min_resource_fee_stroops": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^-?[0-9]{1,39}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cost": {
+              "type": "object"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "submission": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "submitted_unconfirmed",
+                "submission_uncertain",
+                "rejected_before_inclusion"
+              ]
+            },
+            "rpc_status": {
+              "enum": [
+                "PENDING",
+                "DUPLICATE",
+                "TRY_AGAIN_LATER",
+                "ERROR",
+                "timeout",
+                "no_response",
+                "transport_error"
+              ]
+            },
+            "tx_hash": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "attempted_at": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+            },
+            "latest_ledger_at_submission": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "error_result_xdr_sha256": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "rpc_status",
+            "attempted_at"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "offchain_order": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "signer": {
+              "type": "string"
+            },
+            "mandate_id": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "signature_expiration_ledger": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "payload_sha256": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "signer",
+            "mandate_id",
+            "sequence"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "enum": [
+            "accepted",
+            "rejected",
+            "signed_offchain",
+            "unknown"
+          ]
+        },
+        "expected_result": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "rejection": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "enum": [
+                    "mandate_revoked",
+                    "recipient_out_of_scope",
+                    "recipient_ineligible",
+                    "cap_exceeded",
+                    "allowance_insufficient",
+                    "balance_insufficient",
+                    "sequence_stale",
+                    "authorization_missing",
+                    "authorization_expired",
+                    "other",
+                    "inconclusive"
+                  ]
+                },
+                "layer": {
+                  "enum": [
+                    "contract",
+                    "authorization",
+                    "host",
+                    "transaction",
+                    "transport",
+                    "model"
+                  ]
+                },
+                "basis": {
+                  "enum": [
+                    "contract_error_code",
+                    "host_diagnostic",
+                    "rpc_status",
+                    "reference_model",
+                    "none"
+                  ]
+                },
+                "contract_error": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "contract_role": {
+                          "enum": [
+                            "demo_identity",
+                            "mandate_gate",
+                            "executor",
+                            "rwa_token",
+                            "baseline_spender"
+                          ]
+                        },
+                        "code": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "contract_role",
+                        "code"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "message": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "category",
+                "layer",
+                "basis"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "result"
+      ]
+    },
+    "state": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "observed_via": {
+              "enum": [
+                "browser_simulator",
+                "contract_read",
+                "host_test",
+                "reference_model",
+                "simulation_result",
+                "transaction_meta"
+              ]
+            },
+            "before": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "holder_balance": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]{1,39}$"
+                    },
+                    "allowance": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]{1,39}$"
+                    },
+                    "recipients": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^-?[0-9]{1,39}$"
+                      }
+                    },
+                    "mandate": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "consumed": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]{1,39}$"
+                        },
+                        "cap": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]{1,39}$"
+                        },
+                        "sequence": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "revoked": {
+                          "type": "boolean"
+                        },
+                        "last_corr": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]{1,39}$"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "after": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "holder_balance": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]{1,39}$"
+                    },
+                    "allowance": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]{1,39}$"
+                    },
+                    "recipients": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^-?[0-9]{1,39}$"
+                      }
+                    },
+                    "mandate": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "consumed": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]{1,39}$"
+                        },
+                        "cap": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]{1,39}$"
+                        },
+                        "sequence": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "revoked": {
+                          "type": "boolean"
+                        },
+                        "last_corr": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]{1,39}$"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "observed_via"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "explorer_tx",
+              "explorer_contract",
+              "explorer_account"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "url",
+          "subject"
+        ]
+      }
+    },
+    "sanitization": {
+      "type": "object",
+      "properties": {
+        "applied": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "redactions": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "applied",
+        "version"
+      ]
+    }
+  }
+}

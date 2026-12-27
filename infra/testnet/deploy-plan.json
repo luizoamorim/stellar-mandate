@@ -1,0 +1,2060 @@
+{
+  "schema_version": "mandate.testnet.deploy-plan/v1",
+  "phase": 1,
+  "revision": "phase-2-r3-offline",
+  "artifact_set": "task-005",
+  "network_writes_allowed": false,
+  "_comment": "Reconciled with the TASK-004 ABI (docs/TASK-004-CONTRACT-INTERFACES.md (Claude A, 24/12/2026; independent review closed: R-04, Codex A TASK-004_FINAL PASS)). Order: precomputed addresses -> Demo Identity -> MandateGate -> Executor.__constructor(gate) (WrongWiring) -> RWA Token -> cross-wiring reads -> eligibility, mint, approve, issue -> state reads. Bytes: artifact set task-005 = package v2 (Gate events schema v1), pinned by SHA256SUMS 3cd365e5...; task-004 is preserved as a separate set. Writes locked; uploads blocked by I-01 (rebuild sources) and I-04 (recovery of uncertain writes), deploys by I-03. CLI argument encodings (struct JSON, snake_case names, return-value JSON) to be confirmed by the first simulation (I-03).",
+  "salt_scheme": {
+    "label": "mandate:testnet:{namespace}:{component}",
+    "default_namespace": "v2",
+    "reserved_namespaces": [
+      "v1"
+    ],
+    "_note": "Package v2 publishes v1 labels for its reference instances; new instances of this plan use namespace v2 (and v2-scn-<x> per scenario) so they never collide with v1 ones. One namespace per scenario and per repetition (v2-scn-c, v2-scn-c-r2): same deployer + network + namespace = same contract ids. Resolution: pipeline.resolve_namespace (predict, creation, derivation and resume).",
+    "hash": "SHA-256 over the UTF-8 label",
+    "source": "TASK-004-CONTRACT-INTERFACES \u00a72.1"
+  },
+  "deployment_order": [
+    "demo_identity",
+    "mandate_gate",
+    "executor",
+    "rwa_token"
+  ],
+  "run_parameters": {
+    "live_until_ledger": "current ledger + 50000, <= max TTL (P2-ONLINE)",
+    "mandate_expires": "ledger after which the mandates expire (P2-ONLINE)"
+  },
+  "contracts": {
+    "demo_identity": {
+      "display_name": "Demo Identity",
+      "package": "demo-identity",
+      "salt_component": "identity",
+      "artifact": "infra/testnet/artifacts/task-005/demo_identity.wasm",
+      "expected": {
+        "sha256": "16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917",
+        "size_bytes": 2202,
+        "status": "candidate"
+      },
+      "constructor": {
+        "abi_status": "decided",
+        "params": [
+          "admin"
+        ],
+        "types": [
+          "address"
+        ],
+        "decided": "__constructor(admin: Address). Only stores. Admin = issuer (convention of the TASK-004 tests, ID-01)."
+      }
+    },
+    "mandate_gate": {
+      "display_name": "MandateGate",
+      "package": "mandate-gate",
+      "salt_component": "gate",
+      "artifact": "infra/testnet/artifacts/task-005/mandate_gate.wasm",
+      "expected": {
+        "sha256": "f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84",
+        "size_bytes": 15174,
+        "status": "candidate"
+      },
+      "constructor": {
+        "abi_status": "decided",
+        "params": [
+          "cfg"
+        ],
+        "types": [
+          "Config{issuer: address, token: address, executor: address}"
+        ],
+        "decided": "__constructor(cfg: Config) with token and executor = PRECOMPUTED addresses; requires four distinct roles (issuer != token != executor != Gate) else InvalidConfig #18; calls no contract."
+      }
+    },
+    "executor": {
+      "display_name": "Executor",
+      "package": "executor",
+      "salt_component": "executor",
+      "artifact": "infra/testnet/artifacts/task-005/executor.wasm",
+      "expected": {
+        "sha256": "ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f",
+        "size_bytes": 3473,
+        "status": "candidate"
+      },
+      "constructor": {
+        "abi_status": "decided",
+        "params": [
+          "gate"
+        ],
+        "types": [
+          "address"
+        ],
+        "decided": "Executor.__constructor(gate). Reads Gate.config(); requires config.executor == own address and config.token != gate, else WrongWiring #902; stores gate and token. Without the Gate: Error(Storage, MissingValue)."
+      }
+    },
+    "rwa_token": {
+      "display_name": "RWA Token",
+      "package": "rwa-token",
+      "salt_component": "rwa-token",
+      "artifact": "infra/testnet/artifacts/task-005/rwa_token.wasm",
+      "expected": {
+        "sha256": "60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3",
+        "size_bytes": 12218,
+        "status": "candidate"
+      },
+      "constructor": {
+        "abi_status": "decided",
+        "params": [
+          "issuer",
+          "compliance",
+          "identity",
+          "decimals",
+          "name",
+          "symbol"
+        ],
+        "types": [
+          "address",
+          "address",
+          "address",
+          "u32",
+          "string",
+          "string"
+        ],
+        "decided": "compliance = Gate, identity = Demo Identity; issuer, compliance, identity and the token distinct else InvalidConfig #4002. Only stores. MDA / Mandate Demo Asset / 0 decimals."
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "register_artifacts",
+      "stage": "verify_artifacts",
+      "kind": "builtin",
+      "builtin": "register_artifacts",
+      "network": "none",
+      "description": "Register the exact bytes of artifact set task-004 (infra/testnet/artifacts/task-004, imported from the bytes tested by TASK-004). Single source: contracts.<role>.artifact.",
+      "params": {}
+    },
+    {
+      "id": "verify_artifacts",
+      "stage": "verify_artifacts",
+      "kind": "builtin",
+      "builtin": "verify_artifacts",
+      "network": "none",
+      "depends_on": [
+        "register_artifacts"
+      ],
+      "description": "Re-hash registered artifacts; any byte change aborts the run."
+    },
+    {
+      "id": "check_expected_artifacts",
+      "stage": "verify_artifacts",
+      "kind": "builtin",
+      "builtin": "check_expected_artifacts",
+      "network": "none",
+      "depends_on": [
+        "verify_artifacts"
+      ],
+      "description": "SHA-256 and size must equal the hashes published by TASK-004 (artifacts.txt)."
+    },
+    {
+      "id": "check_abi_offline",
+      "stage": "verify_artifacts",
+      "kind": "builtin",
+      "builtin": "check_abi_offline",
+      "network": "none",
+      "depends_on": [
+        "check_expected_artifacts"
+      ],
+      "description": "Decode contractspecv0 from the registered bytes (pure Python, no CLI); the full ABI must equal the artifact set reference.",
+      "params": {}
+    },
+    {
+      "id": "inspect_demo_identity",
+      "stage": "verify_artifacts",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "verify_artifacts"
+      ],
+      "description": "Extract the compiled Demo Identity interface offline.",
+      "stellar_args": [
+        "contract",
+        "info",
+        "interface",
+        "--wasm",
+        "{artifact:demo_identity.path}",
+        "--output",
+        "json"
+      ],
+      "capture": {
+        "type": "stdout_file",
+        "path": "{run_dir}/specs/demo_identity.json",
+        "as": "interface_sha256"
+      },
+      "required_outputs": [
+        "interface_sha256"
+      ]
+    },
+    {
+      "id": "inspect_mandate_gate",
+      "stage": "verify_artifacts",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "verify_artifacts"
+      ],
+      "description": "Extract the compiled MandateGate interface offline.",
+      "stellar_args": [
+        "contract",
+        "info",
+        "interface",
+        "--wasm",
+        "{artifact:mandate_gate.path}",
+        "--output",
+        "json"
+      ],
+      "capture": {
+        "type": "stdout_file",
+        "path": "{run_dir}/specs/mandate_gate.json",
+        "as": "interface_sha256"
+      },
+      "required_outputs": [
+        "interface_sha256"
+      ]
+    },
+    {
+      "id": "inspect_executor",
+      "stage": "verify_artifacts",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "verify_artifacts"
+      ],
+      "description": "Extract the compiled Executor interface offline.",
+      "stellar_args": [
+        "contract",
+        "info",
+        "interface",
+        "--wasm",
+        "{artifact:executor.path}",
+        "--output",
+        "json"
+      ],
+      "capture": {
+        "type": "stdout_file",
+        "path": "{run_dir}/specs/executor.json",
+        "as": "interface_sha256"
+      },
+      "required_outputs": [
+        "interface_sha256"
+      ]
+    },
+    {
+      "id": "inspect_rwa_token",
+      "stage": "verify_artifacts",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "verify_artifacts"
+      ],
+      "description": "Extract the compiled RWA Token interface offline.",
+      "stellar_args": [
+        "contract",
+        "info",
+        "interface",
+        "--wasm",
+        "{artifact:rwa_token.path}",
+        "--output",
+        "json"
+      ],
+      "capture": {
+        "type": "stdout_file",
+        "path": "{run_dir}/specs/rwa_token.json",
+        "as": "interface_sha256"
+      },
+      "required_outputs": [
+        "interface_sha256"
+      ]
+    },
+    {
+      "id": "check_interfaces",
+      "stage": "verify_artifacts",
+      "kind": "builtin",
+      "builtin": "check_interfaces",
+      "network": "none",
+      "depends_on": [
+        "inspect_demo_identity",
+        "inspect_mandate_gate",
+        "inspect_executor",
+        "inspect_rwa_token"
+      ],
+      "description": "The CLI-extracted interface must equal the reference ABI (functions, types, UDTs, errors, events) and the constructors the plan: [admin], [cfg], [gate], [issuer, compliance, identity, decimals, name, symbol].",
+      "params": {
+        "interfaces": {
+          "demo_identity": "{run_dir}/specs/demo_identity.json",
+          "mandate_gate": "{run_dir}/specs/mandate_gate.json",
+          "executor": "{run_dir}/specs/executor.json",
+          "rwa_token": "{run_dir}/specs/rwa_token.json"
+        }
+      }
+    },
+    {
+      "id": "rebuild_wasm",
+      "stage": "build",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "check_expected_artifacts"
+      ],
+      "description": "Offline, locked rebuild (CARGO_NET_OFFLINE=true) into the run directory; reproducibility check only. The deployed bytes are the registered ones.",
+      "stellar_args": [
+        "contract",
+        "build",
+        "--locked",
+        "--out-dir",
+        "{run_dir}/wasm"
+      ],
+      "blocked_by": [
+        "I-01"
+      ]
+    },
+    {
+      "id": "compare_rebuild",
+      "stage": "build",
+      "kind": "builtin",
+      "builtin": "compare_rebuild",
+      "network": "none",
+      "depends_on": [
+        "rebuild_wasm",
+        "register_artifacts"
+      ],
+      "description": "The rebuild must reproduce the four registered artifacts byte for byte.",
+      "params": {
+        "rebuilt_dir": "{run_dir}/wasm"
+      }
+    },
+    {
+      "id": "derive_contract_ids",
+      "stage": "predict",
+      "kind": "builtin",
+      "builtin": "derive_contract_ids",
+      "network": "none",
+      "description": "Precompute I, G, E, T from (Testnet passphrase, deployer PUBLIC address, salt = SHA-256('mandate:testnet:<namespace>:<component>')).",
+      "params": {
+        "deployer_address": "{deployer}",
+        "salts": {
+          "demo_identity": "{salt:demo_identity}",
+          "mandate_gate": "{salt:mandate_gate}",
+          "executor": "{salt:executor}",
+          "rwa_token": "{salt:rwa_token}"
+        }
+      },
+      "required_outputs": [
+        "demo_identity_contract_id",
+        "mandate_gate_contract_id",
+        "executor_contract_id",
+        "rwa_token_contract_id"
+      ]
+    },
+    {
+      "id": "confirm_deployer",
+      "stage": "identity",
+      "kind": "stellar",
+      "network": "none",
+      "confirms": "deployer",
+      "depends_on": [
+        "derive_contract_ids"
+      ],
+      "description": "Before any write: mt7-deployer must resolve to the public address used for the prediction.",
+      "stellar_args": [
+        "keys",
+        "public-key",
+        "{identity:deployer}"
+      ],
+      "capture": {
+        "type": "account_id",
+        "as": "address"
+      },
+      "expect": {
+        "address": "{deployer}"
+      },
+      "required_outputs": [
+        "address"
+      ],
+      "blocked_by": [
+        "P2-IDENTITIES"
+      ]
+    },
+    {
+      "id": "address_issuer",
+      "stage": "identity",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "confirm_deployer"
+      ],
+      "description": "Public address of mt7-issuer (isolated identity store; no secret read).",
+      "stellar_args": [
+        "keys",
+        "public-key",
+        "{identity:issuer}"
+      ],
+      "capture": {
+        "type": "account_id",
+        "as": "address"
+      },
+      "required_outputs": [
+        "address"
+      ],
+      "blocked_by": [
+        "P2-IDENTITIES"
+      ]
+    },
+    {
+      "id": "address_holder",
+      "stage": "identity",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "confirm_deployer"
+      ],
+      "description": "Public address of mt7-holder (isolated identity store; no secret read).",
+      "stellar_args": [
+        "keys",
+        "public-key",
+        "{identity:holder}"
+      ],
+      "capture": {
+        "type": "account_id",
+        "as": "address"
+      },
+      "required_outputs": [
+        "address"
+      ],
+      "blocked_by": [
+        "P2-IDENTITIES"
+      ]
+    },
+    {
+      "id": "address_nova",
+      "stage": "identity",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "confirm_deployer"
+      ],
+      "description": "Public address of mt7-nova (isolated identity store; no secret read).",
+      "stellar_args": [
+        "keys",
+        "public-key",
+        "{identity:nova}"
+      ],
+      "capture": {
+        "type": "account_id",
+        "as": "address"
+      },
+      "required_outputs": [
+        "address"
+      ],
+      "blocked_by": [
+        "P2-IDENTITIES"
+      ]
+    },
+    {
+      "id": "address_ember",
+      "stage": "identity",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "confirm_deployer"
+      ],
+      "description": "Public address of mt7-ember (isolated identity store; no secret read).",
+      "stellar_args": [
+        "keys",
+        "public-key",
+        "{identity:ember}"
+      ],
+      "capture": {
+        "type": "account_id",
+        "as": "address"
+      },
+      "required_outputs": [
+        "address"
+      ],
+      "blocked_by": [
+        "P2-IDENTITIES"
+      ]
+    },
+    {
+      "id": "address_atlas_fund",
+      "stage": "identity",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "confirm_deployer"
+      ],
+      "description": "Public address of mt7-atlas-fund (isolated identity store; no secret read).",
+      "stellar_args": [
+        "keys",
+        "public-key",
+        "{identity:atlas_fund}"
+      ],
+      "capture": {
+        "type": "account_id",
+        "as": "address"
+      },
+      "required_outputs": [
+        "address"
+      ],
+      "blocked_by": [
+        "P2-IDENTITIES"
+      ]
+    },
+    {
+      "id": "address_vega_fund",
+      "stage": "identity",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "confirm_deployer"
+      ],
+      "description": "Public address of mt7-vega-fund (isolated identity store; no secret read).",
+      "stellar_args": [
+        "keys",
+        "public-key",
+        "{identity:vega_fund}"
+      ],
+      "capture": {
+        "type": "account_id",
+        "as": "address"
+      },
+      "required_outputs": [
+        "address"
+      ],
+      "blocked_by": [
+        "P2-IDENTITIES"
+      ]
+    },
+    {
+      "id": "address_relayer",
+      "stage": "identity",
+      "kind": "stellar",
+      "network": "none",
+      "depends_on": [
+        "confirm_deployer"
+      ],
+      "description": "Public address of mt7-relayer (isolated identity store; no secret read).",
+      "stellar_args": [
+        "keys",
+        "public-key",
+        "{identity:relayer}"
+      ],
+      "capture": {
+        "type": "account_id",
+        "as": "address"
+      },
+      "required_outputs": [
+        "address"
+      ],
+      "blocked_by": [
+        "P2-IDENTITIES"
+      ]
+    },
+    {
+      "id": "upload_demo_identity",
+      "stage": "upload",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "check_expected_artifacts",
+        "check_abi_offline",
+        "check_interfaces",
+        "compare_rebuild",
+        "confirm_deployer"
+      ],
+      "description": "Upload the Demo Identity WASM without re-optimisation; returned hash must equal the registered SHA-256.",
+      "stellar_args": [
+        "contract",
+        "upload",
+        "--wasm",
+        "{artifact:demo_identity.path}",
+        "--optimize=false",
+        "--source-account",
+        "{identity:deployer}"
+      ],
+      "capture": {
+        "type": "hex64",
+        "as": "wasm_hash"
+      },
+      "expect": {
+        "wasm_hash": "{artifact:demo_identity.sha256}"
+      },
+      "required_outputs": [
+        "wasm_hash"
+      ],
+      "blocked_by": [
+        "I-01",
+        "I-04"
+      ]
+    },
+    {
+      "id": "upload_mandate_gate",
+      "stage": "upload",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "check_expected_artifacts",
+        "check_abi_offline",
+        "check_interfaces",
+        "compare_rebuild",
+        "confirm_deployer"
+      ],
+      "description": "Upload the MandateGate WASM without re-optimisation; returned hash must equal the registered SHA-256.",
+      "stellar_args": [
+        "contract",
+        "upload",
+        "--wasm",
+        "{artifact:mandate_gate.path}",
+        "--optimize=false",
+        "--source-account",
+        "{identity:deployer}"
+      ],
+      "capture": {
+        "type": "hex64",
+        "as": "wasm_hash"
+      },
+      "expect": {
+        "wasm_hash": "{artifact:mandate_gate.sha256}"
+      },
+      "required_outputs": [
+        "wasm_hash"
+      ],
+      "blocked_by": [
+        "I-01",
+        "I-04"
+      ]
+    },
+    {
+      "id": "upload_executor",
+      "stage": "upload",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "check_expected_artifacts",
+        "check_abi_offline",
+        "check_interfaces",
+        "compare_rebuild",
+        "confirm_deployer"
+      ],
+      "description": "Upload the Executor WASM without re-optimisation; returned hash must equal the registered SHA-256.",
+      "stellar_args": [
+        "contract",
+        "upload",
+        "--wasm",
+        "{artifact:executor.path}",
+        "--optimize=false",
+        "--source-account",
+        "{identity:deployer}"
+      ],
+      "capture": {
+        "type": "hex64",
+        "as": "wasm_hash"
+      },
+      "expect": {
+        "wasm_hash": "{artifact:executor.sha256}"
+      },
+      "required_outputs": [
+        "wasm_hash"
+      ],
+      "blocked_by": [
+        "I-01",
+        "I-04"
+      ]
+    },
+    {
+      "id": "upload_rwa_token",
+      "stage": "upload",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "check_expected_artifacts",
+        "check_abi_offline",
+        "check_interfaces",
+        "compare_rebuild",
+        "confirm_deployer"
+      ],
+      "description": "Upload the RWA Token WASM without re-optimisation; returned hash must equal the registered SHA-256.",
+      "stellar_args": [
+        "contract",
+        "upload",
+        "--wasm",
+        "{artifact:rwa_token.path}",
+        "--optimize=false",
+        "--source-account",
+        "{identity:deployer}"
+      ],
+      "capture": {
+        "type": "hex64",
+        "as": "wasm_hash"
+      },
+      "expect": {
+        "wasm_hash": "{artifact:rwa_token.sha256}"
+      },
+      "required_outputs": [
+        "wasm_hash"
+      ],
+      "blocked_by": [
+        "I-01",
+        "I-04"
+      ]
+    },
+    {
+      "id": "deploy_demo_identity",
+      "stage": "deploy",
+      "kind": "stellar",
+      "network": "write",
+      "constructs": "demo_identity",
+      "depends_on": [
+        "upload_demo_identity",
+        "derive_contract_ids",
+        "confirm_deployer",
+        "address_issuer",
+        "address_holder",
+        "address_nova",
+        "address_ember",
+        "address_atlas_fund",
+        "address_vega_fund",
+        "address_relayer"
+      ],
+      "description": "1st: Demo Identity, __constructor(admin = issuer).",
+      "stellar_args": [
+        "contract",
+        "deploy",
+        "--wasm-hash",
+        "{out:upload_demo_identity.wasm_hash}",
+        "--salt",
+        "{salt:demo_identity}",
+        "--source-account",
+        "{identity:deployer}",
+        "--",
+        "--admin",
+        "{out:address_issuer.address}"
+      ],
+      "capture": {
+        "type": "contract_id",
+        "as": "contract_id"
+      },
+      "expect": {
+        "contract_id": "{out:derive_contract_ids.demo_identity_contract_id}"
+      },
+      "required_outputs": [
+        "contract_id"
+      ],
+      "blocked_by": [
+        "I-03"
+      ]
+    },
+    {
+      "id": "record_demo_identity",
+      "stage": "deploy",
+      "kind": "builtin",
+      "builtin": "record_contract",
+      "network": "none",
+      "depends_on": [
+        "deploy_demo_identity"
+      ],
+      "description": "Record the Demo Identity id and wasm hash; must equal the precomputed id.",
+      "params": {
+        "role": "demo_identity",
+        "contract_id": "{out:deploy_demo_identity.contract_id}",
+        "wasm_hash": "{out:upload_demo_identity.wasm_hash}"
+      },
+      "required_outputs": [
+        "contract_id"
+      ]
+    },
+    {
+      "id": "fetch_demo_identity",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "record_demo_identity"
+      ],
+      "description": "Fetch the on-chain bytes of Demo Identity by contract id.",
+      "stellar_args": [
+        "contract",
+        "fetch",
+        "--id",
+        "{out:record_demo_identity.contract_id}",
+        "--out-file",
+        "{run_dir}/fetched/demo_identity.wasm"
+      ]
+    },
+    {
+      "id": "compare_demo_identity",
+      "stage": "verify_deployment",
+      "kind": "builtin",
+      "builtin": "compare_fetched_wasm",
+      "network": "none",
+      "depends_on": [
+        "fetch_demo_identity",
+        "register_artifacts"
+      ],
+      "description": "Fetched Demo Identity bytes must hash to the registered artifact before the next contract is created.",
+      "params": {
+        "fetched_path": "{run_dir}/fetched/demo_identity.wasm",
+        "expected_sha256": "{artifact:demo_identity.sha256}"
+      }
+    },
+    {
+      "id": "deploy_mandate_gate",
+      "stage": "deploy",
+      "kind": "stellar",
+      "network": "write",
+      "constructs": "mandate_gate",
+      "depends_on": [
+        "upload_mandate_gate",
+        "derive_contract_ids",
+        "confirm_deployer",
+        "address_issuer",
+        "address_holder",
+        "address_nova",
+        "address_ember",
+        "address_atlas_fund",
+        "address_vega_fund",
+        "address_relayer",
+        "record_demo_identity",
+        "compare_demo_identity"
+      ],
+      "description": "2nd: MandateGate, __constructor(cfg = Config{issuer, token = predicted T, executor = predicted E}). Calls no contract.",
+      "stellar_args": [
+        "contract",
+        "deploy",
+        "--wasm-hash",
+        "{out:upload_mandate_gate.wasm_hash}",
+        "--salt",
+        "{salt:mandate_gate}",
+        "--source-account",
+        "{identity:deployer}",
+        "--",
+        "--cfg",
+        "{\"issuer\":\"{out:address_issuer.address}\",\"token\":\"{out:derive_contract_ids.rwa_token_contract_id}\",\"executor\":\"{out:derive_contract_ids.executor_contract_id}\"}"
+      ],
+      "capture": {
+        "type": "contract_id",
+        "as": "contract_id"
+      },
+      "expect": {
+        "contract_id": "{out:derive_contract_ids.mandate_gate_contract_id}"
+      },
+      "required_outputs": [
+        "contract_id"
+      ],
+      "blocked_by": [
+        "I-03"
+      ]
+    },
+    {
+      "id": "record_mandate_gate",
+      "stage": "deploy",
+      "kind": "builtin",
+      "builtin": "record_contract",
+      "network": "none",
+      "depends_on": [
+        "deploy_mandate_gate"
+      ],
+      "description": "Record the MandateGate id and wasm hash; must equal the precomputed id.",
+      "params": {
+        "role": "mandate_gate",
+        "contract_id": "{out:deploy_mandate_gate.contract_id}",
+        "wasm_hash": "{out:upload_mandate_gate.wasm_hash}"
+      },
+      "required_outputs": [
+        "contract_id"
+      ]
+    },
+    {
+      "id": "fetch_mandate_gate",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "record_mandate_gate"
+      ],
+      "description": "Fetch the on-chain bytes of MandateGate by contract id.",
+      "stellar_args": [
+        "contract",
+        "fetch",
+        "--id",
+        "{out:record_mandate_gate.contract_id}",
+        "--out-file",
+        "{run_dir}/fetched/mandate_gate.wasm"
+      ]
+    },
+    {
+      "id": "compare_mandate_gate",
+      "stage": "verify_deployment",
+      "kind": "builtin",
+      "builtin": "compare_fetched_wasm",
+      "network": "none",
+      "depends_on": [
+        "fetch_mandate_gate",
+        "register_artifacts"
+      ],
+      "description": "Fetched MandateGate bytes must hash to the registered artifact before the next contract is created.",
+      "params": {
+        "fetched_path": "{run_dir}/fetched/mandate_gate.wasm",
+        "expected_sha256": "{artifact:mandate_gate.sha256}"
+      }
+    },
+    {
+      "id": "deploy_executor",
+      "stage": "deploy",
+      "kind": "stellar",
+      "network": "write",
+      "constructs": "executor",
+      "depends_on": [
+        "upload_executor",
+        "derive_contract_ids",
+        "confirm_deployer",
+        "address_issuer",
+        "address_holder",
+        "address_nova",
+        "address_ember",
+        "address_atlas_fund",
+        "address_vega_fund",
+        "address_relayer",
+        "record_mandate_gate",
+        "compare_mandate_gate"
+      ],
+      "description": "3rd: Executor, __constructor(gate = deployed Gate). WrongWiring (#902) unless Gate.config().executor is this Executor; simulation fails before submission on a mis-wired Gate.",
+      "stellar_args": [
+        "contract",
+        "deploy",
+        "--wasm-hash",
+        "{out:upload_executor.wasm_hash}",
+        "--salt",
+        "{salt:executor}",
+        "--source-account",
+        "{identity:deployer}",
+        "--",
+        "--gate",
+        "{out:record_mandate_gate.contract_id}"
+      ],
+      "capture": {
+        "type": "contract_id",
+        "as": "contract_id"
+      },
+      "expect": {
+        "contract_id": "{out:derive_contract_ids.executor_contract_id}"
+      },
+      "required_outputs": [
+        "contract_id"
+      ],
+      "blocked_by": [
+        "I-03"
+      ]
+    },
+    {
+      "id": "record_executor",
+      "stage": "deploy",
+      "kind": "builtin",
+      "builtin": "record_contract",
+      "network": "none",
+      "depends_on": [
+        "deploy_executor"
+      ],
+      "description": "Record the Executor id and wasm hash; must equal the precomputed id.",
+      "params": {
+        "role": "executor",
+        "contract_id": "{out:deploy_executor.contract_id}",
+        "wasm_hash": "{out:upload_executor.wasm_hash}"
+      },
+      "required_outputs": [
+        "contract_id"
+      ]
+    },
+    {
+      "id": "fetch_executor",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "record_executor"
+      ],
+      "description": "Fetch the on-chain bytes of Executor by contract id.",
+      "stellar_args": [
+        "contract",
+        "fetch",
+        "--id",
+        "{out:record_executor.contract_id}",
+        "--out-file",
+        "{run_dir}/fetched/executor.wasm"
+      ]
+    },
+    {
+      "id": "compare_executor",
+      "stage": "verify_deployment",
+      "kind": "builtin",
+      "builtin": "compare_fetched_wasm",
+      "network": "none",
+      "depends_on": [
+        "fetch_executor",
+        "register_artifacts"
+      ],
+      "description": "Fetched Executor bytes must hash to the registered artifact before the next contract is created.",
+      "params": {
+        "fetched_path": "{run_dir}/fetched/executor.wasm",
+        "expected_sha256": "{artifact:executor.sha256}"
+      }
+    },
+    {
+      "id": "deploy_rwa_token",
+      "stage": "deploy",
+      "kind": "stellar",
+      "network": "write",
+      "constructs": "rwa_token",
+      "depends_on": [
+        "upload_rwa_token",
+        "derive_contract_ids",
+        "confirm_deployer",
+        "address_issuer",
+        "address_holder",
+        "address_nova",
+        "address_ember",
+        "address_atlas_fund",
+        "address_vega_fund",
+        "address_relayer",
+        "record_demo_identity",
+        "record_mandate_gate",
+        "record_executor",
+        "compare_executor"
+      ],
+      "description": "4th: RWA Token, __constructor(issuer, compliance = Gate, identity = Demo Identity, 0, 'Mandate Demo Asset', 'MDA'). No issuance in the constructor.",
+      "stellar_args": [
+        "contract",
+        "deploy",
+        "--wasm-hash",
+        "{out:upload_rwa_token.wasm_hash}",
+        "--salt",
+        "{salt:rwa_token}",
+        "--source-account",
+        "{identity:deployer}",
+        "--",
+        "--issuer",
+        "{out:address_issuer.address}",
+        "--compliance",
+        "{out:record_mandate_gate.contract_id}",
+        "--identity",
+        "{out:record_demo_identity.contract_id}",
+        "--decimals",
+        "0",
+        "--name",
+        "Mandate Demo Asset",
+        "--symbol",
+        "MDA"
+      ],
+      "capture": {
+        "type": "contract_id",
+        "as": "contract_id"
+      },
+      "expect": {
+        "contract_id": "{out:derive_contract_ids.rwa_token_contract_id}"
+      },
+      "required_outputs": [
+        "contract_id"
+      ],
+      "blocked_by": [
+        "I-03"
+      ]
+    },
+    {
+      "id": "record_rwa_token",
+      "stage": "deploy",
+      "kind": "builtin",
+      "builtin": "record_contract",
+      "network": "none",
+      "depends_on": [
+        "deploy_rwa_token"
+      ],
+      "description": "Record the RWA Token id and wasm hash; must equal the precomputed id.",
+      "params": {
+        "role": "rwa_token",
+        "contract_id": "{out:deploy_rwa_token.contract_id}",
+        "wasm_hash": "{out:upload_rwa_token.wasm_hash}"
+      },
+      "required_outputs": [
+        "contract_id"
+      ]
+    },
+    {
+      "id": "fetch_rwa_token",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "record_rwa_token"
+      ],
+      "description": "Fetch the on-chain bytes of RWA Token by contract id.",
+      "stellar_args": [
+        "contract",
+        "fetch",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--out-file",
+        "{run_dir}/fetched/rwa_token.wasm"
+      ]
+    },
+    {
+      "id": "compare_rwa_token",
+      "stage": "verify_deployment",
+      "kind": "builtin",
+      "builtin": "compare_fetched_wasm",
+      "network": "none",
+      "depends_on": [
+        "fetch_rwa_token",
+        "register_artifacts"
+      ],
+      "description": "Fetched RWA Token bytes must hash to the registered artifact before the next contract is created.",
+      "params": {
+        "fetched_path": "{run_dir}/fetched/rwa_token.wasm",
+        "expected_sha256": "{artifact:rwa_token.sha256}"
+      }
+    },
+    {
+      "id": "verify_gate_config",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "compare_demo_identity",
+        "compare_mandate_gate",
+        "compare_executor",
+        "compare_rwa_token"
+      ],
+      "description": "gate.config() = (issuer, T, E). Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_mandate_gate.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "config"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": {
+          "issuer": "{out:address_issuer.address}",
+          "token": "{out:record_rwa_token.contract_id}",
+          "executor": "{out:record_executor.contract_id}"
+        }
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "verify_token_compliance",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "compare_demo_identity",
+        "compare_mandate_gate",
+        "compare_executor",
+        "compare_rwa_token"
+      ],
+      "description": "token.compliance() = G. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "compliance"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": "{out:record_mandate_gate.contract_id}"
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "verify_token_identity",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "compare_demo_identity",
+        "compare_mandate_gate",
+        "compare_executor",
+        "compare_rwa_token"
+      ],
+      "description": "token.identity_verifier() = I. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "identity_verifier"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": "{out:record_demo_identity.contract_id}"
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "verify_token_issuer",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "compare_demo_identity",
+        "compare_mandate_gate",
+        "compare_executor",
+        "compare_rwa_token"
+      ],
+      "description": "token.issuer() = issuer. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "issuer"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": "{out:address_issuer.address}"
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "verify_token_decimals",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "compare_demo_identity",
+        "compare_mandate_gate",
+        "compare_executor",
+        "compare_rwa_token"
+      ],
+      "description": "token.decimals() = 0 (whole units). Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "decimals"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": 0
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "verify_identity_admin",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "compare_demo_identity",
+        "compare_mandate_gate",
+        "compare_executor",
+        "compare_rwa_token"
+      ],
+      "description": "identity.admin() = issuer. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_demo_identity.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "admin"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": "{out:address_issuer.address}"
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "verify_token_name",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "compare_demo_identity",
+        "compare_mandate_gate",
+        "compare_executor",
+        "compare_rwa_token"
+      ],
+      "description": "token.name() = Mandate Demo Asset. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "name"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": "Mandate Demo Asset"
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "verify_token_symbol",
+      "stage": "verify_deployment",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "compare_demo_identity",
+        "compare_mandate_gate",
+        "compare_executor",
+        "compare_rwa_token"
+      ],
+      "description": "token.symbol() = MDA. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "symbol"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": "MDA"
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "prove_executor_wiring",
+      "stage": "verify_deployment",
+      "kind": "builtin",
+      "builtin": "prove_executor_wiring",
+      "network": "none",
+      "depends_on": [
+        "verify_gate_config",
+        "compare_executor",
+        "check_interfaces"
+      ],
+      "description": "The Executor exports no view (no fictitious call): wiring proven from verified facts -- on-chain code = registered artifact, constructor (gate: address) with WrongWiring #902, creation with --gate = recorded Gate, and Gate.config() naming this Executor and Token.",
+      "params": {
+        "gate_config": "{out:verify_gate_config.value}",
+        "executor_id": "{out:record_executor.contract_id}",
+        "token_id": "{out:record_rwa_token.contract_id}",
+        "gate_id": "{out:record_mandate_gate.contract_id}"
+      },
+      "required_outputs": [
+        "proof"
+      ]
+    },
+    {
+      "id": "set_eligible_holder",
+      "stage": "bootstrap",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "verify_gate_config",
+        "verify_token_compliance",
+        "verify_token_identity",
+        "verify_token_issuer",
+        "verify_token_decimals",
+        "verify_token_name",
+        "verify_token_symbol",
+        "verify_identity_admin",
+        "prove_executor_wiring"
+      ],
+      "description": "identity.set_eligible(holder, true) by the admin (issuer).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_demo_identity.contract_id}",
+        "--source-account",
+        "{identity:issuer}",
+        "--",
+        "set_eligible",
+        "--account",
+        "{out:address_holder.address}",
+        "--eligible",
+        "true"
+      ]
+    },
+    {
+      "id": "set_eligible_atlas_fund",
+      "stage": "bootstrap",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "verify_gate_config",
+        "verify_token_compliance",
+        "verify_token_identity",
+        "verify_token_issuer",
+        "verify_token_decimals",
+        "verify_token_name",
+        "verify_token_symbol",
+        "verify_identity_admin",
+        "prove_executor_wiring"
+      ],
+      "description": "identity.set_eligible(atlas_fund, true) by the admin (issuer).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_demo_identity.contract_id}",
+        "--source-account",
+        "{identity:issuer}",
+        "--",
+        "set_eligible",
+        "--account",
+        "{out:address_atlas_fund.address}",
+        "--eligible",
+        "true"
+      ]
+    },
+    {
+      "id": "set_eligible_vega_fund",
+      "stage": "bootstrap",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "verify_gate_config",
+        "verify_token_compliance",
+        "verify_token_identity",
+        "verify_token_issuer",
+        "verify_token_decimals",
+        "verify_token_name",
+        "verify_token_symbol",
+        "verify_identity_admin",
+        "prove_executor_wiring"
+      ],
+      "description": "identity.set_eligible(vega_fund, true) by the admin (issuer).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_demo_identity.contract_id}",
+        "--source-account",
+        "{identity:issuer}",
+        "--",
+        "set_eligible",
+        "--account",
+        "{out:address_vega_fund.address}",
+        "--eligible",
+        "true"
+      ]
+    },
+    {
+      "id": "mint_initial_balance",
+      "stage": "bootstrap",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "set_eligible_holder"
+      ],
+      "description": "token.mint(holder, 1000) by the issuer (RWA::mint; identity check; Gate.created hook).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:issuer}",
+        "--",
+        "mint",
+        "--to",
+        "{out:address_holder.address}",
+        "--amount",
+        "1000"
+      ]
+    },
+    {
+      "id": "approve_shared_allowance",
+      "stage": "bootstrap",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "mint_initial_balance"
+      ],
+      "description": "token.approve(holder, E, 400, live_until_ledger) by the holder. live_until = current ledger + 50 000, bounded by the network max TTL (needs the live ledger).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:holder}",
+        "--",
+        "approve",
+        "--owner",
+        "{out:address_holder.address}",
+        "--spender",
+        "{out:record_executor.contract_id}",
+        "--amount",
+        "400",
+        "--live_until_ledger",
+        "{param:live_until_ledger}"
+      ],
+      "blocked_by": [
+        "P2-ONLINE"
+      ]
+    },
+    {
+      "id": "issue_mandate_m01",
+      "stage": "bootstrap",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "approve_shared_allowance",
+        "set_eligible_atlas_fund",
+        "set_eligible_vega_fund"
+      ],
+      "description": "gate.issue(1, Mandate{holder, nova, atlas_fund, cap 200, expires}) authorised by the holder AND the issuer (two auth entries). Estimated fee ~36 M stroops locally (TTL extension), to be measured by simulation.",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_mandate_gate.contract_id}",
+        "--source-account",
+        "{identity:holder}",
+        "--",
+        "issue",
+        "--id",
+        "1",
+        "--m",
+        "{\"principal\":\"{out:address_holder.address}\",\"agent\":\"{out:address_nova.address}\",\"payee\":\"{out:address_atlas_fund.address}\",\"cap\":\"200\",\"expires\":{param:mandate_expires}}"
+      ],
+      "blocked_by": [
+        "I-02",
+        "P2-ONLINE"
+      ]
+    },
+    {
+      "id": "issue_mandate_m02",
+      "stage": "bootstrap",
+      "kind": "stellar",
+      "network": "write",
+      "depends_on": [
+        "approve_shared_allowance",
+        "set_eligible_atlas_fund",
+        "set_eligible_vega_fund",
+        "issue_mandate_m01"
+      ],
+      "description": "gate.issue(2, Mandate{holder, ember, atlas_fund, cap 200, expires}) authorised by the holder AND the issuer (two auth entries). Estimated fee ~36 M stroops locally (TTL extension), to be measured by simulation.",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_mandate_gate.contract_id}",
+        "--source-account",
+        "{identity:holder}",
+        "--",
+        "issue",
+        "--id",
+        "2",
+        "--m",
+        "{\"principal\":\"{out:address_holder.address}\",\"agent\":\"{out:address_ember.address}\",\"payee\":\"{out:address_atlas_fund.address}\",\"cap\":\"200\",\"expires\":{param:mandate_expires}}"
+      ],
+      "blocked_by": [
+        "I-02",
+        "P2-ONLINE"
+      ]
+    },
+    {
+      "id": "check_holder_balance",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "token.balance(holder) = 1000. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "balance",
+        "--owner",
+        "{out:address_holder.address}"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": "1000"
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_total_supply",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "token.total_supply() = 1000. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "total_supply"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": "1000"
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_allowance",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "token.allowance(holder, E) = 400. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_rwa_token.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "allowance",
+        "--owner",
+        "{out:address_holder.address}",
+        "--spender",
+        "{out:record_executor.contract_id}"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": "400"
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_eligible_holder",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "identity.is_eligible(holder) = true. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_demo_identity.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "is_eligible",
+        "--account",
+        "{out:address_holder.address}"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": true
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_eligible_atlas_fund",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "identity.is_eligible(atlas_fund) = true. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_demo_identity.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "is_eligible",
+        "--account",
+        "{out:address_atlas_fund.address}"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": true
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_eligible_vega_fund",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "identity.is_eligible(vega_fund) = true. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_demo_identity.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "is_eligible",
+        "--account",
+        "{out:address_vega_fund.address}"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": true
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_state_m01",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "gate.state(1) = State{0, 0, false, 0}. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_mandate_gate.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "state",
+        "--id",
+        "1"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": {
+          "spent": "0",
+          "seq": 0,
+          "revoked": false,
+          "last_corr": "0"
+        }
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_state_m02",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "gate.state(2) = State{0, 0, false, 0}. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_mandate_gate.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "state",
+        "--id",
+        "2"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": {
+          "spent": "0",
+          "seq": 0,
+          "revoked": false,
+          "last_corr": "0"
+        }
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_ctx_empty",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "gate.ctx(holder, atlas_fund) = None. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_mandate_gate.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "ctx",
+        "--from",
+        "{out:address_holder.address}",
+        "--to",
+        "{out:address_atlas_fund.address}"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": null
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_grant_m01",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "gate.grant(1) = Mandate{holder, nova, atlas_fund, 200, expires}: every term of the mandate. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_mandate_gate.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "grant",
+        "--id",
+        "1"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": {
+          "principal": "{out:address_holder.address}",
+          "agent": "{out:address_nova.address}",
+          "payee": "{out:address_atlas_fund.address}",
+          "cap": "200",
+          "expires": "{param:mandate_expires}"
+        }
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_grant_m02",
+      "stage": "check",
+      "kind": "stellar",
+      "network": "read",
+      "depends_on": [
+        "issue_mandate_m02"
+      ],
+      "description": "gate.grant(2) = Mandate{holder, ember, atlas_fund, 200, expires}: every term of the mandate. Read-only: --send=no (simulation, never signed or submitted).",
+      "stellar_args": [
+        "contract",
+        "invoke",
+        "--id",
+        "{out:record_mandate_gate.contract_id}",
+        "--source-account",
+        "{identity:deployer}",
+        "--send=no",
+        "--",
+        "grant",
+        "--id",
+        "2"
+      ],
+      "capture": {
+        "type": "json",
+        "as": "value"
+      },
+      "expect_json": {
+        "value": {
+          "principal": "{out:address_holder.address}",
+          "agent": "{out:address_ember.address}",
+          "payee": "{out:address_atlas_fund.address}",
+          "cap": "200",
+          "expires": "{param:mandate_expires}"
+        }
+      },
+      "required_outputs": [
+        "value"
+      ]
+    },
+    {
+      "id": "check_bootstrap_coherence",
+      "stage": "check",
+      "kind": "builtin",
+      "builtin": "check_bootstrap_coherence",
+      "network": "none",
+      "depends_on": [
+        "check_holder_balance",
+        "check_total_supply",
+        "check_allowance",
+        "check_state_m01",
+        "check_state_m02",
+        "check_grant_m01",
+        "check_grant_m02",
+        "check_ctx_empty",
+        "check_eligible_holder",
+        "check_eligible_atlas_fund",
+        "check_eligible_vega_fund"
+      ],
+      "description": "Cross-check the confirmed bootstrap: approve confirmed SUCCESS with live_until_ledger = the run parameter (the token exposes no validity getter); allowance valid at least as long as the mandates; single holder (balance = supply = 1000); shared allowance 400 = sum of caps; both grants share principal and payee with distinct agents; states zero.",
+      "params": {
+        "approve_step": "approve_shared_allowance",
+        "live_until_ledger": "{param:live_until_ledger}",
+        "mandate_expires": "{param:mandate_expires}",
+        "balance": "{out:check_holder_balance.value}",
+        "supply": "{out:check_total_supply.value}",
+        "allowance": "{out:check_allowance.value}",
+        "grants": [
+          "{out:check_grant_m01.value}",
+          "{out:check_grant_m02.value}"
+        ],
+        "states": [
+          "{out:check_state_m01.value}",
+          "{out:check_state_m02.value}"
+        ]
+      },
+      "required_outputs": [
+        "coherent"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "schema_version": "mandate.testnet.evidence/v1",
+  "evidence_id": "FIXTURE-C-6-nova-refused",
+  "evidence_class": "submission_rejected",
+  "fixture": true,
+  "generated_at": "2026-12-24T00:00:00Z",
+  "provenance": {
+    "producer": "fixtures_gen",
+    "method": "rpc:sendTransaction",
+    "git_commit": "0000000000000000000000000000000000000000",
+    "git_dirty": false,
+    "run_id": "fixture-run-c"
+  },
+  "network": {
+    "name": "testnet",
+    "passphrase_sha256": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
+    "protocol_version": 23,
+    "rpc_host": "soroban-testnet.stellar.org"
+  },
+  "deployment": {
+    "contracts": {
+      "demo_identity": {
+        "contract_id": "CAIDYUUI7UHYZXEGNYYKJ6WTXOVFTKPD73YC4IGRUXJSEBUQLI7N3RQW",
+        "wasm_hash": "16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917"
+      },
+      "mandate_gate": {
+        "contract_id": "CD72MLDUHDSIGKQWB6SSZ7ADQFY4ZSMUSDSKY6MQN25EX77YJ3FTBWRB",
+        "wasm_hash": "f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84"
+      },
+      "executor": {
+        "contract_id": "CCNNTWBJ6ZCXS3GIQVBX3DFJOT35VIWEOUA3E2R3XM6KSHZVTQG3MIWQ",
+        "wasm_hash": "ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f"
+      },
+      "rwa_token": {
+        "contract_id": "CAFCNMBOCX6KTO6QLTUXDA33YZRAI4DAQROTKKIPYHZSRGYJ45V2HIW6",
+        "wasm_hash": "60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3"
+      }
+    }
+  },
+  "scenario": {
+    "id": "C",
+    "step": 6,
+    "attempt": 1
+  },
+  "operation": {
+    "kind": "agent_transfer",
+    "actor": "nova",
+    "contract_role": "executor",
+    "amount": "50",
+    "recipient": "atlas_fund",
+    "mandate_id": "M-01",
+    "sequence": 1
+  },
+  "outcome": {
+    "result": "rejected",
+    "rejection": {
+      "category": "inconclusive",
+      "layer": "transaction",
+      "basis": "rpc_status",
+      "message": "FIXTURE: transaction-level refusal, no contract cause established"
+    }
+  },
+  "links": [],
+  "sanitization": {
+    "applied": true,
+    "version": 1,
+    "redactions": 0
+  },
+  "submission": {
+    "status": "rejected_before_inclusion",
+    "rpc_status": "ERROR",
+    "tx_hash": "c04de026ba3a459f843e3bcbb9bab025e4eb0447bacfd3788db11714944a726b",
+    "attempted_at": "2026-12-24T00:00:00Z",
+    "error_result_xdr_sha256": "727703585f65421c4343f33f409a1dc0242c22d70295b71e742db84daf6103fb"
+  }
+}

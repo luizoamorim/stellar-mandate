@@ -1,0 +1,20 @@
+error GateError { WrongToken = 1, UnsupportedKind = 2, WrongSpender = 3, NoContext = 4, StaleContext = 5, ContextMismatch = 6, UnknownMandate = 7, NoState = 8, PairMismatch = 9, Revoked = 10, Expired = 11, CapExceeded = 12, InvalidAmount = 13, Overflow = 14, AlreadyIssued = 15, InvalidMandate = 16, StateExists = 17, InvalidConfig = 18 }
+event MandateExecuted topics [mandate_executed] params [id: u32 @topic, v: u32 @data, seq_after: u32 @data, amount: i128 @data] data map
+event MandateIssued topics [mandate_issued] params [id: u32 @topic, v: u32 @data, expires: u32 @data] data map
+event MandateRevoked topics [mandate_revoked] params [id: u32 @topic, v: u32 @data, seq: u32 @data] data map
+fn __constructor(cfg: Config) -> ()
+fn config() -> Config
+fn created(to: AccountSnapshot, amount: i128, token: Address) -> ()
+fn ctx(from: Address, to: Address) -> Option<Ctx>
+fn grant(id: u32) -> Option<Mandate>
+fn issue(id: u32, m: Mandate) -> ()
+fn revoke(id: u32) -> ()
+fn stage(id: u32, from: Address, to: Address, amount: i128, corr: u64) -> ()
+fn state(id: u32) -> Option<State>
+fn transferred(from: AccountSnapshot, to: AccountSnapshot, amount: i128, kind: TransferKind, token: Address) -> ()
+struct AccountSnapshot { address: Address, balance: i128, frozen: i128 }
+struct Config { executor: Address, issuer: Address, token: Address }
+struct Ctx { amount: i128, corr: u64, id: u32, ledger: u32 }
+struct Mandate { agent: Address, cap: i128, expires: u32, payee: Address, principal: Address }
+struct State { last_corr: u64, revoked: bool, seq: u32, spent: i128 }
+union TransferKind { Standard | Delegated(Address) | Forced | Recovery }

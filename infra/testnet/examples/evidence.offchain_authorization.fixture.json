@@ -1,0 +1,72 @@
+{
+  "schema_version": "mandate.testnet.evidence/v1",
+  "evidence_id": "FIXTURE-C-3-ember-presign",
+  "evidence_class": "offchain_authorization",
+  "fixture": true,
+  "generated_at": "2026-12-24T00:00:00Z",
+  "provenance": {
+    "producer": "fixtures_gen",
+    "method": "agent-signer:auth-entry",
+    "git_commit": "0000000000000000000000000000000000000000",
+    "git_dirty": false,
+    "run_id": "fixture-run-c"
+  },
+  "network": {
+    "name": "testnet",
+    "passphrase_sha256": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
+    "protocol_version": 23,
+    "rpc_host": "soroban-testnet.stellar.org"
+  },
+  "deployment": {
+    "contracts": {
+      "demo_identity": {
+        "contract_id": "CAIDYUUI7UHYZXEGNYYKJ6WTXOVFTKPD73YC4IGRUXJSEBUQLI7N3RQW",
+        "wasm_hash": "16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917"
+      },
+      "mandate_gate": {
+        "contract_id": "CD72MLDUHDSIGKQWB6SSZ7ADQFY4ZSMUSDSKY6MQN25EX77YJ3FTBWRB",
+        "wasm_hash": "f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84"
+      },
+      "executor": {
+        "contract_id": "CCNNTWBJ6ZCXS3GIQVBX3DFJOT35VIWEOUA3E2R3XM6KSHZVTQG3MIWQ",
+        "wasm_hash": "ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f"
+      },
+      "rwa_token": {
+        "contract_id": "CAFCNMBOCX6KTO6QLTUXDA33YZRAI4DAQROTKKIPYHZSRGYJ45V2HIW6",
+        "wasm_hash": "60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3"
+      }
+    }
+  },
+  "scenario": {
+    "id": "C",
+    "step": 3,
+    "attempt": 1
+  },
+  "operation": {
+    "kind": "presign_order",
+    "actor": "ember",
+    "contract_role": "mandate_gate",
+    "amount": "50",
+    "recipient": "atlas_fund",
+    "mandate_id": "M-02",
+    "sequence": 1,
+    "order": "ember-order-1"
+  },
+  "outcome": {
+    "result": "signed_offchain",
+    "rejection": null
+  },
+  "links": [],
+  "sanitization": {
+    "applied": true,
+    "version": 1,
+    "redactions": 0
+  },
+  "offchain_order": {
+    "signer": "ember",
+    "mandate_id": "M-02",
+    "sequence": 1,
+    "signature_expiration_ledger": 1100,
+    "payload_sha256": "aaafe6287859c20e3e8cadc304b4cf8baaa1377bb6241060f0de5f5d4e4aca9f"
+  }
+}

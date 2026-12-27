@@ -1,0 +1,1508 @@
+{
+  "schema_version": "mandate.testnet.feed/v1",
+  "generated_at": "2026-12-24T00:00:00Z",
+  "producer": "mt7/0.1.0",
+  "feed_kind": "fixture",
+  "provenance_summary": {
+    "classes_present": [
+      "transaction_failed",
+      "transaction_succeeded"
+    ],
+    "evidence_count": 10,
+    "contains_network_evidence": true,
+    "contains_onchain_transactions": true,
+    "contains_fixtures": true
+  },
+  "network": {
+    "name": "testnet",
+    "passphrase_sha256": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472"
+  },
+  "deployments": [
+    {
+      "run_id": "fixture-run-c",
+      "status": "verified",
+      "manifest_sha256": "6f732ca3ba2d7b38c1de5c89c4699366663d220fbce6646ce6581f070c5eed14",
+      "contracts": {
+        "demo_identity": {
+          "contract_id": "CAIDYUUI7UHYZXEGNYYKJ6WTXOVFTKPD73YC4IGRUXJSEBUQLI7N3RQW",
+          "wasm_hash": "16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917",
+          "explorer_url": "https://stellar.expert/explorer/testnet/contract/CAIDYUUI7UHYZXEGNYYKJ6WTXOVFTKPD73YC4IGRUXJSEBUQLI7N3RQW"
+        },
+        "executor": {
+          "contract_id": "CCNNTWBJ6ZCXS3GIQVBX3DFJOT35VIWEOUA3E2R3XM6KSHZVTQG3MIWQ",
+          "wasm_hash": "ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f",
+          "explorer_url": "https://stellar.expert/explorer/testnet/contract/CCNNTWBJ6ZCXS3GIQVBX3DFJOT35VIWEOUA3E2R3XM6KSHZVTQG3MIWQ"
+        },
+        "mandate_gate": {
+          "contract_id": "CD72MLDUHDSIGKQWB6SSZ7ADQFY4ZSMUSDSKY6MQN25EX77YJ3FTBWRB",
+          "wasm_hash": "f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84",
+          "explorer_url": "https://stellar.expert/explorer/testnet/contract/CD72MLDUHDSIGKQWB6SSZ7ADQFY4ZSMUSDSKY6MQN25EX77YJ3FTBWRB"
+        },
+        "rwa_token": {
+          "contract_id": "CAFCNMBOCX6KTO6QLTUXDA33YZRAI4DAQROTKKIPYHZSRGYJ45V2HIW6",
+          "wasm_hash": "60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3",
+          "explorer_url": "https://stellar.expert/explorer/testnet/contract/CAFCNMBOCX6KTO6QLTUXDA33YZRAI4DAQROTKKIPYHZSRGYJ45V2HIW6"
+        }
+      },
+      "salt_namespace": "v2-fixture",
+      "plan_sha256": "349cd1461593891e667f3e7d808757bea62feb87941dbf0ac73d9e21b151ffde"
+    },
+    {
+      "run_id": "fixture-run-d",
+      "status": "verified",
+      "manifest_sha256": "aa0008623ba79662e9f66942e4e22a830e1cbff2a83be3bb1ea8a5a9282cccad",
+      "contracts": {
+        "demo_identity": {
+          "contract_id": "CDRCJX6O2JHBMTDWIHFAJSK5KKYHE6BZTPKYRLYKXWENCMFW5TSVB52C",
+          "wasm_hash": "16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917",
+          "explorer_url": "https://stellar.expert/explorer/testnet/contract/CDRCJX6O2JHBMTDWIHFAJSK5KKYHE6BZTPKYRLYKXWENCMFW5TSVB52C"
+        },
+        "executor": {
+          "contract_id": "CAH7FCZTGMMB4OLIMQNJFYA6EKY4BGGJJ4GKFMXOHZMHABPW4NOWDO5S",
+          "wasm_hash": "ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f",
+          "explorer_url": "https://stellar.expert/explorer/testnet/contract/CAH7FCZTGMMB4OLIMQNJFYA6EKY4BGGJJ4GKFMXOHZMHABPW4NOWDO5S"
+        },
+        "mandate_gate": {
+          "contract_id": "CAOX64W6JP6BB4PWQR7MQIJS6DIVIH2PWKA73EVQTZPJZLDPZ4E45BQD",
+          "wasm_hash": "f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84",
+          "explorer_url": "https://stellar.expert/explorer/testnet/contract/CAOX64W6JP6BB4PWQR7MQIJS6DIVIH2PWKA73EVQTZPJZLDPZ4E45BQD"
+        },
+        "rwa_token": {
+          "contract_id": "CD6BIBQZ6QZNBCA6344W5VXCB2WG4BWVVFTEF6HSZT7TG7GTAPH4ADKQ",
+          "wasm_hash": "60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3",
+          "explorer_url": "https://stellar.expert/explorer/testnet/contract/CD6BIBQZ6QZNBCA6344W5VXCB2WG4BWVVFTEF6HSZT7TG7GTAPH4ADKQ"
+        }
+      },
+      "salt_namespace": "v2-fixture-d",
+      "plan_sha256": "349cd1461593891e667f3e7d808757bea62feb87941dbf0ac73d9e21b151ffde"
+    }
+  ],
+  "actors": [
+    {
+      "role": "deployer",
+      "display_name": "Deployer",
+      "address": null,
+      "funding": "required"
+    },
+    {
+      "role": "issuer",
+      "display_name": "Issuer",
+      "address": null,
+      "funding": "required"
+    },
+    {
+      "role": "holder",
+      "display_name": "Holder",
+      "address": null,
+      "funding": "required"
+    },
+    {
+      "role": "nova",
+      "display_name": "Nova",
+      "address": null,
+      "funding": "required"
+    },
+    {
+      "role": "ember",
+      "display_name": "Ember",
+      "address": null,
+      "funding": "required"
+    },
+    {
+      "role": "atlas_fund",
+      "display_name": "Atlas Fund",
+      "address": null,
+      "funding": "not_required"
+    },
+    {
+      "role": "vega_fund",
+      "display_name": "Vega Fund",
+      "address": null,
+      "funding": "not_required"
+    },
+    {
+      "role": "relayer",
+      "display_name": "Relayer",
+      "address": null,
+      "funding": "required"
+    }
+  ],
+  "parameters": {
+    "initial_holder_balance": "1000",
+    "shared_allowance": "400",
+    "mandate_cap": "200",
+    "transfer_amount": "50",
+    "amount_unit": "MDA whole units (decimals 0, TASK-004)"
+  },
+  "scenarios": [
+    {
+      "id": "A",
+      "title": "Baseline: shared spender without Mandate Gate",
+      "gated": false,
+      "profile": "local_only",
+      "run_id": null,
+      "isolation": null,
+      "status": "no_evidence",
+      "coverage": {
+        "executable_steps": 5,
+        "executable_with_evidence": 0,
+        "offchain_steps": 0,
+        "offchain_with_evidence": 0,
+        "onchain_steps": 0
+      },
+      "expectation": {
+        "matched": 0,
+        "mismatched": 0,
+        "unevaluated": 5
+      },
+      "expected_final": {
+        "holder_balance": "900",
+        "allowance": "0",
+        "recipients": {
+          "atlas_fund": "100"
+        }
+      },
+      "steps": [
+        {
+          "n": 1,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": null,
+          "sequence": null,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 2,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": null,
+          "sequence": null,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 3,
+          "operation": "set_allowance",
+          "executable": true,
+          "actor": "holder",
+          "amount": "0",
+          "recipient": null,
+          "mandate_id": null,
+          "sequence": null,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 4,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": null,
+          "sequence": null,
+          "order": null,
+          "expected_result": "rejected",
+          "expected_reason": "allowance_insufficient",
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 5,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": null,
+          "sequence": null,
+          "order": null,
+          "expected_result": "rejected",
+          "expected_reason": "allowance_insufficient",
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "A9-H without revocation (control)",
+      "gated": true,
+      "profile": "testnet",
+      "run_id": null,
+      "isolation": null,
+      "status": "no_evidence",
+      "coverage": {
+        "executable_steps": 4,
+        "executable_with_evidence": 0,
+        "offchain_steps": 1,
+        "offchain_with_evidence": 0,
+        "onchain_steps": 0
+      },
+      "expectation": {
+        "matched": 0,
+        "mismatched": 0,
+        "unevaluated": 5
+      },
+      "expected_final": {
+        "holder_balance": "800",
+        "allowance": "200",
+        "recipients": {
+          "atlas_fund": "200"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "100",
+            "sequence": 2,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "100",
+            "sequence": 2,
+            "revoked": false
+          }
+        }
+      },
+      "steps": [
+        {
+          "n": 1,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 0,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 2,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 0,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 3,
+          "operation": "presign_order",
+          "executable": false,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 1,
+          "order": "ember-order-1",
+          "expected_result": "signed_offchain",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 4,
+          "operation": "submit_presigned",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 1,
+          "order": "ember-order-1",
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 5,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 1,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title": "A9-H with selective revocation",
+      "gated": true,
+      "profile": "testnet",
+      "run_id": "fixture-run-c",
+      "isolation": "dedicated_run",
+      "status": "on_chain",
+      "coverage": {
+        "executable_steps": 5,
+        "executable_with_evidence": 5,
+        "offchain_steps": 1,
+        "offchain_with_evidence": 0,
+        "onchain_steps": 5
+      },
+      "expectation": {
+        "matched": 5,
+        "mismatched": 0,
+        "unevaluated": 1
+      },
+      "expected_final": {
+        "holder_balance": "850",
+        "allowance": "250",
+        "recipients": {
+          "atlas_fund": "150"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "100",
+            "sequence": 2,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "50",
+            "sequence": 1,
+            "revoked": true
+          }
+        }
+      },
+      "steps": [
+        {
+          "n": 1,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 0,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [
+            {
+              "evidence_id": "FIXTURE-C-1-complete",
+              "evidence_class": "transaction_succeeded",
+              "attempt": 1,
+              "actor": "nova",
+              "mandate_id": "M-01",
+              "sequence": 0,
+              "result": "accepted",
+              "rejection_category": null,
+              "rejection_layer": null,
+              "matches_expectation": true,
+              "state_matches_model": true,
+              "tx_hash": "20085234cf1c7f68a851c131396e9a423ff71b880e813b3d8b76efba5f58fae1",
+              "ledger": 2010,
+              "submission_status": null,
+              "submission_tx_hash": null,
+              "signature_expiration_ledger": null,
+              "explorer_url": "https://stellar.expert/explorer/testnet/tx/20085234cf1c7f68a851c131396e9a423ff71b880e813b3d8b76efba5f58fae1",
+              "state_after": {
+                "holder_balance": "950",
+                "allowance": "350",
+                "recipients": {
+                  "atlas_fund": "50"
+                },
+                "mandate": {
+                  "id": "M-01",
+                  "consumed": "50",
+                  "sequence": 1,
+                  "revoked": false
+                }
+              },
+              "fixture": true
+            }
+          ],
+          "observed": {
+            "evidence_id": "FIXTURE-C-1-complete",
+            "evidence_class": "transaction_succeeded",
+            "result": "accepted",
+            "rejection_category": null,
+            "matches_expectation": true
+          },
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 2,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 0,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [
+            {
+              "evidence_id": "FIXTURE-C-2-complete",
+              "evidence_class": "transaction_succeeded",
+              "attempt": 1,
+              "actor": "ember",
+              "mandate_id": "M-02",
+              "sequence": 0,
+              "result": "accepted",
+              "rejection_category": null,
+              "rejection_layer": null,
+              "matches_expectation": true,
+              "state_matches_model": true,
+              "tx_hash": "4928cc74d9961f94797adbd87ce4b787687c230c5321f78d6e0f1b7310aa0614",
+              "ledger": 2020,
+              "submission_status": null,
+              "submission_tx_hash": null,
+              "signature_expiration_ledger": null,
+              "explorer_url": "https://stellar.expert/explorer/testnet/tx/4928cc74d9961f94797adbd87ce4b787687c230c5321f78d6e0f1b7310aa0614",
+              "state_after": {
+                "holder_balance": "900",
+                "allowance": "300",
+                "recipients": {
+                  "atlas_fund": "100"
+                },
+                "mandate": {
+                  "id": "M-02",
+                  "consumed": "50",
+                  "sequence": 1,
+                  "revoked": false
+                }
+              },
+              "fixture": true
+            }
+          ],
+          "observed": {
+            "evidence_id": "FIXTURE-C-2-complete",
+            "evidence_class": "transaction_succeeded",
+            "result": "accepted",
+            "rejection_category": null,
+            "matches_expectation": true
+          },
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 3,
+          "operation": "presign_order",
+          "executable": false,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 1,
+          "order": "ember-order-1",
+          "expected_result": "signed_offchain",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 4,
+          "operation": "revoke_mandate",
+          "executable": true,
+          "actor": "holder",
+          "amount": null,
+          "recipient": null,
+          "mandate_id": "M-02",
+          "sequence": null,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [
+            {
+              "evidence_id": "FIXTURE-C-4-complete",
+              "evidence_class": "transaction_succeeded",
+              "attempt": 1,
+              "actor": "holder",
+              "mandate_id": "M-02",
+              "sequence": null,
+              "result": "accepted",
+              "rejection_category": null,
+              "rejection_layer": null,
+              "matches_expectation": true,
+              "state_matches_model": null,
+              "tx_hash": "59899c60596d19546fbc5d3938ad991dad560cd0cb4c7dec0392d877e6f89407",
+              "ledger": 2040,
+              "submission_status": null,
+              "submission_tx_hash": null,
+              "signature_expiration_ledger": null,
+              "explorer_url": "https://stellar.expert/explorer/testnet/tx/59899c60596d19546fbc5d3938ad991dad560cd0cb4c7dec0392d877e6f89407",
+              "state_after": null,
+              "fixture": true
+            }
+          ],
+          "observed": {
+            "evidence_id": "FIXTURE-C-4-complete",
+            "evidence_class": "transaction_succeeded",
+            "result": "accepted",
+            "rejection_category": null,
+            "matches_expectation": true
+          },
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 5,
+          "operation": "submit_presigned",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 1,
+          "order": "ember-order-1",
+          "expected_result": "rejected",
+          "expected_reason": "mandate_revoked",
+          "after": [
+            3,
+            4
+          ],
+          "evidence": [
+            {
+              "evidence_id": "FIXTURE-C-5-complete",
+              "evidence_class": "transaction_failed",
+              "attempt": 1,
+              "actor": "ember",
+              "mandate_id": "M-02",
+              "sequence": 1,
+              "result": "rejected",
+              "rejection_category": "mandate_revoked",
+              "rejection_layer": "contract",
+              "matches_expectation": true,
+              "state_matches_model": true,
+              "tx_hash": "082bf52bbc635ba8e9bc3ddcc94c74b7b2aa7390d62a0a7a71131cc03f0b8ebd",
+              "ledger": 2050,
+              "submission_status": null,
+              "submission_tx_hash": null,
+              "signature_expiration_ledger": null,
+              "explorer_url": "https://stellar.expert/explorer/testnet/tx/082bf52bbc635ba8e9bc3ddcc94c74b7b2aa7390d62a0a7a71131cc03f0b8ebd",
+              "state_after": {
+                "holder_balance": "900",
+                "allowance": "300",
+                "recipients": {
+                  "atlas_fund": "100"
+                },
+                "mandate": {
+                  "id": "M-02",
+                  "consumed": "50",
+                  "sequence": 1,
+                  "revoked": true
+                }
+              },
+              "fixture": true
+            }
+          ],
+          "observed": {
+            "evidence_id": "FIXTURE-C-5-complete",
+            "evidence_class": "transaction_failed",
+            "result": "rejected",
+            "rejection_category": "mandate_revoked",
+            "matches_expectation": true
+          },
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 6,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 1,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [
+            {
+              "evidence_id": "FIXTURE-C-6-complete",
+              "evidence_class": "transaction_succeeded",
+              "attempt": 1,
+              "actor": "nova",
+              "mandate_id": "M-01",
+              "sequence": 1,
+              "result": "accepted",
+              "rejection_category": null,
+              "rejection_layer": null,
+              "matches_expectation": true,
+              "state_matches_model": true,
+              "tx_hash": "214e4f7a397f07567b04e4c3a2b5a90b0bf4e1c7070685627e36d254c47744af",
+              "ledger": 2060,
+              "submission_status": null,
+              "submission_tx_hash": null,
+              "signature_expiration_ledger": null,
+              "explorer_url": "https://stellar.expert/explorer/testnet/tx/214e4f7a397f07567b04e4c3a2b5a90b0bf4e1c7070685627e36d254c47744af",
+              "state_after": {
+                "holder_balance": "850",
+                "allowance": "250",
+                "recipients": {
+                  "atlas_fund": "150"
+                },
+                "mandate": {
+                  "id": "M-01",
+                  "consumed": "100",
+                  "sequence": 2,
+                  "revoked": false
+                }
+              },
+              "fixture": true
+            }
+          ],
+          "observed": {
+            "evidence_id": "FIXTURE-C-6-complete",
+            "evidence_class": "transaction_succeeded",
+            "result": "accepted",
+            "rejection_category": null,
+            "matches_expectation": true
+          },
+          "ordering_verified": null,
+          "order_binding_verified": null
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "title": "Order signed before revocation, submitted after",
+      "gated": true,
+      "profile": "testnet",
+      "run_id": "fixture-run-d",
+      "isolation": "dedicated_run",
+      "status": "on_chain",
+      "coverage": {
+        "executable_steps": 5,
+        "executable_with_evidence": 5,
+        "offchain_steps": 1,
+        "offchain_with_evidence": 0,
+        "onchain_steps": 5
+      },
+      "expectation": {
+        "matched": 5,
+        "mismatched": 0,
+        "unevaluated": 1
+      },
+      "expected_final": {
+        "holder_balance": "950",
+        "allowance": "350",
+        "recipients": {
+          "atlas_fund": "50"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "0",
+            "sequence": 0,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "50",
+            "sequence": 1,
+            "revoked": true
+          }
+        }
+      },
+      "steps": [
+        {
+          "n": 1,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 0,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [
+            {
+              "evidence_id": "FIXTURE-D-1-complete",
+              "evidence_class": "transaction_succeeded",
+              "attempt": 1,
+              "actor": "ember",
+              "mandate_id": "M-02",
+              "sequence": 0,
+              "result": "accepted",
+              "rejection_category": null,
+              "rejection_layer": null,
+              "matches_expectation": true,
+              "state_matches_model": true,
+              "tx_hash": "ebd2b5e73972809061ec4436496681645544ab22dbde26d7cd6c4d5f1033f30c",
+              "ledger": 3010,
+              "submission_status": null,
+              "submission_tx_hash": null,
+              "signature_expiration_ledger": null,
+              "explorer_url": "https://stellar.expert/explorer/testnet/tx/ebd2b5e73972809061ec4436496681645544ab22dbde26d7cd6c4d5f1033f30c",
+              "state_after": {
+                "holder_balance": "950",
+                "allowance": "350",
+                "recipients": {
+                  "atlas_fund": "50"
+                },
+                "mandate": {
+                  "id": "M-02",
+                  "consumed": "50",
+                  "sequence": 1,
+                  "revoked": false
+                }
+              },
+              "fixture": true
+            }
+          ],
+          "observed": {
+            "evidence_id": "FIXTURE-D-1-complete",
+            "evidence_class": "transaction_succeeded",
+            "result": "accepted",
+            "rejection_category": null,
+            "matches_expectation": true
+          },
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 2,
+          "operation": "presign_order",
+          "executable": false,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 1,
+          "order": "ember-order-1",
+          "expected_result": "signed_offchain",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 3,
+          "operation": "revoke_mandate",
+          "executable": true,
+          "actor": "holder",
+          "amount": null,
+          "recipient": null,
+          "mandate_id": "M-02",
+          "sequence": null,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [
+            {
+              "evidence_id": "FIXTURE-D-3-complete",
+              "evidence_class": "transaction_succeeded",
+              "attempt": 1,
+              "actor": "holder",
+              "mandate_id": "M-02",
+              "sequence": null,
+              "result": "accepted",
+              "rejection_category": null,
+              "rejection_layer": null,
+              "matches_expectation": true,
+              "state_matches_model": null,
+              "tx_hash": "7acdfab06648cb7a1e85c69e88cf5c6d2fc250ef149dd284a5c021ea34078fd3",
+              "ledger": 3030,
+              "submission_status": null,
+              "submission_tx_hash": null,
+              "signature_expiration_ledger": null,
+              "explorer_url": "https://stellar.expert/explorer/testnet/tx/7acdfab06648cb7a1e85c69e88cf5c6d2fc250ef149dd284a5c021ea34078fd3",
+              "state_after": null,
+              "fixture": true
+            }
+          ],
+          "observed": {
+            "evidence_id": "FIXTURE-D-3-complete",
+            "evidence_class": "transaction_succeeded",
+            "result": "accepted",
+            "rejection_category": null,
+            "matches_expectation": true
+          },
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 4,
+          "operation": "submit_presigned",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 1,
+          "order": "ember-order-1",
+          "expected_result": "rejected",
+          "expected_reason": "mandate_revoked",
+          "after": [
+            2,
+            3
+          ],
+          "evidence": [
+            {
+              "evidence_id": "FIXTURE-D-4-complete",
+              "evidence_class": "transaction_failed",
+              "attempt": 1,
+              "actor": "ember",
+              "mandate_id": "M-02",
+              "sequence": 1,
+              "result": "rejected",
+              "rejection_category": "mandate_revoked",
+              "rejection_layer": "contract",
+              "matches_expectation": true,
+              "state_matches_model": true,
+              "tx_hash": "6975f148b588c2aad894624f19b91d84d0e355e0ae1b6caaf795164ce685f243",
+              "ledger": 3040,
+              "submission_status": null,
+              "submission_tx_hash": null,
+              "signature_expiration_ledger": null,
+              "explorer_url": "https://stellar.expert/explorer/testnet/tx/6975f148b588c2aad894624f19b91d84d0e355e0ae1b6caaf795164ce685f243",
+              "state_after": {
+                "holder_balance": "950",
+                "allowance": "350",
+                "recipients": {
+                  "atlas_fund": "50"
+                },
+                "mandate": {
+                  "id": "M-02",
+                  "consumed": "50",
+                  "sequence": 1,
+                  "revoked": true
+                }
+              },
+              "fixture": true
+            }
+          ],
+          "observed": {
+            "evidence_id": "FIXTURE-D-4-complete",
+            "evidence_class": "transaction_failed",
+            "result": "rejected",
+            "rejection_category": "mandate_revoked",
+            "matches_expectation": true
+          },
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 5,
+          "operation": "submit_presigned",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 1,
+          "order": "ember-order-1",
+          "expected_result": "rejected",
+          "expected_reason": "mandate_revoked",
+          "after": [
+            4
+          ],
+          "evidence": [
+            {
+              "evidence_id": "FIXTURE-D-5-complete",
+              "evidence_class": "transaction_failed",
+              "attempt": 1,
+              "actor": "ember",
+              "mandate_id": "M-02",
+              "sequence": 1,
+              "result": "rejected",
+              "rejection_category": "mandate_revoked",
+              "rejection_layer": "contract",
+              "matches_expectation": true,
+              "state_matches_model": true,
+              "tx_hash": "794b789e6e6d3d929eed133a3ef89ab8b96fb10f0cd38eb83075a2f24a1c8482",
+              "ledger": 3050,
+              "submission_status": null,
+              "submission_tx_hash": null,
+              "signature_expiration_ledger": null,
+              "explorer_url": "https://stellar.expert/explorer/testnet/tx/794b789e6e6d3d929eed133a3ef89ab8b96fb10f0cd38eb83075a2f24a1c8482",
+              "state_after": {
+                "holder_balance": "950",
+                "allowance": "350",
+                "recipients": {
+                  "atlas_fund": "50"
+                },
+                "mandate": {
+                  "id": "M-02",
+                  "consumed": "50",
+                  "sequence": 1,
+                  "revoked": true
+                }
+              },
+              "fixture": true
+            }
+          ],
+          "observed": {
+            "evidence_id": "FIXTURE-D-5-complete",
+            "evidence_class": "transaction_failed",
+            "result": "rejected",
+            "rejection_category": "mandate_revoked",
+            "matches_expectation": true
+          },
+          "ordering_verified": true,
+          "order_binding_verified": null
+        },
+        {
+          "n": 6,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 1,
+          "order": null,
+          "expected_result": "rejected",
+          "expected_reason": "mandate_revoked",
+          "after": [],
+          "evidence": [
+            {
+              "evidence_id": "FIXTURE-D-6-complete",
+              "evidence_class": "transaction_failed",
+              "attempt": 1,
+              "actor": "ember",
+              "mandate_id": "M-02",
+              "sequence": 1,
+              "result": "rejected",
+              "rejection_category": "mandate_revoked",
+              "rejection_layer": "contract",
+              "matches_expectation": true,
+              "state_matches_model": true,
+              "tx_hash": "c38d10e1aba1dbedeb5e18d18053ecabe784656511a8683e855f3883983b266d",
+              "ledger": 3060,
+              "submission_status": null,
+              "submission_tx_hash": null,
+              "signature_expiration_ledger": null,
+              "explorer_url": "https://stellar.expert/explorer/testnet/tx/c38d10e1aba1dbedeb5e18d18053ecabe784656511a8683e855f3883983b266d",
+              "state_after": {
+                "holder_balance": "950",
+                "allowance": "350",
+                "recipients": {
+                  "atlas_fund": "50"
+                },
+                "mandate": {
+                  "id": "M-02",
+                  "consumed": "50",
+                  "sequence": 1,
+                  "revoked": true
+                }
+              },
+              "fixture": true
+            }
+          ],
+          "observed": {
+            "evidence_id": "FIXTURE-D-6-complete",
+            "evidence_class": "transaction_failed",
+            "result": "rejected",
+            "rejection_category": "mandate_revoked",
+            "matches_expectation": true
+          },
+          "ordering_verified": null,
+          "order_binding_verified": null
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "title": "Nova operational continuity after Ember revocation",
+      "gated": true,
+      "profile": "testnet",
+      "run_id": null,
+      "isolation": null,
+      "status": "no_evidence",
+      "coverage": {
+        "executable_steps": 6,
+        "executable_with_evidence": 0,
+        "offchain_steps": 0,
+        "offchain_with_evidence": 0,
+        "onchain_steps": 0
+      },
+      "expectation": {
+        "matched": 0,
+        "mismatched": 0,
+        "unevaluated": 6
+      },
+      "expected_final": {
+        "holder_balance": "750",
+        "allowance": "150",
+        "recipients": {
+          "atlas_fund": "250"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "200",
+            "sequence": 4,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "50",
+            "sequence": 1,
+            "revoked": true
+          }
+        }
+      },
+      "steps": [
+        {
+          "n": 1,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 0,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 2,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 0,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 3,
+          "operation": "revoke_mandate",
+          "executable": true,
+          "actor": "holder",
+          "amount": null,
+          "recipient": null,
+          "mandate_id": "M-02",
+          "sequence": null,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 4,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 1,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 5,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 2,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 6,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 3,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "title": "Rejection by recipient eligibility",
+      "gated": true,
+      "profile": "testnet",
+      "run_id": null,
+      "isolation": null,
+      "status": "no_evidence",
+      "coverage": {
+        "executable_steps": 5,
+        "executable_with_evidence": 0,
+        "offchain_steps": 0,
+        "offchain_with_evidence": 0,
+        "onchain_steps": 0
+      },
+      "expectation": {
+        "matched": 0,
+        "mismatched": 0,
+        "unevaluated": 5
+      },
+      "expected_final": {
+        "holder_balance": "900",
+        "allowance": "300",
+        "recipients": {
+          "atlas_fund": "100"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "100",
+            "sequence": 2,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "0",
+            "sequence": 0,
+            "revoked": false
+          }
+        }
+      },
+      "steps": [
+        {
+          "n": 1,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 0,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 2,
+          "operation": "set_eligibility",
+          "executable": true,
+          "actor": "issuer",
+          "amount": null,
+          "recipient": "atlas_fund",
+          "mandate_id": null,
+          "sequence": null,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 3,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 1,
+          "order": null,
+          "expected_result": "rejected",
+          "expected_reason": "recipient_ineligible",
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 4,
+          "operation": "set_eligibility",
+          "executable": true,
+          "actor": "issuer",
+          "amount": null,
+          "recipient": "atlas_fund",
+          "mandate_id": null,
+          "sequence": null,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 5,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 1,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        }
+      ]
+    },
+    {
+      "id": "G",
+      "title": "Rejection by cumulative limit",
+      "gated": true,
+      "profile": "testnet",
+      "run_id": null,
+      "isolation": null,
+      "status": "no_evidence",
+      "coverage": {
+        "executable_steps": 6,
+        "executable_with_evidence": 0,
+        "offchain_steps": 0,
+        "offchain_with_evidence": 0,
+        "onchain_steps": 0
+      },
+      "expectation": {
+        "matched": 0,
+        "mismatched": 0,
+        "unevaluated": 6
+      },
+      "expected_final": {
+        "holder_balance": "750",
+        "allowance": "150",
+        "recipients": {
+          "atlas_fund": "250"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "200",
+            "sequence": 4,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "50",
+            "sequence": 1,
+            "revoked": false
+          }
+        }
+      },
+      "steps": [
+        {
+          "n": 1,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 0,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 2,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 1,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 3,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 2,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 4,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 3,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 5,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-01",
+          "sequence": 4,
+          "order": null,
+          "expected_result": "rejected",
+          "expected_reason": "cap_exceeded",
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        },
+        {
+          "n": 6,
+          "operation": "agent_transfer",
+          "executable": true,
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "mandate_id": "M-02",
+          "sequence": 0,
+          "order": null,
+          "expected_result": "accepted",
+          "expected_reason": null,
+          "after": [],
+          "evidence": [],
+          "observed": null,
+          "ordering_verified": null,
+          "order_binding_verified": null
+        }
+      ]
+    }
+  ],
+  "projection": "public_confirmed"
+}

@@ -1,0 +1,157 @@
+{
+  "abi_format": 2,
+  "artifacts": {
+    "demo_identity": {
+      "abi": "abi/demo_identity.json",
+      "abi_sha256": "768d10d6b8c1f44b027fe3c11932d47690a94ce3ad3841485fe1a90a31f69cb6",
+      "constructor": [
+        [
+          "admin",
+          "address"
+        ]
+      ],
+      "file": "demo_identity.wasm",
+      "meta": {
+        "cliver": "28.1.0#c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd",
+        "rssdk_spec_shaking": "2",
+        "rssdkver": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567",
+        "rsver": "1.100.1"
+      },
+      "package": "demo-identity",
+      "protocol": 28,
+      "sha256": "16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917",
+      "size_bytes": 2202
+    },
+    "executor": {
+      "abi": "abi/executor.json",
+      "abi_sha256": "7d61c2ea7a5f91ffa21952d9a793d96a4928292d65b903f81c671226c4d8faa5",
+      "constructor": [
+        [
+          "gate",
+          "address"
+        ]
+      ],
+      "file": "executor.wasm",
+      "meta": {
+        "cliver": "28.1.0#c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd",
+        "rssdk_spec_shaking": "2",
+        "rssdkver": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567",
+        "rsver": "1.100.1"
+      },
+      "package": "executor",
+      "protocol": 28,
+      "sha256": "ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f",
+      "size_bytes": 3473
+    },
+    "mandate_gate": {
+      "abi": "abi/mandate_gate.json",
+      "abi_sha256": "451b0735b62cbd63264f0044c96f04d081b17eabd4c0a372a3f07bc0f692f12c",
+      "constructor": [
+        [
+          "cfg",
+          {
+            "udt": "Config"
+          }
+        ]
+      ],
+      "file": "mandate_gate.wasm",
+      "meta": {
+        "cliver": "28.1.0#c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd",
+        "rssdk_spec_shaking": "2",
+        "rssdkver": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567",
+        "rsver": "1.100.1"
+      },
+      "package": "mandate-gate",
+      "protocol": 28,
+      "sha256": "f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84",
+      "size_bytes": 15174
+    },
+    "rwa_token": {
+      "abi": "abi/rwa_token.json",
+      "abi_sha256": "10a5069f8fea271740ec138beb24e2184574a21bffe64e4ece164391e17e5fa5",
+      "constructor": [
+        [
+          "issuer",
+          "address"
+        ],
+        [
+          "compliance",
+          "address"
+        ],
+        [
+          "identity",
+          "address"
+        ],
+        [
+          "decimals",
+          "u32"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "symbol",
+          "string"
+        ]
+      ],
+      "file": "rwa_token.wasm",
+      "meta": {
+        "cliver": "28.1.0#c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd",
+        "rssdk_spec_shaking": "2",
+        "rssdkver": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567",
+        "rsver": "1.100.1"
+      },
+      "package": "rwa-token",
+      "protocol": 28,
+      "sha256": "60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3",
+      "size_bytes": 12218
+    }
+  },
+  "id": "task-005",
+  "imported_at": "2026-12-25T14:36:51Z",
+  "package": {
+    "deployment_order": [
+      "DemoIdentity",
+      "MandateGate",
+      "Executor",
+      "RwaToken"
+    ],
+    "events_schema_version": 1,
+    "files_verified": 17,
+    "manifest_sha256": "cfe0bd366f4aa02a97d155d31e2ef6e388462dfe49b2029b63af74dc92570693",
+    "name": "mandate-interfaces",
+    "network_validated": false,
+    "published_salts": {
+      "executor": {
+        "hex": "daeb27fadbf06a6bdce04a92b381f42fc10629e64db55df648f326b214a48c91",
+        "label": "mandate:testnet:v1:executor"
+      },
+      "gate": {
+        "hex": "7914230f3c2238227dfcedd783cbf4b9218c9513418cfe126e6317ce2aca338d",
+        "label": "mandate:testnet:v1:gate"
+      },
+      "identity": {
+        "hex": "378959a775ac0e32333ee7fc4df5edbc8dbcebb9126440fd2a4693aa918d3532",
+        "label": "mandate:testnet:v1:identity"
+      },
+      "rwa-token": {
+        "hex": "54765086577ea064cd73e8b5e297004533a9a28efb61135bbd95433bbd12bbd5",
+        "label": "mandate:testnet:v1:rwa-token"
+      }
+    },
+    "schema": "mandate-interface-package/1",
+    "sha256sums_sha256": "3cd365e5b06815421fd3a67d3a493224a55d2d23a67861450a99c9eccfe9e81c",
+    "status": "local-only; pending independent review",
+    "task": "TASK-005",
+    "version": "v2"
+  },
+  "protocol": 28,
+  "schema_version": "mandate.testnet.artifact-set/v1",
+  "source": {
+    "document": "docs/TASK-005-CONTRACT-INTERFACES.md (Claude A); approved locally by Codex A (Mandate-TASK-004-R1-TASK-005-Codex-A.md)",
+    "package_path": "dist/mandate-interfaces/v2",
+    "task": "TASK-005"
+  },
+  "status": "candidate"
+}

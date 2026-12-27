@@ -1,0 +1,29 @@
+{
+  "schema_version": "mandate.testnet.error-map/v1",
+  "_comment": "Typed contract error codes (TASK-004-CONTRACT-INTERFACES §6, confirmed in the compiled specs evidence/task-004/spec/*.json) mapped to rejection categories. Status: candidate. The TASK-004 review that gated it (R-04) is closed (Codex A TASK-004_FINAL PASS); codes and categories are still to be observed on the first authorised simulation (I-03). Only codes with an unambiguous meaning get a specific category; everything else is 'other'. Authorisation failures are host errors without contract codes (basis host_diagnostic).",
+  "status": "candidate",
+  "map": {
+    "mandate_gate": {
+      "1": "other", "2": "other", "3": "other", "4": "other", "5": "other", "6": "other",
+      "7": "other", "8": "other",
+      "9": "recipient_out_of_scope",
+      "10": "mandate_revoked",
+      "11": "other",
+      "12": "cap_exceeded",
+      "13": "other", "14": "other", "15": "other", "16": "other", "17": "other", "18": "other"
+    },
+    "executor": {"901": "other", "902": "other"},
+    "rwa_token": {
+      "4001": "other", "4002": "other",
+      "100": "balance_insufficient", "101": "allowance_insufficient", "102": "other",
+      "300": "balance_insufficient", "302": "other", "303": "balance_insufficient", "304": "other",
+      "1000": "other"
+    },
+    "demo_identity": {"1": "recipient_ineligible"}
+  },
+  "notes": {
+    "mandate_gate.9": "PairMismatch: (from, to) differs from the Grant; with the holder fixed it means the recipient is outside the mandate scope.",
+    "mandate_gate.11": "Expired: the mandate validity ended; no dedicated category in the frozen v1 list.",
+    "demo_identity.1": "NotEligible is raised for 'from' or 'to'. It proves recipient_ineligible only when the holder's eligibility was read as true before the attempt (scenario F); otherwise report 'inconclusive' with basis none."
+  }
+}

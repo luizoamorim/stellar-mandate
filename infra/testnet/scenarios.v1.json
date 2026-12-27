@@ -1,0 +1,615 @@
+{
+  "schema_version": "mandate.testnet.scenarios/v1",
+  "_comment": "Each scenario B-G runs on its own independent instance set (own run_id and salt namespace, decided 24/12/2026); scenario A is local only (profile local_only) until a baseline deployment exists (A-07). Operations are abstract; contract bindings pending Claude A. expected_final states the complete vector (amounts as decimal strings, sequences as integers). Checked against scripts/testnet/mandate_testnet/scenarios.py by `mt7 scenarios check` and tests/testnet/test_scenarios_feed.py.",
+  "parameters": {
+    "initial_holder_balance": "1000",
+    "shared_allowance": "400",
+    "mandate_cap": "200",
+    "transfer_amount": "50",
+    "amount_unit": "MDA whole units (decimals 0, TASK-004)"
+  },
+  "reference_results": {
+    "control": {
+      "scenario": "B",
+      "holder_balance": "800",
+      "allowance": "200"
+    },
+    "revoked": {
+      "scenario": "C",
+      "holder_balance": "850",
+      "allowance": "250"
+    }
+  },
+  "fixture": {
+    "spender": "executor",
+    "mandates": [
+      {
+        "id": "M-01",
+        "agent": "nova",
+        "cap": "200",
+        "payee": "atlas_fund"
+      },
+      {
+        "id": "M-02",
+        "agent": "ember",
+        "cap": "200",
+        "payee": "atlas_fund"
+      }
+    ],
+    "eligible": [
+      "atlas_fund",
+      "vega_fund"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "A",
+      "title": "Baseline: shared spender without Mandate Gate",
+      "gated": false,
+      "purpose": "Show the problem A9-H solves. Both agents act through one shared spender; the token cannot tell them apart, so the holder's only lever is the shared allowance and stopping Ember also stops Nova.",
+      "steps": [
+        {
+          "n": 1,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 2,
+          "op": "agent_transfer",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 3,
+          "op": "set_allowance",
+          "actor": "holder",
+          "amount": "0",
+          "expect": "accepted",
+          "note": "Only available way to stop Ember."
+        },
+        {
+          "n": 4,
+          "op": "agent_transfer",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "rejected",
+          "reason": "allowance_insufficient"
+        },
+        {
+          "n": 5,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "rejected",
+          "reason": "allowance_insufficient",
+          "note": "Collateral denial: Nova did nothing wrong."
+        }
+      ],
+      "expected_final": {
+        "holder_balance": "900",
+        "allowance": "0",
+        "recipients": {
+          "atlas_fund": "100"
+        }
+      },
+      "evidence_target": {
+        "accepted": "transaction_succeeded",
+        "rejected": "network_simulation (minimum) or transaction_failed"
+      },
+      "requires": [
+        "A-07 baseline deployment without Gate (separate, isolated profile); until then local only (decision of 24/12/2026)"
+      ],
+      "profile": "local_only"
+    },
+    {
+      "id": "B",
+      "title": "A9-H without revocation (control)",
+      "gated": true,
+      "purpose": "Control branch of the main experiment. Same inputs as C, no revocation.",
+      "steps": [
+        {
+          "n": 1,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 2,
+          "op": "agent_transfer",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 3,
+          "op": "presign_order",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "order": "ember-order-1",
+          "expect": "signed_offchain",
+          "note": "Ember signs its next order (sequence 1) while M-02 is active."
+        },
+        {
+          "n": 4,
+          "op": "submit_presigned",
+          "order": "ember-order-1",
+          "expect": "accepted"
+        },
+        {
+          "n": 5,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        }
+      ],
+      "expected_final": {
+        "holder_balance": "800",
+        "allowance": "200",
+        "recipients": {
+          "atlas_fund": "200"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "100",
+            "sequence": 2,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "100",
+            "sequence": 2,
+            "revoked": false
+          }
+        }
+      },
+      "evidence_target": {
+        "accepted": "transaction_succeeded"
+      },
+      "requires": [
+        "A-02",
+        "A-03",
+        "A-04"
+      ]
+    },
+    {
+      "id": "C",
+      "title": "A9-H with selective revocation",
+      "gated": true,
+      "purpose": "Revoked branch of the main experiment. The holder revokes only Ember; Ember's pending order fails, Nova continues.",
+      "steps": [
+        {
+          "n": 1,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 2,
+          "op": "agent_transfer",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 3,
+          "op": "presign_order",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "order": "ember-order-1",
+          "expect": "signed_offchain",
+          "note": "Ember signs its next order (sequence 1) while M-02 is active."
+        },
+        {
+          "n": 4,
+          "op": "revoke_mandate",
+          "actor": "holder",
+          "mandate": "M-02",
+          "expect": "accepted"
+        },
+        {
+          "n": 5,
+          "op": "submit_presigned",
+          "order": "ember-order-1",
+          "expect": "rejected",
+          "reason": "mandate_revoked",
+          "after": [
+            3,
+            4
+          ]
+        },
+        {
+          "n": 6,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        }
+      ],
+      "expected_final": {
+        "holder_balance": "850",
+        "allowance": "250",
+        "recipients": {
+          "atlas_fund": "150"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "100",
+            "sequence": 2,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "50",
+            "sequence": 1,
+            "revoked": true
+          }
+        }
+      },
+      "evidence_target": {
+        "accepted": "transaction_succeeded",
+        "rejected": "transaction_failed preferred (see D)"
+      },
+      "requires": [
+        "A-02",
+        "A-03",
+        "A-04",
+        "A-08"
+      ]
+    },
+    {
+      "id": "D",
+      "title": "Order signed before revocation, submitted after",
+      "gated": true,
+      "purpose": "Revocation takes effect at execution time, not signing time. A valid, unexpired signature over an order cannot outlive the mandate, and retrying does not help.",
+      "steps": [
+        {
+          "n": 1,
+          "op": "agent_transfer",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 2,
+          "op": "presign_order",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "order": "ember-order-1",
+          "expect": "signed_offchain"
+        },
+        {
+          "n": 3,
+          "op": "revoke_mandate",
+          "actor": "holder",
+          "mandate": "M-02",
+          "expect": "accepted"
+        },
+        {
+          "n": 4,
+          "op": "submit_presigned",
+          "order": "ember-order-1",
+          "expect": "rejected",
+          "reason": "mandate_revoked",
+          "note": "Target evidence: the authorisation signed in step 2 (before the revocation) is submitted after the revocation was confirmed in step 3; the failure is recorded in a ledger (transaction_failed) only if D-02 is authorised. Proof needs: revocation ledger < submission ledger, signature still valid at submission, same agent, mandate and sequence.",
+          "after": [
+            2,
+            3
+          ]
+        },
+        {
+          "n": 5,
+          "op": "submit_presigned",
+          "order": "ember-order-1",
+          "expect": "rejected",
+          "reason": "mandate_revoked",
+          "note": "A NEW transaction envelope reusing the same pre-signed authorisation entry (not a re-broadcast of the step-4 envelope, which would only prove transport-level duplicate rejection). The failed attempt consumed neither sequence nor cap.",
+          "after": [
+            4
+          ]
+        },
+        {
+          "n": 6,
+          "op": "agent_transfer",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "rejected",
+          "reason": "mandate_revoked",
+          "note": "A freshly signed order after revocation is also rejected."
+        }
+      ],
+      "expected_final": {
+        "holder_balance": "950",
+        "allowance": "350",
+        "recipients": {
+          "atlas_fund": "50"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "0",
+            "sequence": 0,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "50",
+            "sequence": 1,
+            "revoked": true
+          }
+        }
+      },
+      "evidence_target": {
+        "rejected": "transaction_failed for step 4; network_simulation acceptable for 5-6"
+      },
+      "requires": [
+        "A-04",
+        "A-08",
+        "D-02"
+      ]
+    },
+    {
+      "id": "E",
+      "title": "Nova operational continuity after Ember revocation",
+      "gated": true,
+      "purpose": "Selective revocation has no collateral effect: Nova keeps operating up to its full individual limit.",
+      "steps": [
+        {
+          "n": 1,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 2,
+          "op": "agent_transfer",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 3,
+          "op": "revoke_mandate",
+          "actor": "holder",
+          "mandate": "M-02",
+          "expect": "accepted"
+        },
+        {
+          "n": 4,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 5,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 6,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        }
+      ],
+      "expected_final": {
+        "holder_balance": "750",
+        "allowance": "150",
+        "recipients": {
+          "atlas_fund": "250"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "200",
+            "sequence": 4,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "50",
+            "sequence": 1,
+            "revoked": true
+          }
+        }
+      },
+      "evidence_target": {
+        "accepted": "transaction_succeeded"
+      },
+      "requires": [
+        "A-04",
+        "A-08"
+      ]
+    },
+    {
+      "id": "F",
+      "title": "Rejection by recipient eligibility",
+      "gated": true,
+      "purpose": "A valid mandate cannot override the issuer's eligibility decision about the recipient. Restoring eligibility restores the flow, isolating the cause.",
+      "steps": [
+        {
+          "n": 1,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 2,
+          "op": "set_eligibility",
+          "actor": "issuer",
+          "subject": "atlas_fund",
+          "eligible": false,
+          "expect": "accepted"
+        },
+        {
+          "n": 3,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "rejected",
+          "reason": "recipient_ineligible"
+        },
+        {
+          "n": 4,
+          "op": "set_eligibility",
+          "actor": "issuer",
+          "subject": "atlas_fund",
+          "eligible": true,
+          "expect": "accepted"
+        },
+        {
+          "n": 5,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        }
+      ],
+      "expected_final": {
+        "holder_balance": "900",
+        "allowance": "300",
+        "recipients": {
+          "atlas_fund": "100"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "100",
+            "sequence": 2,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "0",
+            "sequence": 0,
+            "revoked": false
+          }
+        }
+      },
+      "evidence_target": {
+        "rejected": "network_simulation (minimum) or transaction_failed"
+      },
+      "requires": [
+        "A-03 eligibility suspend/restore interface"
+      ]
+    },
+    {
+      "id": "G",
+      "title": "Rejection by cumulative limit",
+      "gated": true,
+      "purpose": "The 200 RWA cap is cumulative per mandate and independent of the shared 400 allowance, which stays usable by the other agent.",
+      "steps": [
+        {
+          "n": 1,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 2,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 3,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 4,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        },
+        {
+          "n": 5,
+          "op": "agent_transfer",
+          "actor": "nova",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "rejected",
+          "reason": "cap_exceeded",
+          "note": "Allowance (200) would still cover it; only the mandate cap blocks."
+        },
+        {
+          "n": 6,
+          "op": "agent_transfer",
+          "actor": "ember",
+          "amount": "50",
+          "recipient": "atlas_fund",
+          "expect": "accepted"
+        }
+      ],
+      "expected_final": {
+        "holder_balance": "750",
+        "allowance": "150",
+        "recipients": {
+          "atlas_fund": "250"
+        },
+        "mandates": {
+          "M-01": {
+            "consumed": "200",
+            "sequence": 4,
+            "revoked": false
+          },
+          "M-02": {
+            "consumed": "50",
+            "sequence": 1,
+            "revoked": false
+          }
+        }
+      },
+      "evidence_target": {
+        "rejected": "network_simulation (minimum) or transaction_failed"
+      },
+      "requires": [
+        "A-04"
+      ]
+    }
+  ],
+  "proposed_extra": [
+    {
+      "id": "H",
+      "title": "Eligible recipient outside mandate scope (Vega Fund)",
+      "status": "proposal, not requested",
+      "reason": "recipient_out_of_scope",
+      "note": "Mirrors the browser simulator 'scope' case."
+    }
+  ]
+}
