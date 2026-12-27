@@ -1,0 +1,137 @@
+{
+  "note": "C-01 shared vectors (synthetic). Each case is a delivery directory exactly as it would be served under public/testnet/: current.json + feeds/feed.v1.<sha256>.json. A consumer must reach the same verdict as `mt7 feed check-delivery` (Python: evidence.check_delivery). `category` is the first problem class; bytes are exact (see .gitattributes: -text).",
+  "cases": [
+    {
+      "case": "crlf",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "size"
+    },
+    {
+      "case": "digest-mismatch",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "digest"
+    },
+    {
+      "case": "feed-missing",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "missing"
+    },
+    {
+      "case": "invalid-json",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "utf8_json"
+    },
+    {
+      "case": "invalid-utf8",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "utf8_json"
+    },
+    {
+      "case": "meta-feed-kind",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "metadata"
+    },
+    {
+      "case": "meta-generated-at",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "metadata"
+    },
+    {
+      "case": "meta-generated-at-type",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "metadata"
+    },
+    {
+      "case": "meta-projection",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "metadata"
+    },
+    {
+      "case": "ok-complete-fixture",
+      "production": "refuse",
+      "with_fixtures": "accept",
+      "category": "fixture"
+    },
+    {
+      "case": "ok-empty",
+      "production": "accept",
+      "with_fixtures": "accept",
+      "category": null
+    },
+    {
+      "case": "pointer-bytes-bool",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "pointer"
+    },
+    {
+      "case": "pointer-bytes-wrong",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "size"
+    },
+    {
+      "case": "pointer-escape",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "path"
+    },
+    {
+      "case": "pointer-extra-field",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "pointer"
+    },
+    {
+      "case": "pointer-missing",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "pointer"
+    },
+    {
+      "case": "pointer-name-sha-mismatch",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "pointer"
+    },
+    {
+      "case": "pointer-not-json",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "pointer"
+    },
+    {
+      "case": "pointer-uppercase-sha",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "pointer"
+    },
+    {
+      "case": "technical-projection",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "public_validation"
+    },
+    {
+      "case": "truncated",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "size"
+    },
+    {
+      "case": "utf8-bom",
+      "production": "refuse",
+      "with_fixtures": "refuse",
+      "category": "utf8_json"
+    }
+  ]
+}
