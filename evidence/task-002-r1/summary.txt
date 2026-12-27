@@ -1,0 +1,23 @@
+run_root=target/runs/task002-20261225T145042Z-35933-2719
+PASS: ferramentas registradas (tools.sha256)
+PASS: referência congelada confere com MANIFEST.sha256 (19 arquivos)
+PASS: evidências anteriores intactas (32 arquivos)
+PASS: árvore revisada da Fase 2: 41 de 41 arquivos reconstruídos (33 diretos, 6 por patch -R, 2 históricos)
+PASS: build
+PASS: suite
+PASS: suite -> 51 passed, 0 failed
+PASS: original16
+PASS: original16 -> 16 passed, 0 failed
+PASS: signed6
+PASS: signed6 -> 6 passed, 0 failed
+PASS: phase2
+PASS: phase2 -> 35 passed, 0 failed
+PASS: results.txt: famílias conferidas (ROW=140 REGR=13 COST=15 DELTA=3 EVID=14 DIFF=3 CALL=25 AUTH=1 EXPECT=1 RAW=5)
+PASS: results.txt: 36 identificadores presentes ([A-Za-z0-9+/-]+ *)
+PASS: results.txt idêntico ao resultado revisado (1d34825a…)
+PASS: spike-rerun
+PASS: spike-rerun -> 16 passed, 0 failed
+PASS: spike reproduz results.txt histórico (normalizado sem a linha de duração)
+PASS: diff A0 x 97a9c6a idêntico ao da Fase 2 (status 1, diferença esperada)
+PASS: resultados associados a sources.sha256, executables.sha256 e tools.sha256 (run-manifest.txt)
+OK: todas as verificações passaram

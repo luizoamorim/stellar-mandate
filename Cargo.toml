@@ -1,15 +1,46 @@
-[package]
-name="mandate-spike"
-version="0.1.0"
-edition="2021"
-publish=false
+# TASK-004: workspace with four independent Soroban contracts (Wasm), shared
+# interfaces and an integration suite. The TASK-002 native reference and the
+# Phase 1C spike are standalone crates with their own Cargo.lock and are
+# excluded from the workspace.
+[workspace]
+resolver = "2"
+members = [
+  "contracts/mandate-gate",
+  "contracts/executor",
+  "contracts/rwa-token",
+  "contracts/demo-identity",
+  "crates/mandate-interfaces",
+  "integration-tests",
+]
+exclude = ["reference/task-002-native", "spikes/task-002-a9h"]
 
-[dev-dependencies]
-soroban-sdk={version="=28.0.0", features=["testutils"]}
-stellar-tokens="=0.8.0"
-ed25519-dalek={version="=2.2.0", features=["rand_core"]}
-rand_core={version="=0.6.4",features=["getrandom"]}
-sha2="=0.10.9"
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+soroban-sdk = "=28.0.0"
+stellar-tokens = "=0.8.0"
+mandate-interfaces = { path = "crates/mandate-interfaces" }
+mandate-gate = { path = "contracts/mandate-gate" }
+executor = { path = "contracts/executor" }
+rwa-token = { path = "contracts/rwa-token" }
+demo-identity = { path = "contracts/demo-identity" }
+ed25519-dalek = { version = "=2.2.0", features = ["rand_core"] }
+rand_core = { version = "=0.6.4", features = ["getrandom"] }
+sha2 = "=0.10.9"
+soroban-spec = "=28.0.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
 
 [profile.dev]
-debug=0
+debug = 0

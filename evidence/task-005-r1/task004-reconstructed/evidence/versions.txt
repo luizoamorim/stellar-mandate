@@ -1,0 +1,13 @@
+commit_base=97a9c6a0c611c6d871fbc97cc7f94671cbcddfa6
+branch=feat/task-002-router-atomicity
+rustc=rustc 1.100.1 (20ddd0171 2026-11-25)
+rustc_host=aarch64-apple-darwin
+cargo=cargo 1.100.1 (3acc79c0c 2026-11-05)
+stellar_cli=stellar 28.1.0 (c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd)
+wasm_target=wasm32v1-none
+soroban-sdk=28.0.0
+soroban-env-host=28.0.2
+stellar-tokens=0.8.0
+stellar-contract-utils=0.8.0
+soroban-spec=28.0.0
+cargo_lock_sha256=2fea8550c2995a4f663bf9195a871a3698b2c8bc767bd32cfafebc5728bc4cec

@@ -1,0 +1,9 @@
+commit_base=97a9c6a0c611c6d871fbc97cc7f94671cbcddfa6
+branch=feat/task-002-router-atomicity
+rustc=rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo=cargo 1.100.1 (3acc79c0c 2026-11-05)
+soroban-sdk=28.0.0
+soroban-env-host=28.0.2
+stellar-tokens=0.8.0
+stellar-contract-utils=0.8.0
+cargo_lock_sha256=9a069aeb0c9a2b2e8678f270098442022c18b924081509cd79ea51dbe0292815

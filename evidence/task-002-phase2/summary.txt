@@ -1,0 +1,16 @@
+PASS: evidências anteriores intactas (10 arquivos)
+PASS: build (cargo build --locked --lib)
+PASS: suite (cargo test --locked --lib -- --test-threads=1)
+PASS: suite -> 50 passed, 0 failed
+PASS: original16 (cargo test --locked --lib -- --test-threads=1 tests:: signed::)
+PASS: original16 -> 16 passed, 0 failed
+PASS: signed6 (cargo test --locked --lib signed:: -- --nocapture --test-threads=1)
+PASS: signed6 -> 6 passed, 0 failed
+PASS: phase2 (cargo test --locked --lib phase2:: -- --nocapture --test-threads=1)
+PASS: phase2 -> 34 passed, 0 failed
+PASS: results.txt com 202 linhas de evidência
+PASS: spike-rerun (cargo test do spike)
+PASS: spike-rerun -> 16 passed, 0 failed
+PASS: spike reproduz results.txt histórico (exceto a linha de tempo)
+INFO: diff A0 x 97a9c6a em evidence/task-002-phase2/a0-vs-97a9c6a.diff
+OK: todas as verificações passaram

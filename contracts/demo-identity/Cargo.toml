@@ -1,0 +1,13 @@
+[package]
+name = "demo-identity"
+description = "Demo identity verifier (administrable eligibility, no real KYC)"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+mandate-interfaces = { workspace = true }

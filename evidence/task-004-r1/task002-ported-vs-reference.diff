@@ -1,0 +1,10 @@
+217c217
+< ROW | T18       | A9-H       | Gate: funções exportadas                                       | __constructor, issue, revoke, stage, transferred, config, grant, state, ctx
+---
+> ROW | T18       | A9-H       | Gate: funções exportadas                                       | __constructor, issue, revoke, stage, transferred, created, config, grant, state, ctx
+219,220c219,220
+< ROW | T18       | A9-H       | gate.rs: x_*, attest:, set_gate, upgrade, try_, mock           | ausentes
+< ROW | T18       | A9-H       | executor.rs: x_*, attest:, set_gate, upgrade, try_, mock       | ausentes
+---
+> ROW | T18       | A9-H       | mandate-gate/src/lib.rs: x_*, attest:, set_gate, upgrade, try_, mock | ausentes
+> ROW | T18       | A9-H       | executor/src/lib.rs: x_*, attest:, set_gate, upgrade, try_, mock | ausentes

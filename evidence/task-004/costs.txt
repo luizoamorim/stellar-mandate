@@ -1,0 +1,25 @@
+COST | set_eligible    | native | instr=   533289 mem=    31988 read_entries= 4 write_entries= 2 read_bytes=     0 write_bytes=  204 events_bytes= 156 fee_estimado=696660
+COST | set_eligible    | wasm   | instr=   856131 mem=  1233444 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  204 events_bytes= 156 fee_estimado=696886
+RATIO | set_eligible    | wasm/native instr=1.61x mem=38.56x write_entries 2->2 write_bytes 204->204
+COST | mint            | native | instr=   672476 mem=    60835 read_entries=10 write_entries= 3 read_bytes=     0 write_bytes=  324 events_bytes= 152 fee_estimado=31398
+COST | mint            | wasm   | instr=  1849749 mem=  2574736 read_entries=13 write_entries= 3 read_bytes=     0 write_bytes=  324 events_bytes= 152 fee_estimado=32222
+RATIO | mint            | wasm/native instr=2.75x mem=42.32x write_entries 3->3 write_bytes 324->324
+COST | approve         | native | instr=   564143 mem=    39716 read_entries= 4 write_entries= 2 read_bytes=     0 write_bytes=  368 events_bytes= 232 fee_estimado=86565
+COST | approve         | wasm   | instr=   958672 mem=  1254087 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  368 events_bytes= 232 fee_estimado=86842
+RATIO | approve         | wasm/native instr=1.70x mem=31.58x write_entries 2->2 write_bytes 368->368
+COST | issue           | native | instr=  1154052 mem=    96980 read_entries= 8 write_entries= 4 read_bytes=     0 write_bytes=  692 events_bytes=   0 fee_estimado=18794998
+COST | issue           | wasm   | instr=  1631444 mem=  1315592 read_entries= 8 write_entries= 4 read_bytes=     0 write_bytes=  692 events_bytes=   0 fee_estimado=36036388
+RATIO | issue           | wasm/native instr=1.41x mem=13.57x write_entries 4->4 write_bytes 692->692
+COST | execute         | native | instr=  1117761 mem=   143999 read_entries=18 write_entries= 6 read_bytes=     0 write_bytes=  872 events_bytes= 168 fee_estimado=37639
+COST | execute         | wasm   | instr=  4010448 mem=  4045280 read_entries=22 write_entries= 6 read_bytes=     0 write_bytes=  872 events_bytes= 168 fee_estimado=39664
+RATIO | execute         | wasm/native instr=3.59x mem=28.09x write_entries 6->6 write_bytes 872->872
+COST | execute(2nd id) | native | instr=  1135860 mem=   139394 read_entries=18 write_entries= 6 read_bytes=     0 write_bytes=  872 events_bytes= 168 fee_estimado=29422
+COST | execute(2nd id) | wasm   | instr=  4035658 mem=  4039839 read_entries=22 write_entries= 6 read_bytes=     0 write_bytes=  872 events_bytes= 168 fee_estimado=31451
+RATIO | execute(2nd id) | wasm/native instr=3.55x mem=28.98x write_entries 6->6 write_bytes 872->872
+COST | revoke          | native | instr=   557896 mem=    36589 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  288 events_bytes=   0 fee_estimado=11445
+COST | revoke          | wasm   | instr=   982540 mem=  1251765 read_entries= 6 write_entries= 2 read_bytes=     0 write_bytes=  288 events_bytes=   0 fee_estimado=11742
+RATIO | revoke          | wasm/native instr=1.76x mem=34.21x write_entries 2->2 write_bytes 288->288
+COST | create demo_identity | wasm   | instr=  1118611 mem=  2424964 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  248 events_bytes=   0 fee_estimado=21193
+COST | create mandate_gate | wasm   | instr=  1348995 mem=  2463079 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  388 events_bytes=   0 fee_estimado=27003
+COST | create executor | wasm   | instr=  1627530 mem=  3653066 read_entries= 7 write_entries= 2 read_bytes=     0 write_bytes=  312 events_bytes=   0 fee_estimado=24132
+COST | create rwa_token | wasm   | instr=  1356853 mem=  2464929 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  524 events_bytes= 264 fee_estimado=33786

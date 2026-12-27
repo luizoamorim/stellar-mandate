@@ -1,0 +1,220 @@
+ROW | C-DIRECT  | A9-H       | terceiro chama Gate.stage                                      | Auth(executor)
+ROW | C-DIRECT  | A9-H       | terceiro chama Gate.transferred                                | Auth(token)
+EVID | C-TTL | A9-H/adv | Ctx ttl=15 (mínimo temporário do testutils); após o TTL -> None
+ROW | C-PAIR    | A9-H       | stage com par != Grant (payee=other)                           | Gate::PairMismatch
+ROW | C-PAIR    | A9-H/adv   | prepara (holder,payee), transfere (holder,other)               | Gate::NoContext
+ROW | C-AMT     | A9-H/adv   | prepara 50, move 51 (agente assinou 51)                        | Gate::ContextMismatch
+ROW | C-POS     | A9-H       | amount=0                                                       | Gate::InvalidAmount
+ROW | C-POS     | A9-H       | amount=-5                                                      | Gate::InvalidAmount
+ROW | C-POS     | A9-H       | amount acima do cap (cap 200, 250)                             | Gate::CapExceeded
+ROW | C-POS     | A9-H       | spent+amount estoura i128                                      | Gate::Overflow
+ROW | C-POS     | A9-H       | seq+1 estoura u32                                              | Gate::Overflow
+ROW | G6        | A9-H       | seq 0, nonce de credencial 7001                                | Ok
+ROW | G6        | A9-H       | seq 0 de novo, nonce de credencial novo (7002)                 | Auth(nova)
+ROW | G6        | A9-H       | seq 1 correto, nonce de credencial já usado (7001)             | Auth(nova)
+ROW | G6        | A9-H       | seq 1, nonce de credencial novo (7003)                         | Ok
+EVID | G6 | A9-H | seq: 0->1->2 (mandato); credencial: 7001 e 7003 consumidos, 7002 não; corr: 6775509081846337106 -> 14370194802748870129 (Executor, fora da assinatura)
+ROW | N-03      | A9-H       | agente = token (autorizado implicitamente como invoker)        | Gate::InvalidMandate
+ROW | N-03      | A9-H       | agente = Executor                                              | Gate::InvalidMandate
+ROW | N-03      | A9-H       | agente = Gate                                                  | Gate::InvalidMandate
+ROW | N-03      | A9-H       | principal = payee                                              | Gate::InvalidMandate
+ROW | N-03      | A9-H       | cap = 0                                                        | Gate::InvalidMandate
+ROW | N-03      | A9-H       | expires < agora                                                | Gate::InvalidMandate
+ROW | N-03      | A9-H       | controle: mandato válido id 7                                  | Ok
+ROW | N-04      | A9-H       | deploy determinístico: Gate(cfg) -> Executor(gate)             | Ok
+ROW | N-04      | A9-H       | Executor fora do endereço da Config                            | rejeitado Error(Contract, #902) (WrongWiring)
+ROW | N-04      | A9-H       | Gate com issuer == token                                       | rejeitado Error(Contract, #18) (InvalidConfig)
+ROW | N-04      | A9-H       | Gate com issuer == executor                                    | rejeitado Error(Contract, #18) (InvalidConfig)
+ROW | N-04      | A9-H       | Gate com issuer == Gate (F2-02)                                | rejeitado Error(Contract, #18) (InvalidConfig)
+ROW | N-04      | A9-H       | Gate com token == executor                                     | rejeitado Error(Contract, #18) (InvalidConfig)
+ROW | N-04      | A9-H       | Gate com executor == Gate                                      | rejeitado Error(Contract, #18) (InvalidConfig)
+ROW | N-04      | A9-H       | Gate com token == Gate                                         | rejeitado Error(Contract, #18) (InvalidConfig)
+ROW | N-04      | A9-H       | controle: papéis distintos, Gate previsto, issue autorizado    | Ok
+ROW | T08       | A9-H       | entrada do id 1 apresentada para o id 3 (termos iguais)        | Auth(nova)
+ROW | T08       | A9-H       | id 1 com a sua entrada                                         | Ok
+ROW | T08       | A9-H       | id 3 com a sua entrada (seq próprio = 0)                       | Ok
+ROW | T08       | A9-H       | replay da entrada do id 3                                      | Auth(nova)
+ROW | T08       | A9-H       | id 1 esgota o seu cap (200)                                    | Ok
+ROW | T08       | A9-H       | id 3 tem cap independente (200)                                | Ok
+ROW | T08       | A9-H       | id 1 acima do cap                                              | Gate::CapExceeded
+ROW | T09       | A9-H       | entrada do id 1 (holder) usada com from=holder2                | Gate::PairMismatch
+ROW | T09       | A9-H       | Nova assina id 4 com from=holder (é do holder2)                | Auth(nova)
+ROW | T09       | A9-H       | id 4 do holder2 com a sua entrada                              | Ok
+ROW | T09       | A9-H       | controle: id 1 do holder                                       | Ok
+ROW | T09       | A9-H/adv   | entrada do id 1 (holder) usada com from=holder2                | Gate::PairMismatch
+ROW | T09       | A9-H/adv   | Nova assina id 4 com from=holder (é do holder2)                | Auth(nova)
+ROW | T09       | A9-H/adv   | id 4 do holder2 com a sua entrada                              | Ok
+ROW | T09       | A9-H/adv   | controle: id 1 do holder                                       | Ok
+ROW | T10       | A9-H/adv   | stage(1), stage(2), atesta o 2º: consome o 2º                  | Ok
+ROW | T10       | A9-H/adv   | stage(1), stage(2), atesta o 1º (sobrescrito)                  | Auth(executor)
+ROW | T10       | A9-H/adv   | stage(1,30), stage(1,50), atesta e move 50                     | Ok
+ROW | T10       | A9-H/adv   | stage(1,30), stage(1,50), atesta e move 30                     | Gate::ContextMismatch
+ROW | T11       | A9-H       | Grant(1) presente, State(1) ausente: execute                   | Gate::NoState
+ROW | T11       | A9-H       | Grant(1) presente, State(1) ausente: revoke                    | Gate::NoState
+ROW | T11       | A9-H       | Grant(1) presente, State(1) ausente: issue                     | Gate::AlreadyIssued
+ROW | T11       | A9-H       | State(2) presente, Grant(2) ausente: execute                   | Gate::UnknownMandate
+ROW | T11       | A9-H       | State(2) presente, Grant(2) ausente: revoke                    | Gate::UnknownMandate
+ROW | T11       | A9-H       | State(2) presente, Grant(2) ausente: issue                     | Gate::StateExists
+ROW | T11       | A9-H       | Grant e State ausentes (id 99)                                 | Gate::UnknownMandate
+ROW | T11       | A9-H       | controle: id 3 íntegro                                         | Ok
+ROW | T12       | A9-H       | reemitir id 1 em uso (mesmos termos)                           | Gate::AlreadyIssued
+ROW | T12       | A9-H       | reemitir id 1 com termos novos (cap 999)                       | Gate::AlreadyIssued
+ROW | T12       | A9-H       | reemitir id 2 revogado (revogação terminal)                    | Gate::AlreadyIssued
+ROW | T12       | A9-H       | Grant(1) ausente, State(1) preexistente: issue                 | Gate::StateExists
+ROW | T12       | A9-H       | após o TTL de State(2) (arquivado): issue id 2                 | Gate::AlreadyIssued
+EVID | T12 | A9-H | State(2) ttl=18270; leitura em L=18290 -> Some(State { spent: 0, seq: 0, revoked: true, last_corr: 0 })
+ROW | T13       | A9-H       | revogar de novo (idempotente, terminal)                        | Ok
+EVID | T13 | A9-H | manutenção: Grant(2) ttl=60000 State(2) ttl=60000
+ROW | T13       | A9-H       | após manutenção de TTL: execute id 2                           | Gate::Revoked
+EVID | T13 | A9-H | State(3) ttl=18270; leitura em L=18290 (após o TTL) -> Some(State { spent: 0, seq: 0, revoked: true, last_corr: 0 })
+ROW | T13       | A9-H       | após o TTL (restaurado pelo testutils): execute id 3           | Gate::Revoked
+EVID | T14 | A9-H | max_ttl=10000 expires-now=50000 TTL_MARGIN=17280 -> Grant(5) ttl=10000 State(5) ttl=10000 (limitado ao máximo)
+ROW | T14       | A9-H       | após manutenção, além do TTL inicial: execute id 5             | Ok
+EVID | T14 | A9-H | sem manutenção: State(5) ttl=9400; leitura em L=19920 -> Some(State { spent: 50, seq: 1, revoked: false, last_corr: 6775509081846337106 })
+EVID | LEDGER | A9-H | rejeição: 2 entrada(s) arquivada(s) restaurada(s) automaticamente pelo testutils (mesmo conteúdo, só live_until); demais entradas idênticas
+ROW | T14       | A9-H       | arquivado e restaurado, revogado: execute id 5                 | Gate::Revoked
+ROW | T15       | A9-H       | token pausado                                                  | Token(#1000 EnforcedPause)
+ROW | T15       | A9-H       | holder congelado                                               | Token(#302 AddressFrozen)
+ROW | T15       | A9-H       | payee congelado                                                | Token(#302 AddressFrozen)
+ROW | T15       | A9-H       | congelamento parcial (980 de 1000; livre 20 < 50)              | Token(#303 InsufficientFreeTokens)
+ROW | T15       | A9-H       | payee sem identidade elegível                                  | Identity(#1 NotEligible)
+ROW | T15       | A9-H       | saldo insuficiente (10 < 50)                                   | Token(#303 InsufficientFreeTokens)
+ROW | T15       | A9-H       | allowance insuficiente (30 < 50)                               | Token(#101 InsufficientAllowance)
+ROW | T15       | A9-H       | controle após restaurar: id 1 consome 50 de 60                 | Ok
+ROW | T15       | A9-H       | allowance compartilhada: id 2 com cap livre, restam 10         | Token(#101 InsufficientAllowance)
+ROW | T16       | A9-H       | sem contexto anterior: falha (agente errado)                   | Auth(nova)
+ROW | T16       | A9-H       | com contexto anterior (semeado): falha                         | Auth(nova)
+ROW | T16       | A9-H       | controle: execução válida sobrescreve e consome                | Ok
+ROW | T16       | A9-H/adv   | com resíduo de Executor defeituoso: falha                      | Auth(nova)
+ROW | T17       | A9-H       | token sem o Gate como compliance                               | Executor::NotConsumed
+ROW | T17       | A9-H       | controle: compliance restaurado                                | Ok
+COST | A0         | mandatos= 2 nao_relacionadas=  0 | instr=  996440 mem= 121453 mem_read_entries=13 write_entries=5 write_bytes=1692 fee_estimado=198769
+COST | A3+A9/base | mandatos= 2 nao_relacionadas=  0 | instr= 1079756 mem= 138556 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37612
+COST | A3+A9/emit | mandatos= 2 nao_relacionadas=  0 | instr= 1101160 mem= 140614 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37627
+COST | A9-H       | mandatos= 2 nao_relacionadas=  0 | instr= 1105303 mem= 140902 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37630
+DELTA | mandatos= 2 nao_relacionadas=  0 | emissão=+21404 (+1.98%) verificação=+4143 (+0.38%) atestação_completa=+25547 (+2.37%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+18
+COST | A0         | mandatos=52 nao_relacionadas=  0 | instr= 3058126 mem= 861953 mem_read_entries=13 write_entries=5 write_bytes=15492 fee_estimado=212004
+COST | A3+A9/base | mandatos=52 nao_relacionadas=  0 | instr= 1570109 mem= 410556 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37956
+COST | A3+A9/emit | mandatos=52 nao_relacionadas=  0 | instr= 1591513 mem= 412614 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37971
+COST | A9-H       | mandatos=52 nao_relacionadas=  0 | instr= 1595656 mem= 412902 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37973
+DELTA | mandatos=52 nao_relacionadas=  0 | emissão=+21404 (+1.36%) verificação=+4143 (+0.26%) atestação_completa=+25547 (+1.63%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+17
+COST | A0         | mandatos= 2 nao_relacionadas=100 | instr= 1269941 mem= 250653 mem_read_entries=13 write_entries=5 write_bytes=1692 fee_estimado=198960
+COST | A3+A9/base | mandatos= 2 nao_relacionadas=100 | instr= 1391065 mem= 274556 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37830
+COST | A3+A9/emit | mandatos= 2 nao_relacionadas=100 | instr= 1412469 mem= 276614 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37845
+COST | A9-H       | mandatos= 2 nao_relacionadas=100 | instr= 1416612 mem= 276902 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37848
+DELTA | mandatos= 2 nao_relacionadas=100 | emissão=+21404 (+1.54%) verificação=+4143 (+0.30%) atestação_completa=+25547 (+1.84%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+18
+COST | A9-H issue | mandatos= 3 nao_relacionadas=  0 | instr= 1132478 mem=  84980 mem_read_entries= 8 write_entries=4 write_bytes= 692 fee_estimado=124647
+COST | A9-H revok | mandatos= 3 nao_relacionadas=  0 | instr=  553046 mem=  32349 mem_read_entries= 5 write_entries=2 write_bytes= 288 fee_estimado=11442
+COST | A0 issue   | mandatos= 3 nao_relacionadas=  0 | instr= 1061137 mem=  67782 mem_read_entries= 5 write_entries=3 write_bytes=1288 fee_estimado=288140
+REGR | R-1  | A0         | resíduo do id 2; execute válido do id 1                    | Error(WasmVm, InvalidAction) panic 'assertion failed: !s.has(&KeyA0::Pending)' | vulnerável (bloqueado)
+REGR | R-1  | A9-H/adv   | resíduo do id 2; execute válido do id 1                    | Ok                                 | corrigido
+REGR | R-2  | A0         | Router engole falha do hook                                | Ok(false), pending=true            | vulnerável (Pending confirmado)
+REGR | R-2  | A9-H       | chamador externo engole falha do execute                   | Ok(false), ctx=false               | corrigido (sem resíduo)
+REGR | R-3  | A0         | consumir Pending residual sem stage                        | Ok                                 | vulnerável (aceito)
+REGR | R-3  | A3+A9/adv  | consumir contexto de falha engolida sem stage              | Ok                                 | vulnerável (aceito)
+REGR | R-3  | A9-H/adv   | consumir contexto de falha engolida sem stage              | Auth(executor)                     | corrigido
+REGR | R-4a | A3+A9/adv  | T2: transfer sem stage e sem atestar                       | Ok                                 | vulnerável (aceito)
+REGR | R-4b | A3+A9/adv  | T2: atesta com corr novo, sem stage                        | Ok                                 | vulnerável (aceito)
+REGR | R-4a | A9-H/adv   | T2: transfer sem stage e sem atestar                       | Auth(executor)                     | corrigido
+REGR | R-4b | A9-H/adv   | T2: atesta com corr novo, sem stage                        | Auth(executor)                     | corrigido
+REGR | R-5  | A3+A9/adv  | Executor MALICIOSO atesta o resíduo (SP-4c)                | Ok                                 | limite reconhecido (premissa)
+REGR | R-5  | A9-H/adv   | Executor MALICIOSO atesta o resíduo (SP-4c)                | Ok                                 | limite reconhecido (premissa)
+ROW | SP-1      | A9-H       | execute definitivo (Nova, id 1, 50)                            | Ok
+EVID | SP-1 | A9-H | corr retornado por execute = State(1).last_corr = 6775509081846337106
+CALL | SP-1 | -> executor, execute
+CALL | SP-1 |   -> gate, stage
+CALL | SP-1 |   -> token, transfer_from
+CALL | SP-1 |     -> identity, verify_identity
+CALL | SP-1 |     -> identity, verify_identity
+CALL | SP-1 |     -> gate, transferred
+CALL | SP-1 |       -> nova, __check_auth
+CALL | SP-1 |   -> gate, ctx
+AUTH | SP-1 | nova autorizou gate.transferred(Symbol(move), token, executor, U32(1), U32(0), holder, payee, I128(50)) sub_invocations=0
+EXPECT | SP-1 | executor (invoker, authorize_as_current_contract) -> gate.transferred(Symbol(exec), U32(1), holder, payee, I128(50), U64(6775509081846337106)) [não observável em Env::auths; ver DIFF]
+ROW | SP-1      | A9-H       | controle: Ember, id 2, 50                                      | Ok
+ROW | SP-2      | A9-H/adv   | controle: atestação idêntica                                   | Ok
+ROW | SP-2      | A9-H/adv   | atestação com id=2 (outro mandato)                             | Auth(executor)
+ROW | SP-2      | A9-H/adv   | atestação com amount=49                                        | Auth(executor)
+ROW | SP-2      | A9-H/adv   | atestação com corr+1                                           | Auth(executor)
+ROW | SP-2      | A9-H/adv   | atestação com to=other                                         | Auth(executor)
+DIFF | SP-2 | fixture equivalente por caso (novo Lab e novas chaves Ed25519 a cada cenário) e assinatura do agente sobre a mesma tupla: só a tupla atestada muda; controle Ok, variantes Auth(executor)
+ROW | SP-3a     | A9-H/adv   | atestação ANTES do stage                                       | Auth(executor)
+ROW | SP-3b     | A9-H/adv   | stage, atestação, view intermediária, transfer                 | Auth(executor)
+ROW | SP-3c     | A9-H/adv   | controle: ordem correta (executor::run)                        | Ok
+DIFF | SP-3 | mesma tupla atestada; só a posição muda; a atestação vale apenas para a próxima sub-chamada
+ROW | SP-4a     | A9-H/adv   | T2 mesmo ledger: transfer sem stage e sem atestar              | Auth(executor)
+ROW | SP-4b     | A9-H/adv   | T2: atesta (id 2, 50) com corr novo, sem stage                 | Auth(executor)
+EVID | SP-4b | A9-H/adv | corr residual=6775509081846337106; o Executor defeituoso atestou outro
+ROW | SP-4c     | A9-H/adv   | T2: MALICIOSO lê o resíduo e emite atestação nova (N-01)       | Ok
+ROW | SP-4d     | A9-H/adv   | controle: execute honesto c/ assinatura anterior               | Ok
+ROW | SP-4e     | A9-H/adv   | L+1: transfer sem stage (validade de ledger)                   | Gate::StaleContext
+ROW | SP-4f     | A9-H/adv   | resíduo do id 2 não bloqueia o id 1 no mesmo par               | Ok
+EVID | SP-4g | A9-H/adv | x_swallow -> Ok(false); resíduo id=1 amount=50 confirmado; saldo 1000
+ROW | SP-4g     | A9-H/adv   | consumir resíduo de falha engolida, sem stage                  | Auth(executor)
+ROW | SP-4g     | A9-H/adv   | controle: outro mandato no mesmo par executa                   | Ok
+ROW | SP-5      | A9-H/adv   | 1 stage, 1 atestação, 2 transfers                              | Gate::NoContext
+ROW | SP-5      | A9-H/adv   | re-stage sem re-atestar                                        | Auth(executor)
+ROW | SP-5      | A9-H/adv   | re-atestar sem re-stage                                        | Gate::NoContext
+ROW | SP-5      | A9-H/adv   | controle: re-stage e re-atestar                                | Ok
+DIFF | SP-5 | sem contexto -> NoContext (independe da atestação); com contexto e sem atestação do frame -> Auth(executor)
+ROW | SP-7      | A9-H       | agente incorreto: Ember assina o id 1 (de Nova)                | Auth(nova)
+RAW | SP-7 agente incorreto | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", nova]
+ROW | SP-7      | A9-H       | ausência de qualquer autorização do agente                     | Auth(nova)
+RAW | SP-7 sem autorização | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", nova]
+ROW | SP-7      | A9-H       | Nova assina spender diferente do Executor                      | Auth(nova)
+ROW | SP-7      | A9-H       | Nova assina destino diferente (other)                          | Auth(nova)
+ROW | SP-7      | A9-H       | holder (não o agente) assina a tupla                           | Auth(nova)
+EVID | SP-7 | A9-H | após 5 rejeições: saldos, allowance, State(1), State(2) e contextos inalterados
+ROW | SP-7      | A9-H       | controle: Nova assina a tupla correta                          | Ok
+ROW | SP-7      | A9-H/adv   | assinatura válida do agente, sem atestação do Executor         | Auth(executor)
+RAW | SP-7 sem atestação | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", executor]
+ROW | SP-7      | A9-H/adv   | atestação válida do Executor, sem assinatura do agente         | Auth(nova)
+ROW | SP-8a     | A9-H       | execute conclui, chamador falha depois (raiz)                  | Caller(#777)
+CALL | SP-8a | -> caller1, run_then_fail
+CALL | SP-8a |   -> executor, execute
+CALL | SP-8a |     -> gate, stage
+CALL | SP-8a |     <- stage
+CALL | SP-8a |     -> token, transfer_from
+CALL | SP-8a |       -> identity, verify_identity
+CALL | SP-8a |       <- verify_identity
+CALL | SP-8a |       -> identity, verify_identity
+CALL | SP-8a |       <- verify_identity
+CALL | SP-8a |       -> gate, transferred
+CALL | SP-8a |         -> nova, __check_auth
+CALL | SP-8a |         <- __check_auth
+CALL | SP-8a |       <- transferred
+CALL | SP-8a |     <- transfer_from
+CALL | SP-8a |     -> gate, ctx
+CALL | SP-8a |     <- ctx
+CALL | SP-8a |   <- execute
+EVID | SP-8a | A9-H | __check_auth de Nova chamado e retornado, execute retornou; depois Caller(#777); estado integral restaurado
+ROW | SP-8a     | A9-H       | nova tentativa com a MESMA entrada (nonce não consumido)       | Ok
+ROW | SP-8a     | A9-H       | replay da mesma entrada após sucesso                           | Auth(nova)
+ROW | SP-8b     | A9-H       | sub-chamada valida o agente e falha; raiz confirma             | Ok(false) e estado inalterado
+ROW | SP-8b     | A9-H       | nova tentativa com a MESMA entrada                             | Ok
+ROW | SP-9      | A9-H       | entrada assinada em L, execute em L+5                          | Ok
+ROW | SP-9      | A9-H       | entrada expirada (signature_expiration_ledger=20, L=21)        | Auth(nova)
+ROW | SP-9      | A9-H/adv   | L+1: MALICIOSO atesta o resíduo de L                           | Gate::StaleContext
+ROW | SP-9      | A9-H/adv   | L+1: execute honesto sobrescreve o resíduo vencido             | Ok
+ROW | SP-9      | A9-H       | entrada de Nova (id 1) apresentada para o id 2                 | Auth(ember)
+ROW | SP-9      | A9-H       | entrada de Ember (id 2) apresentada para o id 1                | Auth(nova)
+ROW | SP-9      | A9-H       | Nova assina seq 1 com State(1).seq=0                           | Auth(nova)
+ROW | SP-9      | A9-H       | entrada de Nova assinada para outro Gate                       | Auth(nova)
+ROW | SP-9      | A9-H       | as duas entradas juntas: id 1 consome só a de Nova             | Ok
+ROW | SP-9      | A9-H       | a entrada de Ember continua válida para o id 2                 | Ok
+ROW | SP-9      | A9-H       | a de Nova já foi consumida (replay)                            | Auth(nova)
+ROW | T05/SP-4c | A9-H/adv   | reatesta o resíduo, sem credencial do agente                   | Auth(ember)
+RAW | T05/SP-4c sem credencial | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", ember]
+ROW | T05/SP-4c | A9-H/adv   | reatesta o resíduo, agente incorreto (Nova assina o id 2)      | Auth(ember)
+RAW | T05/SP-4c agente incorreto | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", ember]
+ROW | T05/SP-4c | A9-H/adv   | reatesta o resíduo, titular (não o agente) assina              | Auth(ember)
+ROW | T05/SP-4c | A9-H/adv   | reatesta o resíduo, entrada válida de Ember (sucesso residual) | Ok
+EVID | T05/SP-4c | A9-H/adv | sucesso residual: holder 1000->950 payee 0->50 allowance 400->350; State(2)={spent 50, seq 1, last_corr 6775509081846337106 = corr residual}; Ctx removido; State(1) intocado
+ROW | T05/SP-4c | A9-H/adv   | controle L+1: reatesta o resíduo com entrada válida            | Gate::StaleContext
+ROW | T18       | A9-H       | executor: x_stage_only,x_swallow,x_custom,x_move_peek,x_move_unstaged,set_gate,init,initialize,upgrade,attest,set_token | todos rejeitados: Error(Context, MissingValue)
+ROW | T18       | A9-H       | gate: set_config,set_executor,pending,clear,unrevoke,reset,upgrade,init,extend | todos rejeitados: Error(Context, MissingValue)
+ROW | T18       | A9-H       | reinvocar __constructor do Gate e do Executor                  | rejeitado
+ROW | T18       | A9-H       | Gate: funções exportadas                                       | __constructor, issue, revoke, stage, transferred, config, grant, state, ctx
+ROW | T18       | A9-H       | Executor: funções exportadas                                   | __constructor, execute
+ROW | T18       | A9-H       | gate.rs: x_*, attest:, set_gate, upgrade, try_, mock           | ausentes
+ROW | T18       | A9-H       | executor.rs: x_*, attest:, set_gate, upgrade, try_, mock       | ausentes

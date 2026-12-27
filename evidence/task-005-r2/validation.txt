@@ -1,0 +1,17 @@
+TASK-005 R2: validação do conjunto candidato materializado (25/12/2026)
+Conjunto: git ls-files --cached --others --exclude-standard, só arquivos existentes
+  366 arquivos materializados por tar -T num diretório temporário vazio (sem .git,
+  sem target, sem arquivos ignorados); GIT_DIR apontado ao repositório só para leitura.
+Antes das execuções: preserved-task-005.sha256 76/76; 26 logs presentes.
+Disco livre antes de cada script: 8.9 GiB, 7.9 GiB, 7.9 GiB.
+reproduce-task-002.sh            exit=0  OK: todas as verificações passaram
+run-task-004-on-reconstructed.sh exit=0  OK: todas as verificações passaram
+build-and-test-task-005.sh       exit=0  OK: todas as verificações passaram
+Depois das execuções, arquivos do conjunto alterados pelas próprias execuções (metadados
+de execução, esperados): commands.txt, executables.sha256, run-manifest.txt, summary.txt,
+spike-rerun-results.txt (linha de duração) e versions.txt da execução interna da TASK-004.
+Resultados idênticos aos da árvore: results.txt da TASK-002, spike normalizado,
+results-*.txt e artifacts.txt da TASK-005 R1 e results-native.txt da TASK-004 reconstruída.
+Observação: run-task-004-on-reconstructed.sh fixa GIT_DIR=$REPO/.git; na cópia sem .git
+o versions.txt interno ficou com commit_base e branch vazios (não afeta verificações).
+Diretório temporário removido após a validação.

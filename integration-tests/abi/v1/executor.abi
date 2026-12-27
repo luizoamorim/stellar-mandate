@@ -1,0 +1,3 @@
+error ExecError { NotConsumed = 901, WrongWiring = 902 }
+fn __constructor(gate: Address) -> ()
+fn execute(id: u32, from: Address, to: Address, amount: i128) -> u64

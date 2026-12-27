@@ -1,0 +1,114 @@
+[
+  {
+    "event_v0": {
+      "doc": "Emitted on every eligibility change.",
+      "lib": "",
+      "name": "EligibilityChanged",
+      "prefix_topics": [
+        "eligibility_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "account",
+          "type": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "eligible",
+          "type": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "admin",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "is_eligible",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "set_eligible",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "eligible",
+          "type": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The administrator is fixed here and has no setter.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "verify_identity",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "IdentityError",
+      "cases": [
+        {
+          "doc": "The account has no eligibility record (absence means ineligible).",
+          "name": "NotEligible",
+          "value": 1
+        }
+      ]
+    }
+  }
+]

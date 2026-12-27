@@ -1,0 +1,13 @@
+5803ec31bf6d968b3b76e16badf3a0f23268c9030dea9f151a81f83f91d9cabd  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/c3121c9c77ff74ac/out/generated_clients-c3121c9c77ff74ac
+626bf4b941773a73f57b9cf746a696e16a34d22bc363fcf4a315406acca0e368  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/ddda781d84a5b4f4/out/atomicity-ddda781d84a5b4f4
+7dc1ecbec086fef388b93cc2b866ca43c767415c93392e72012c4cd05c29fe43  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/0cb8a3366c6ad856/out/single_holder-0cb8a3366c6ad856
+7f70023bcd889747b5c65ddc01642f3701bf4fd9b2347dab53eb13c70e293fd8  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/75c8da6639a10bf1/out/abi-75c8da6639a10bf1
+87868393558811875a484b0375e34893f23e77583fc7666cd481a1c2eee8ce46  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/743133cb7db7a9fe/out/journeys-743133cb7db7a9fe
+899d1308751b4541f1ef2e3b5c5ecb1d9c3efbd96abd9fc5f387ecb962714dd8  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/66153b532b213454/out/independence-66153b532b213454
+b2044c3547c58c7dc1aebd0f5a88033b77bf78cb713f0d0a893441bb9067dfa0  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/120f674e1151dbbe/out/resources-120f674e1151dbbe
+beabe57785c7eb07c4a18c4cb7f96e0bd3bd3b499aa2ad71daf63943fd38eb24  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/84b5ca43c96a954c/out/events-84b5ca43c96a954c
+c442df16e2acfd576aeec02fd65f17206731b76216f80f1f0c12d08e511d9973  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/59dd0479679b7a70/out/integration_tests-59dd0479679b7a70
+d03d8128c679b735bd385997634cd01c184200ef0434f505ac5bbfe95f06bdb0  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/f7d3139746b62956/out/authorization-f7d3139746b62956
+e1ef3d5c45f5fe234307521b3388df115e2dd0615d67d54b33d28be43a65cfbd  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/74357a738009f731/out/state-74357a738009f731
+ef4659cbbb66f5fcabf6dc962804f87c162af1be2bb41aeecc933db3bc697138  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/81d9320187c83609/out/initialization-81d9320187c83609
+f17d4553f0be5117cc6120227c24ae5ca73a4f806dbfdb1ac07591a2e2f087ee  ./target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/214df2b2dd499efe/out/resources_events-214df2b2dd499efe

@@ -1,0 +1,10 @@
+PASS: pacote v1 regenerado e idêntico ao publicado em dist/mandate-interfaces/v1 (17 arquivos)
+PASS: task002-suite -> 51 passed, 0 failed
+PASS: task002-phase2 -> 35 passed, 0 failed
+PASS: t004-native -> 27 passed no total, 0 failed (9 binários)
+PASS: t004-wasm -> 27 passed no total, 0 failed (9 binários)
+PASS: t004-abi -> 2 passed, 0 failed
+PASS: t004-generated -> 1 passed, 0 failed
+PASS: t004-resources -> 1 passed, 0 failed
+PASS: paridade: 148 linhas ROW nativas = Wasm
+PASS: testes, pacote v1 e artifacts.txt referem os mesmos 4 artefatos

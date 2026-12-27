@@ -1,0 +1,23 @@
+F-01: varredura dos 26 logs antes da inclusão (só contagens; nenhum conteúdo reproduzido)
+  arquivos: 26 (após as exceções do .gitignore: 26 de 26 incluíveis)
+  bytes: 232934  linhas: 2840
+  caminho absoluto               0
+  nome de usuário/pessoal       0
+  email                          0
+  outros projetos                0
+  chave secreta Stellar (S...)   0
+  chaves/tokens de serviço      0
+  palavras sensíveis            0
+  URLs                           0
+  marcador <home>                28
+  marcador <repo>                40
+  contas G (públicas)           0
+  contratos C (locais)           78
+Prefixos após <home>: só <home>/.cargo/registry. Hostname da máquina: 0 ocorrências.
+Decisão: adequados; 26 exceções específicas no .gitignore (os demais 105 .log seguem ignorados).
+
+Varredura complementar do conjunto candidato inteiro (arquivos de texto):
+  caminho absoluto com nome de usuário local: 7 arquivos (12 ocorrências): docs/TASK-002-DESIGN.md (1, histórico pinado), evidence/task-004/summary.txt (1), commands.txt de evidence/task-004-r1 (2), evidence/task-005 (3, pinado no 76), evidence/task-005-r1 (3), task004-reconstructed (1 + 2)
+  menção ao nome de outro projeto privado (restrição de acesso): 4 documentos (1 cada; docs/TASK-002-PHASE2-REPORT.md pinado)
+  e-mails, chaves secretas, tokens de serviço, URLs nos logs: 0
+  Mantidos sem alteração: decisão da coordenação (ver docs/TASK-005-R2-COMMIT-CANDIDATE.md §3).

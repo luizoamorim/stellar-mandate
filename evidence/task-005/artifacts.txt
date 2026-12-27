@@ -1,0 +1,4 @@
+f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84  mandate_gate.wasm  15174 bytes
+ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f  executor.wasm  3473 bytes
+60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3  rwa_token.wasm  12218 bytes
+16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917  demo_identity.wasm  2202 bytes

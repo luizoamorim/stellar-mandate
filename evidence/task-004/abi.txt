@@ -1,0 +1,46 @@
+ART | mandate_gate.wasm  |  13712 bytes | sha256 fb237fa9a96dd1567840585e52a6365450e2ad54d13b8480829b71212ea8ed7d
+ABI | mandate_gate  | fn ctx(from: Address, to: Address) -> Option<Ctx>
+ABI | mandate_gate  | fn grant(id: u32) -> Option<Mandate>
+ABI | mandate_gate  | fn issue(id: u32, m: Mandate)
+ABI | mandate_gate  | fn stage(id: u32, from: Address, to: Address, amount: i128, corr: u64)
+ABI | mandate_gate  | fn state(id: u32) -> Option<State>
+ABI | mandate_gate  | fn config() -> Config
+ABI | mandate_gate  | fn revoke(id: u32)
+ABI | mandate_gate  | fn created(to: AccountSnapshot, amount: i128, token: Address)
+ABI | mandate_gate  | fn transferred(from: AccountSnapshot, to: AccountSnapshot, amount: i128, kind: TransferKind, token: Address)
+ABI | mandate_gate  | fn __constructor(cfg: Config)
+ABI | mandate_gate  | error GateError { WrongToken=1, UnsupportedKind=2, WrongSpender=3, NoContext=4, StaleContext=5, ContextMismatch=6, UnknownMandate=7, NoState=8, PairMismatch=9, Revoked=10, Expired=11, CapExceeded=12, InvalidAmount=13, Overflow=14, AlreadyIssued=15, InvalidMandate=16, StateExists=17, InvalidConfig=18 }
+ABI | mandate_gate  | types: struct Ctx, struct State, struct Config, struct Mandate, union TransferKind, struct AccountSnapshot
+ART | executor.wasm      |   3473 bytes | sha256 ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f
+ABI | executor      | fn execute(id: u32, from: Address, to: Address, amount: i128) -> u64
+ABI | executor      | fn __constructor(gate: Address)
+ABI | executor      | error ExecError { NotConsumed=901, WrongWiring=902 }
+ABI | executor      | types: 
+ART | rwa_token.wasm     |  12218 bytes | sha256 60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3
+ABI | rwa_token     | fn mint(to: Address, amount: i128)
+ABI | rwa_token     | fn name() -> String
+ABI | rwa_token     | fn issuer() -> Address
+ABI | rwa_token     | fn symbol() -> String
+ABI | rwa_token     | fn approve(owner: Address, spender: Address, amount: i128, live_until_ledger: u32)
+ABI | rwa_token     | fn balance(owner: Address) -> i128
+ABI | rwa_token     | fn decimals() -> u32
+ABI | rwa_token     | fn allowance(owner: Address, spender: Address) -> i128
+ABI | rwa_token     | fn compliance() -> Address
+ABI | rwa_token     | fn total_supply() -> i128
+ABI | rwa_token     | fn __constructor(issuer: Address, compliance: Address, identity: Address, decimals: u32, name: String, symbol: String)
+ABI | rwa_token     | fn transfer_from(spender: Address, from: Address, to: Address, amount: i128)
+ABI | rwa_token     | fn identity_verifier() -> Address
+ABI | rwa_token     | error TokenError { InvalidAmount=4001, InvalidConfig=4002 }
+ABI | rwa_token     | error PausableError { EnforcedPause=1000, ExpectedPause=1001 }
+ABI | rwa_token     | error RWAError { InsufficientBalance=300, LessThanZero=301, AddressFrozen=302, InsufficientFreeTokens=303, IdentityVerificationFailed=304, ComplianceNotSet=307, OnchainIdNotSet=308, VersionNotSet=309, ClaimTopicsAndIssuersNotSet=310, IdentityRegistryStorageNotSet=311, IdentityVerifierNotSet=312, IdentityMismatch=313, BatchSizeMismatch=314 }
+ABI | rwa_token     | error FungibleTokenError { InsufficientBalance=100, InsufficientAllowance=101, InvalidLiveUntilLedger=102, LessThanZero=103, MathOverflow=104, UnsetMetadata=105, ExceededCap=106, InvalidCap=107, CapNotSet=108, SACNotSet=109, SACAddressMismatch=110, SACMissingFnParam=111, SACInvalidFnParam=112, UserNotAllowed=113, UserBlocked=114 }
+ABI | rwa_token     | types: event Mint, event ComplianceSet, event IdentityVerifierSet, event Approve, event Transfer
+ART | demo_identity.wasm |   2202 bytes | sha256 16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917
+ABI | demo_identity | fn admin() -> Address
+ABI | demo_identity | fn is_eligible(account: Address) -> bool
+ABI | demo_identity | fn set_eligible(account: Address, eligible: bool)
+ABI | demo_identity | fn __constructor(admin: Address)
+ABI | demo_identity | fn verify_identity(account: Address)
+ABI | demo_identity | error IdentityError { NotEligible=1 }
+ABI | demo_identity | types: event EligibilityChanged
+ROW | ABI       | wasm           | 4 artefatos: funções = interfaces declaradas; sem setter/upgrade/x_* | Ok

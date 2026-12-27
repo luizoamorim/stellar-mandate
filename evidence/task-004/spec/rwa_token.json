@@ -1,0 +1,553 @@
+ℹ️  Loading contract spec from file...
+[
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "mint",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "name",
+      "inputs": [],
+      "outputs": [
+        "string"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "issuer",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "symbol",
+      "inputs": [],
+      "outputs": [
+        "string"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "approve",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "balance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "decimals",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "allowance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "spender",
+          "type": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "compliance",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_supply",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Metadata, issuer, compliance (the Gate) and identity verifier are fixed\\nhere and have no setter. Only stores: it calls neither the Gate nor the\\nidentity verifier, so it can run last in the deployment order.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "issuer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "compliance",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "identity",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "decimals",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "name": "symbol",
+          "type": "string"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "transfer_from",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "identity_verifier",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Token errors of its own. OpenZeppelin errors keep their codes\\n(`FungibleTokenError` 100.., `RWAError` 300.., `PausableError` 1000).",
+      "lib": "",
+      "name": "TokenError",
+      "cases": [
+        {
+          "doc": "`mint` with `amount <= 0`.",
+          "name": "InvalidAmount",
+          "value": 4001
+        },
+        {
+          "doc": "Constructor with coinciding roles (issuer, compliance, identity, token).",
+          "name": "InvalidConfig",
+          "value": 4002
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PausableError",
+      "cases": [
+        {
+          "doc": "The operation failed because the contract is paused.",
+          "name": "EnforcedPause",
+          "value": 1000
+        },
+        {
+          "doc": "The operation failed because the contract is not paused.",
+          "name": "ExpectedPause",
+          "value": 1001
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when tokens are minted.",
+      "lib": "",
+      "name": "Mint",
+      "prefix_topics": [
+        "mint"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "to",
+          "type": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RWAError",
+      "cases": [
+        {
+          "doc": "Indicates an error related to insufficient balance for the operation.",
+          "name": "InsufficientBalance",
+          "value": 300
+        },
+        {
+          "doc": "Indicates an error when an input must be >= 0.",
+          "name": "LessThanZero",
+          "value": 301
+        },
+        {
+          "doc": "Indicates the address is frozen and cannot perform operations.",
+          "name": "AddressFrozen",
+          "value": 302
+        },
+        {
+          "doc": "Indicates insufficient free tokens (due to partial freezing).",
+          "name": "InsufficientFreeTokens",
+          "value": 303
+        },
+        {
+          "doc": "Indicates an identity cannot be verified.",
+          "name": "IdentityVerificationFailed",
+          "value": 304
+        },
+        {
+          "doc": "Indicates the compliance contract is not set.",
+          "name": "ComplianceNotSet",
+          "value": 307
+        },
+        {
+          "doc": "Indicates the onchain ID is not set.",
+          "name": "OnchainIdNotSet",
+          "value": 308
+        },
+        {
+          "doc": "Indicates the version is not set.",
+          "name": "VersionNotSet",
+          "value": 309
+        },
+        {
+          "doc": "Indicates the claim topics and issuers contract is not set.",
+          "name": "ClaimTopicsAndIssuersNotSet",
+          "value": 310
+        },
+        {
+          "doc": "Indicates the identity registry storage contract is not set.",
+          "name": "IdentityRegistryStorageNotSet",
+          "value": 311
+        },
+        {
+          "doc": "Indicates the identity verifier contract is not set.",
+          "name": "IdentityVerifierNotSet",
+          "value": 312
+        },
+        {
+          "doc": "Indicates the old account and new account have different identities.",
+          "name": "IdentityMismatch",
+          "value": 313
+        },
+        {
+          "doc": "Indicates the parallel arrays of a batch call have different lengths.",
+          "name": "BatchSizeMismatch",
+          "value": 314
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when compliance contract is set.",
+      "lib": "",
+      "name": "ComplianceSet",
+      "prefix_topics": [
+        "compliance_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "compliance",
+          "type": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when identity verifier contract is set.",
+      "lib": "",
+      "name": "IdentityVerifierSet",
+      "prefix_topics": [
+        "identity_verifier_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "identity_verifier",
+          "type": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an allowance is approved.",
+      "lib": "",
+      "name": "Approve",
+      "prefix_topics": [
+        "approve"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "spender",
+          "type": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when tokens are transferred between addresses without a\\nmuxed destination.\\n\\nPer SEP-41, the event data is a bare `i128` when no muxed address is\\ninvolved. The `data_format = \"single-value\"` attribute ensures the\\n`amount` field is serialized as a bare value rather than a map.",
+      "lib": "",
+      "name": "Transfer",
+      "prefix_topics": [
+        "transfer"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "from",
+          "type": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "FungibleTokenError",
+      "cases": [
+        {
+          "doc": "Indicates an error related to the current balance of account from which\\ntokens are expected to be transferred.",
+          "name": "InsufficientBalance",
+          "value": 100
+        },
+        {
+          "doc": "Indicates a failure with the allowance mechanism when a given spender\\ndoesn't have enough allowance.",
+          "name": "InsufficientAllowance",
+          "value": 101
+        },
+        {
+          "doc": "Indicates an invalid value for `live_until_ledger` when setting an\\nallowance.",
+          "name": "InvalidLiveUntilLedger",
+          "value": 102
+        },
+        {
+          "doc": "Indicates an error when an input that must be >= 0",
+          "name": "LessThanZero",
+          "value": 103
+        },
+        {
+          "doc": "Indicates an overflow or underflow in an arithmetic operation",
+          "name": "MathOverflow",
+          "value": 104
+        },
+        {
+          "doc": "Indicates access to uninitialized metadata",
+          "name": "UnsetMetadata",
+          "value": 105
+        },
+        {
+          "doc": "Indicates that the operation would have caused `total_supply` to exceed\\nthe `cap`.",
+          "name": "ExceededCap",
+          "value": 106
+        },
+        {
+          "doc": "Indicates the supplied `cap` is not a valid cap value.",
+          "name": "InvalidCap",
+          "value": 107
+        },
+        {
+          "doc": "Indicates the Cap was not set.",
+          "name": "CapNotSet",
+          "value": 108
+        },
+        {
+          "doc": "Indicates the SAC address was not set.",
+          "name": "SACNotSet",
+          "value": 109
+        },
+        {
+          "doc": "Indicates a SAC address different than expected.",
+          "name": "SACAddressMismatch",
+          "value": 110
+        },
+        {
+          "doc": "Indicates a missing function parameter in the SAC contract context.",
+          "name": "SACMissingFnParam",
+          "value": 111
+        },
+        {
+          "doc": "Indicates an invalid function parameter in the SAC contract context.",
+          "name": "SACInvalidFnParam",
+          "value": 112
+        },
+        {
+          "doc": "The user is not allowed to perform this operation",
+          "name": "UserNotAllowed",
+          "value": 113
+        },
+        {
+          "doc": "The user is blocked and cannot perform this operation",
+          "name": "UserBlocked",
+          "value": 114
+        }
+      ]
+    }
+  }
+]

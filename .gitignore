@@ -12,3 +12,34 @@
 .soroban/
 secrets/
 node_modules/
+
+# TASK-005 R2 (F-01): the ONLY *.log files distributed. They are the 26 historical
+# logs listed in integration-tests/expected/preserved-task-005.sha256 (reviewed
+# evidence of TASK-005, scanned before inclusion: sanitized, no credentials,
+# personal data, absolute paths or other projects). Every other *.log stays ignored.
+!/evidence/task-005/logs/abi.log
+!/evidence/task-005/logs/generated.log
+!/evidence/task-005/logs/resources-events.log
+!/evidence/task-005/logs/resources.log
+!/evidence/task-005/logs/spec-v2-demo_identity-json.stderr.log
+!/evidence/task-005/logs/spec-v2-demo_identity-rust.stderr.log
+!/evidence/task-005/logs/spec-v2-executor-json.stderr.log
+!/evidence/task-005/logs/spec-v2-executor-rust.stderr.log
+!/evidence/task-005/logs/spec-v2-mandate_gate-json.stderr.log
+!/evidence/task-005/logs/spec-v2-mandate_gate-rust.stderr.log
+!/evidence/task-005/logs/spec-v2-rwa_token-json.stderr.log
+!/evidence/task-005/logs/spec-v2-rwa_token-rust.stderr.log
+!/evidence/task-005/logs/t004-native.log
+!/evidence/task-005/logs/t004-wasm.log
+!/evidence/task-005/logs/t005-native.log
+!/evidence/task-005/logs/t005-wasm.log
+!/evidence/task-005/logs/task002-phase2.log
+!/evidence/task-005/logs/task002-suite.log
+!/evidence/task-005/logs/tree-demo-identity.log
+!/evidence/task-005/logs/tree-executor.log
+!/evidence/task-005/logs/tree-mandate-gate.log
+!/evidence/task-005/logs/tree-mandate-interfaces.log
+!/evidence/task-005/logs/tree-rwa-token.log
+!/evidence/task-005/logs/wasm-build-a.log
+!/evidence/task-005/logs/wasm-build-b.log
+!/evidence/task-005/logs/wasm-build-v1-rebuild.log

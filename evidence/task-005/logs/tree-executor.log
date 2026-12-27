@@ -1,0 +1,166 @@
+executor v0.1.0 (<repo>/contracts/executor) 
+├── mandate-interfaces v0.1.0 (<repo>/crates/mandate-interfaces) 
+│   ├── soroban-sdk v28.0.0 
+│   │   ├── bytes-lit v0.0.6 (proc-macro) 
+│   │   │   ├── num-bigint v0.4.8 default,std
+│   │   │   │   ├── num-integer v0.1.47 i128,std
+│   │   │   │   │   └── num-traits v0.2.19 i128,std
+│   │   │   │   └── num-traits v0.2.19 i128,std
+│   │   │   ├── proc-macro2 v1.0.107 default,proc-macro
+│   │   │   │   └── unicode-ident v1.0.27 
+│   │   │   ├── quote v1.0.47 default,proc-macro
+│   │   │   │   └── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro
+│   │   │       ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │       ├── quote v1.0.47 default,proc-macro (*)
+│   │   │       └── unicode-ident v1.0.27 
+│   │   ├── soroban-env-guest v28.0.2 
+│   │   │   ├── soroban-env-common v28.0.2 
+│   │   │   │   ├── ethnum v1.5.3 
+│   │   │   │   ├── num-derive v0.4.2 (proc-macro) 
+│   │   │   │   │   ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   │   ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   │   └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   │   ├── num-traits v0.2.19 
+│   │   │   │   ├── soroban-env-macros v28.0.2 (proc-macro) 
+│   │   │   │   │   ├── itertools v0.13.0 default,use_alloc,use_std
+│   │   │   │   │   │   └── either v1.19.0 std,use_std
+│   │   │   │   │   ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   │   ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   │   ├── serde v1.0.230 default,derive,serde_derive,std
+│   │   │   │   │   │   ├── serde_core v1.0.230 alloc,result,std
+│   │   │   │   │   │   └── serde_derive v1.0.230 (proc-macro) default
+│   │   │   │   │   │       ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   │   │       ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   │   │       └── syn v3.0.10 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro
+│   │   │   │   │   │           ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   │   │           ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   │   │           └── unicode-ident v1.0.27 
+│   │   │   │   │   ├── serde_json v1.0.157 alloc,default,std
+│   │   │   │   │   │   ├── itoa v1.0.19 
+│   │   │   │   │   │   ├── memchr v2.8.4 alloc,std
+│   │   │   │   │   │   ├── serde_core v1.0.230 alloc,result,std
+│   │   │   │   │   │   └── zmij v1.0.23 
+│   │   │   │   │   ├── stellar-xdr v28.0.0 alloc,hex,serde,std
+│   │   │   │   │   │   ├── cfg_eval v0.1.2 (proc-macro) default
+│   │   │   │   │   │   │   ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   │   │   │   ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   │   │   │   └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   │   │   │   ├── escape-bytes v0.1.1 alloc
+│   │   │   │   │   │   ├── ethnum v1.5.3 
+│   │   │   │   │   │   ├── hex v0.4.3 alloc,default,serde,std
+│   │   │   │   │   │   │   └── serde v1.0.230 default,derive,serde_derive,std (*)
+│   │   │   │   │   │   ├── serde v1.0.230 default,derive,serde_derive,std (*)
+│   │   │   │   │   │   ├── serde_with v3.25.0 alloc,default,macros,schemars_0_8,std
+│   │   │   │   │   │   │   ├── schemars v0.8.22 
+│   │   │   │   │   │   │   │   ├── dyn-clone v1.0.20 
+│   │   │   │   │   │   │   │   ├── serde v1.0.230 default,derive,serde_derive,std (*)
+│   │   │   │   │   │   │   │   └── serde_json v1.0.157 alloc,default,std (*)
+│   │   │   │   │   │   │   ├── serde_core v1.0.230 alloc,result,std
+│   │   │   │   │   │   │   ├── serde_json v1.0.157 alloc,default,std (*)
+│   │   │   │   │   │   │   └── serde_with_macros v3.25.0 (proc-macro) schemars_0_8
+│   │   │   │   │   │   │       ├── darling v0.24.1 default,suggestions
+│   │   │   │   │   │   │       │   ├── darling_core v0.24.1 strsim,suggestions
+│   │   │   │   │   │   │       │   │   ├── ident_case v1.0.1 
+│   │   │   │   │   │   │       │   │   ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   │   │   │       │   │   ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   │   │   │       │   │   ├── strsim v0.11.1 
+│   │   │   │   │   │   │       │   │   └── syn v3.0.10 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   │   │   │   │       │   └── darling_macro v0.24.1 (proc-macro) 
+│   │   │   │   │   │   │       │       ├── darling_core v0.24.1 strsim,suggestions (*)
+│   │   │   │   │   │   │       │       ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   │   │   │       │       └── syn v3.0.10 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   │   │   │   │       ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   │   │   │       ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   │   │   │       └── syn v3.0.10 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   │   │   │   ├── sha2 v0.10.9 default,std
+│   │   │   │   │   │   │   ├── cfg-if v1.0.5 
+│   │   │   │   │   │   │   ├── cpufeatures v0.2.17 
+│   │   │   │   │   │   │   │   └── libc v0.2.192 
+│   │   │   │   │   │   │   └── digest v0.10.7 alloc,block-buffer,core-api,default,std
+│   │   │   │   │   │   │       ├── block-buffer v0.10.4 
+│   │   │   │   │   │   │       │   └── generic-array v0.14.9 more_lengths
+│   │   │   │   │   │   │       │       └── typenum v1.20.1 
+│   │   │   │   │   │   │       └── crypto-common v0.1.6 std
+│   │   │   │   │   │   │           ├── generic-array v0.14.9 more_lengths (*)
+│   │   │   │   │   │   │           └── typenum v1.20.1 
+│   │   │   │   │   │   └── stellar-strkey v0.0.13 default
+│   │   │   │   │   │       └── data-encoding v2.11.1 alloc
+│   │   │   │   │   └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   │   ├── static_assertions v1.1.0 
+│   │   │   │   └── stellar-xdr v28.0.0 
+│   │   │   │       └── escape-bytes v0.1.1 
+│   │   │   └── static_assertions v1.1.0 
+│   │   ├── soroban-sdk-macros v28.0.0 (proc-macro) 
+│   │   │   ├── darling v0.20.11 default,suggestions
+│   │   │   │   ├── darling_core v0.20.11 strsim,suggestions
+│   │   │   │   │   ├── fnv v1.0.7 default,std
+│   │   │   │   │   ├── ident_case v1.0.1 
+│   │   │   │   │   ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   │   ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   │   ├── strsim v0.11.1 
+│   │   │   │   │   └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   │   └── darling_macro v0.20.11 (proc-macro) 
+│   │   │   │       ├── darling_core v0.20.11 strsim,suggestions (*)
+│   │   │   │       ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │       └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   ├── heck v0.5.0 
+│   │   │   ├── itertools v0.13.0 default,use_alloc,use_std (*)
+│   │   │   ├── macro-string v0.1.4 
+│   │   │   │   ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   ├── sha2 v0.10.9 default,std (*)
+│   │   │   ├── soroban-env-common v28.0.2 
+│   │   │   │   ├── ethnum v1.5.3 
+│   │   │   │   ├── num-derive v0.4.2 (proc-macro)  (*)
+│   │   │   │   ├── num-traits v0.2.19 i128,std
+│   │   │   │   ├── soroban-env-macros v28.0.2 (proc-macro)  (*)
+│   │   │   │   ├── static_assertions v1.1.0 
+│   │   │   │   └── stellar-xdr v28.0.0 alloc,hex,serde,std (*)
+│   │   │   ├── soroban-spec v28.0.0 
+│   │   │   │   ├── base64 v0.22.1 alloc,default,std
+│   │   │   │   ├── sha2 v0.10.9 default,std (*)
+│   │   │   │   ├── stellar-xdr v28.0.0 alloc,hex,serde,std (*)
+│   │   │   │   ├── thiserror v1.0.69 
+│   │   │   │   │   └── thiserror-impl v1.0.69 (proc-macro) 
+│   │   │   │   │       ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   │       ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   │       └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   │   └── wasmparser v0.116.1 
+│   │   │   │       ├── indexmap v2.15.0 default,std
+│   │   │   │       │   ├── equivalent v1.0.3 
+│   │   │   │       │   └── hashbrown v0.17.2 
+│   │   │   │       └── semver v1.0.28 default,std
+│   │   │   ├── soroban-spec-rust v28.0.0 
+│   │   │   │   ├── prettyplease v0.2.37 
+│   │   │   │   │   ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   │   └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   │   ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │   │   │   ├── quote v1.0.47 default,proc-macro (*)
+│   │   │   │   ├── sha2 v0.10.9 default,std (*)
+│   │   │   │   ├── soroban-spec v28.0.0  (*)
+│   │   │   │   ├── stellar-xdr v28.0.0 alloc,hex,serde,std (*)
+│   │   │   │   ├── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   │   │   └── thiserror v1.0.69  (*)
+│   │   │   ├── stellar-xdr v28.0.0 alloc,hex,serde,std (*)
+│   │   │   └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   │   ├── stellar-strkey v0.0.16 default
+│   │   │   ├── data-encoding v2.11.1 
+│   │   │   └── heapless v0.8.0 
+│   │   │       ├── hash32 v0.3.1 
+│   │   │       │   └── byteorder v1.5.1 
+│   │   │       └── stable_deref_trait v1.2.1 
+│   │   └── visibility v0.1.1 (proc-macro) 
+│   │       ├── proc-macro2 v1.0.107 default,proc-macro (*)
+│   │       ├── quote v1.0.47 default,proc-macro (*)
+│   │       └── syn v2.0.119 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro (*)
+│   └── stellar-tokens v0.8.0 
+│       ├── soroban-sdk v28.0.0  (*)
+│       ├── stellar-contract-utils v0.8.0 
+│       │   └── soroban-sdk v28.0.0  (*)
+│       └── stellar-governance v0.8.0 
+│           └── soroban-sdk v28.0.0  (*)
+└── soroban-sdk v28.0.0  (*)

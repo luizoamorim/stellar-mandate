@@ -1,0 +1,21 @@
+F2-03: fail-closed check of scripts/reproduce-task-002.sh (24/12/2026)
+Method: a disposable copy outside the repository (tar without target/), with
+GIT_DIR pointing at the repository's .git, GIT_WORK_TREE at the copy,
+GIT_OPTIONAL_LOCKS=0 and a separate CARGO_TARGET_DIR. The repository's
+sources were not changed. The copy was deleted afterwards.
+
+Injection 1: in the copy, one ROW line of T05/SP-4c is replaced by an
+equivalent assertion, so the test still passes. MANIFEST.sha256 of the copy
+was regenerated, so only the families check can catch the change.
+  cargo: build, suite (51), original16, signed6 and phase2 (35) passed
+  result: exit=1
+FAIL: evidence/task-002-remediation/results.txt: família ROW com 139 linhas, esperado 140
+
+Injection 2: same copy, line restored, real MANIFEST restored. Only the
+'git show 97a9c6a' step got GIT_DIR=/nonexistent (object unavailable).
+  cargo steps, families, required ids and spike: passed
+  result: exit=1
+FAIL: git show 97a9c6a:src/lib.rs falhou
+
+Control: the unchanged script in the repository ended with exit=0 and
+"OK: todas as verificações passaram" (evidence/task-002-remediation/summary.txt).

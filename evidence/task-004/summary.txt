@@ -1,0 +1,48 @@
+PASS: fontes registradas (37 arquivos em sources.sha256)
+PASS: Cargo.lock: 218 pacotes externos idênticos ao lock da TASK-002 (só membros do workspace mudaram)
+PASS: tree-mandate-gate (cargo tree --locked -p mandate-gate -e normal --target wasm32v1-none -f {p} {f})
+PASS: tree-executor (cargo tree --locked -p executor -e normal --target wasm32v1-none -f {p} {f})
+PASS: tree-rwa-token (cargo tree --locked -p rwa-token -e normal --target wasm32v1-none -f {p} {f})
+PASS: tree-demo-identity (cargo tree --locked -p demo-identity -e normal --target wasm32v1-none -f {p} {f})
+PASS: tree-mandate-interfaces (cargo tree --locked -p mandate-interfaces -e normal --target wasm32v1-none -f {p} {f})
+PASS: grafos de produção sem testutils, ed25519-dalek, rand_core ou integration-tests
+PASS: wasm-build (stellar contract build --locked --out-dir evidence/task-004/wasm)
+PASS: 4 artefatos Wasm (artifacts.txt)
+PASS: wasm-build-repro (env CARGO_TARGET_DIR=<repo>/target/repro-build stellar contract build --locked --out-dir <repo>/target/repro-out)
+PASS: segunda compilação limpa e isolada: 4 artefatos idênticos byte a byte
+PASS: spec-mandate_gate-json (stellar contract info interface --wasm evidence/task-004/wasm/mandate_gate.wasm --output json-formatted)
+PASS: spec-mandate_gate-rust (stellar contract info interface --wasm evidence/task-004/wasm/mandate_gate.wasm --output rust)
+PASS: meta-mandate_gate (stellar contract info meta --wasm evidence/task-004/wasm/mandate_gate.wasm)
+PASS: spec-executor-json (stellar contract info interface --wasm evidence/task-004/wasm/executor.wasm --output json-formatted)
+PASS: spec-executor-rust (stellar contract info interface --wasm evidence/task-004/wasm/executor.wasm --output rust)
+PASS: meta-executor (stellar contract info meta --wasm evidence/task-004/wasm/executor.wasm)
+PASS: spec-rwa_token-json (stellar contract info interface --wasm evidence/task-004/wasm/rwa_token.wasm --output json-formatted)
+PASS: spec-rwa_token-rust (stellar contract info interface --wasm evidence/task-004/wasm/rwa_token.wasm --output rust)
+PASS: meta-rwa_token (stellar contract info meta --wasm evidence/task-004/wasm/rwa_token.wasm)
+PASS: spec-demo_identity-json (stellar contract info interface --wasm evidence/task-004/wasm/demo_identity.wasm --output json-formatted)
+PASS: spec-demo_identity-rust (stellar contract info interface --wasm evidence/task-004/wasm/demo_identity.wasm --output rust)
+PASS: meta-demo_identity (stellar contract info meta --wasm evidence/task-004/wasm/demo_identity.wasm)
+PASS: especificações e metadados em evidence/task-004/spec/
+PASS: task002-suite (cargo test --locked -p integration-tests --lib -- --test-threads=1)
+PASS: task002-suite -> 51 passed, 0 failed
+PASS: task002-phase2 (cargo test --locked -p integration-tests --lib phase2:: -- --nocapture --test-threads=1)
+PASS: task002-phase2 -> 35 passed, 0 failed
+PASS: suíte TASK-002 nos contratos extraídos = referência nativa, exceto T18 (3 linhas: created + caminhos)
+PASS: t004-native (cargo test --locked -p integration-tests --tests -- ::native --nocapture --test-threads=1)
+PASS: t004-native -> 27 passed no total, 0 failed (8 binários)
+PASS: t004-wasm (cargo test --locked -p integration-tests --tests -- ::wasm --nocapture --test-threads=1)
+PASS: t004-wasm -> 27 passed no total, 0 failed (8 binários)
+PASS: t004-abi (cargo test --locked -p integration-tests --test abi -- --nocapture --test-threads=1)
+PASS: t004-abi -> 1 passed, 0 failed
+PASS: t004-resources (cargo test --locked -p integration-tests --test resources -- --nocapture --test-threads=1)
+PASS: t004-resources -> 1 passed, 0 failed
+PASS: results-native.txt: 62 identificadores presentes (native(\+adv|\+fixture)? *)
+PASS: results-wasm.txt: 62 identificadores presentes (wasm(\+adv|\+fixture)? *)
+PASS: results-native.txt: famílias conferidas (ROW=139 JOURNEY=2 EVID=14 CALL=8 AUTH=1 RAW=4)
+PASS: results-wasm.txt: famílias conferidas (ROW=140 JOURNEY=2 EVID=18 CALL=8 AUTH=1 RAW=4)
+PASS: abi.txt: famílias conferidas (ART=4 ABI=41 ROW=1)
+PASS: costs.txt: famílias conferidas (COST=18 RATIO=7)
+PASS: paridade: 139 linhas ROW nativas = Wasm (rótulo e classe de MissingValue normalizados)
+PASS: os testes Wasm carregaram exatamente os 4 artefatos de artifacts.txt
+PASS: resultados associados a sources.sha256 (run-manifest.txt)
+OK: todas as verificações passaram

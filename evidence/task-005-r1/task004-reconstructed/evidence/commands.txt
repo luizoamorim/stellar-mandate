@@ -1,0 +1,22 @@
+tree-mandate-gate | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo tree --locked -p mandate-gate -e normal --target wasm32v1-none -f {p} {f}
+tree-executor | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo tree --locked -p executor -e normal --target wasm32v1-none -f {p} {f}
+tree-rwa-token | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo tree --locked -p rwa-token -e normal --target wasm32v1-none -f {p} {f}
+tree-demo-identity | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo tree --locked -p demo-identity -e normal --target wasm32v1-none -f {p} {f}
+tree-mandate-interfaces | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo tree --locked -p mandate-interfaces -e normal --target wasm32v1-none -f {p} {f}
+wasm-build-a | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/wasm-a | stellar contract build --locked --out-dir <repo>/target/runs/task004rec-20261225T144800Z-22883-29735/tree/target/runs/task004-20261225T144800Z-22912-26526/out-a
+wasm-build-b | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/wasm-b | stellar contract build --locked --out-dir <repo>/target/runs/task004rec-20261225T144800Z-22883-29735/tree/target/runs/task004-20261225T144800Z-22912-26526/out-b
+spec-v1-mandate_gate-json | . | stdout=evidence/task-004-r1/package-v1/spec/mandate_gate.json | stellar contract info interface --wasm evidence/task-004-r1/package-v1/wasm/mandate_gate.wasm --output json-formatted
+spec-v1-mandate_gate-rust | . | stdout=evidence/task-004-r1/package-v1/spec/mandate_gate.rs | stellar contract info interface --wasm evidence/task-004-r1/package-v1/wasm/mandate_gate.wasm --output rust
+spec-v1-executor-json | . | stdout=evidence/task-004-r1/package-v1/spec/executor.json | stellar contract info interface --wasm evidence/task-004-r1/package-v1/wasm/executor.wasm --output json-formatted
+spec-v1-executor-rust | . | stdout=evidence/task-004-r1/package-v1/spec/executor.rs | stellar contract info interface --wasm evidence/task-004-r1/package-v1/wasm/executor.wasm --output rust
+spec-v1-rwa_token-json | . | stdout=evidence/task-004-r1/package-v1/spec/rwa_token.json | stellar contract info interface --wasm evidence/task-004-r1/package-v1/wasm/rwa_token.wasm --output json-formatted
+spec-v1-rwa_token-rust | . | stdout=evidence/task-004-r1/package-v1/spec/rwa_token.rs | stellar contract info interface --wasm evidence/task-004-r1/package-v1/wasm/rwa_token.wasm --output rust
+spec-v1-demo_identity-json | . | stdout=evidence/task-004-r1/package-v1/spec/demo_identity.json | stellar contract info interface --wasm evidence/task-004-r1/package-v1/wasm/demo_identity.wasm --output json-formatted
+spec-v1-demo_identity-rust | . | stdout=evidence/task-004-r1/package-v1/spec/demo_identity.rs | stellar contract info interface --wasm evidence/task-004-r1/package-v1/wasm/demo_identity.wasm --output rust
+task002-suite | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo test --locked -p integration-tests --lib -- --test-threads=1
+task002-phase2 | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo test --locked -p integration-tests --lib phase2:: -- --nocapture --test-threads=1
+t004-native | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo test --locked -p integration-tests --tests -- ::native --nocapture --test-threads=1
+t004-wasm | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo test --locked -p integration-tests --tests -- ::wasm --nocapture --test-threads=1
+t004-abi | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo test --locked -p integration-tests --test abi -- --nocapture --test-threads=1
+t004-generated | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo test --locked -p integration-tests --test generated_clients -- --nocapture --test-threads=1
+t004-resources | . | CARGO_TARGET_DIR=target/runs/task004-20261225T144800Z-22912-26526/tests | cargo test --locked -p integration-tests --test resources -- --nocapture --test-threads=1

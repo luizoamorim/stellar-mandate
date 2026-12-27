@@ -1,0 +1,64 @@
+run_root=target/runs/task005-20261225T144445Z-7060-27152
+PASS: ferramentas registradas (tools.sha256)
+PASS: fontes registradas (59 arquivos)
+PASS: pacote v1 (TASK-004) intacto (17 arquivos)
+PASS: evidence/task-005 revisada e pacote v2 aprovado intactos (76 arquivos); digests v1 57e11ff2… e v2 3cd365e5…
+PASS: Cargo.lock: 218 pacotes externos idênticos ao lock da TASK-002
+PASS: fontes da TASK-004 reconstruídas: 45 arquivos = evidence/task-004-r1/sources.sha256
+PASS: wasm-build-v1-rebuild
+PASS: v1 recompilado a partir das fontes reconstruídas = pacote v1, byte a byte
+PASS: tree-mandate-gate
+PASS: tree-executor
+PASS: tree-rwa-token
+PASS: tree-demo-identity
+PASS: tree-mandate-interfaces
+PASS: grafos de produção sem testutils, ed25519-dalek, rand_core ou integration-tests
+PASS: wasm-build-a
+PASS: wasm-build-b
+PASS: build A = build B; só mandate_gate.wasm difere do v1 (executor, rwa_token e demo_identity idênticos)
+PASS: spec-v2-mandate_gate-json (stdout -> evidence/task-005-r1/package-v2/spec/mandate_gate.json)
+PASS: spec-v2-mandate_gate-rust (stdout -> evidence/task-005-r1/package-v2/spec/mandate_gate.rs)
+PASS: spec-v2-executor-json (stdout -> evidence/task-005-r1/package-v2/spec/executor.json)
+PASS: spec-v2-executor-rust (stdout -> evidence/task-005-r1/package-v2/spec/executor.rs)
+PASS: spec-v2-rwa_token-json (stdout -> evidence/task-005-r1/package-v2/spec/rwa_token.json)
+PASS: spec-v2-rwa_token-rust (stdout -> evidence/task-005-r1/package-v2/spec/rwa_token.rs)
+PASS: spec-v2-demo_identity-json (stdout -> evidence/task-005-r1/package-v2/spec/demo_identity.json)
+PASS: spec-v2-demo_identity-rust (stdout -> evidence/task-005-r1/package-v2/spec/demo_identity.rs)
+PASS: pacote v2 regenerado e idêntico ao publicado em dist/mandate-interfaces/v2 (17 arquivos)
+PASS: ABI v1 -> v2: exatamente 3 acréscimos (MandateIssued, MandateRevoked, MandateExecuted)
+PASS: task002-suite
+PASS: task002-suite -> 51 passed, 0 failed
+PASS: task002-phase2
+PASS: task002-phase2 -> 35 passed, 0 failed
+PASS: suíte TASK-002 portada = referência, exceto o diff v2 fixado (T18 + custo dos eventos; deltas da atestação iguais)
+PASS: t004-native
+PASS: t004-native -> 27 passed no total, 0 failed (5 binários)
+PASS: t004-wasm
+PASS: t004-wasm -> 27 passed no total, 0 failed (5 binários)
+PASS: t005-native
+PASS: t005-native -> 16 passed no total, 0 failed (4 binários)
+PASS: t005-wasm
+PASS: t005-wasm -> 16 passed no total, 0 failed (4 binários)
+PASS: t005-plain
+PASS: t005-plain -> 1 passed, 0 failed
+PASS: abi
+PASS: abi -> 3 passed, 0 failed
+PASS: generated
+PASS: generated -> 2 passed, 0 failed
+PASS: resources
+PASS: resources -> 1 passed, 0 failed
+PASS: resources-events
+PASS: resources-events -> 1 passed, 0 failed
+PASS: matriz TASK-004: 148 ROW por modo idênticas às de evidence/task-004-r1
+PASS: results-t005-native.txt: 30 identificadores presentes (native(\+adv)? *)
+PASS: results-t005-wasm.txt: 30 identificadores presentes (wasm(\+adv)? *)
+PASS: results-t005-native.txt: famílias conferidas (ROW=75 EVENT=15 EVID=20 JOURNEY=1)
+PASS: results-t005-wasm.txt: famílias conferidas (ROW=75 EVENT=15 EVID=20 JOURNEY=1)
+PASS: results-t005-plain.txt: famílias conferidas (ROW=1 EVID=12)
+PASS: results-abi.txt: famílias conferidas (ART=4 ABI=41 ABIREF=8 ROW=1)
+PASS: results-generated.txt: famílias conferidas (ROW=2)
+PASS: results-resources-events.txt: famílias conferidas (COST=27 DELTA=9 SIZE=4)
+PASS: paridade TASK-005: 90 linhas ROW/EVENT nativas = Wasm
+PASS: testes, pacote v2 e artifacts.txt referem os mesmos 4 artefatos
+PASS: resultados associados a fontes, executáveis, ferramentas e pacotes (run-manifest.txt)
+OK: todas as verificações passaram

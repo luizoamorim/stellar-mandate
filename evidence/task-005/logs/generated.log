@@ -1,0 +1,12 @@
+   Compiling integration-tests v0.1.0 (<repo>/integration-tests)
+    Finished `test` profile [unoptimized] target(s) in 1.48s
+     Running tests/generated_clients.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/c3121c9c77ff74ac/out/generated_clients-c3121c9c77ff74ac)
+
+running 2 tests
+test generated_clients_v1_operate_the_v1_package ... ROW | GEN-v1    | wasm           | clientes Rust gerados compilam e operam os Wasm do pacote          | Ok
+ok
+test generated_clients_v2_operate_the_v2_package ... ROW | GEN-v2    | wasm           | clientes Rust gerados compilam e operam os Wasm do pacote          | Ok
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+

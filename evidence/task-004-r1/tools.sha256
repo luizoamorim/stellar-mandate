@@ -1,0 +1,3 @@
+e0dcbc50f9763a8e66cc16316bf6d70193897fa7059573f6fbedc5d4fad47359  rustc (<home>/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc)
+432da83b271c72c79fcb29a09d71a29f1fc6e7ccb09253545b7b0e1175908808  cargo (<home>/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/cargo)
+1af17bc85ef9e16a330a98b08ecc2bd4f0c7752953471b7b7e7b93cda2b52f30  stellar (/opt/homebrew/bin/stellar)

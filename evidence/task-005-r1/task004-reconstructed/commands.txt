@@ -1,0 +1,1 @@
+task004-script | <repo>/target/runs/task004rec-20261225T144800Z-22883-29735/tree | bash scripts/build-and-test-task-004.sh (GIT_DIR=<repo>/.git)

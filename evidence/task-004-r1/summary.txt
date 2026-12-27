@@ -1,0 +1,50 @@
+run_root=target/runs/task004-20261224T221742Z-71075-8732
+PASS: ferramentas registradas (tools.sha256)
+PASS: fontes registradas (45 arquivos)
+PASS: artefatos revisados (evidence/task-004/wasm) e evidence/historical intactos
+PASS: Cargo.lock: 218 pacotes externos idênticos ao lock da TASK-002
+PASS: tree-mandate-gate
+PASS: tree-executor
+PASS: tree-rwa-token
+PASS: tree-demo-identity
+PASS: tree-mandate-interfaces
+PASS: grafos de produção sem testutils, ed25519-dalek, rand_core ou integration-tests
+PASS: wasm-build-a
+PASS: wasm-build-b
+PASS: duas compilações em targets novos (wasm-a, wasm-b): os quatro crates compilados em cada uma
+PASS: 4 artefatos: build A = build B = artefatos revisados da TASK-004
+PASS: spec-v1-mandate_gate-json (stdout -> evidence/task-004-r1/package-v1/spec/mandate_gate.json)
+PASS: spec-v1-mandate_gate-rust (stdout -> evidence/task-004-r1/package-v1/spec/mandate_gate.rs)
+PASS: spec-v1-executor-json (stdout -> evidence/task-004-r1/package-v1/spec/executor.json)
+PASS: spec-v1-executor-rust (stdout -> evidence/task-004-r1/package-v1/spec/executor.rs)
+PASS: spec-v1-rwa_token-json (stdout -> evidence/task-004-r1/package-v1/spec/rwa_token.json)
+PASS: spec-v1-rwa_token-rust (stdout -> evidence/task-004-r1/package-v1/spec/rwa_token.rs)
+PASS: spec-v1-demo_identity-json (stdout -> evidence/task-004-r1/package-v1/spec/demo_identity.json)
+PASS: spec-v1-demo_identity-rust (stdout -> evidence/task-004-r1/package-v1/spec/demo_identity.rs)
+PASS: pacote v1 regenerado e idêntico ao publicado em dist/mandate-interfaces/v1 (17 arquivos)
+PASS: task002-suite
+PASS: task002-suite -> 51 passed, 0 failed
+PASS: task002-phase2
+PASS: task002-phase2 -> 35 passed, 0 failed
+PASS: suíte TASK-002 portada = referência, exceto exatamente as 3 linhas T18 verificadas (W-05)
+PASS: t004-native
+PASS: t004-native -> 27 passed no total, 0 failed (9 binários)
+PASS: t004-wasm
+PASS: t004-wasm -> 27 passed no total, 0 failed (9 binários)
+PASS: t004-abi
+PASS: t004-abi -> 2 passed, 0 failed
+PASS: t004-generated
+PASS: t004-generated -> 1 passed, 0 failed
+PASS: t004-resources
+PASS: t004-resources -> 1 passed, 0 failed
+PASS: results-native.txt: 62 identificadores presentes (native(\+adv|\+fixture)? *)
+PASS: results-wasm.txt: 62 identificadores presentes (wasm(\+adv|\+fixture)? *)
+PASS: results-native.txt: famílias conferidas (ROW=148 JOURNEY=2 EVID=11 CALL=8 AUTH=1 RAW=4)
+PASS: results-wasm.txt: famílias conferidas (ROW=149 JOURNEY=2 EVID=15 CALL=8 AUTH=1 RAW=4)
+PASS: abi.txt: famílias conferidas (ART=4 ABI=41 ABIREF=4 ROW=1)
+PASS: generated-clients.txt: famílias conferidas (ROW=1)
+PASS: costs.txt: famílias conferidas (COST=18 RATIO=7)
+PASS: paridade: 148 linhas ROW nativas = Wasm
+PASS: testes, pacote v1 e artifacts.txt referem os mesmos 4 artefatos
+PASS: resultados associados a fontes, executáveis, ferramentas e pacote (run-manifest.txt)
+OK: todas as verificações passaram

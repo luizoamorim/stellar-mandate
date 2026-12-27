@@ -1,0 +1,34 @@
+TASK-005 R3: reprodução limpa A (26/12/2026, 20:45Z-20:54Z UTC)
+Conjunto: git ls-files --cached --others --exclude-standard, só arquivos existentes: 378 arquivos
+  materializados por tar -T num diretório temporário VAZIO (sem .git, sem target/, sem ignorados).
+  Lista materializada = lista Git. SHA-256 da lista: 409f7aa307460b33a21204c0687df3495aecbaa08f9d9f20461ad80c47e4b1d9
+  SHA-256 do manifesto dos 378 arquivos antes das execuções: 1ae9be55548a922d876f1a61508a87762e7b5dfe0f3134d309fc05307cf1a2f5
+  Git: GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE/GIT_COMMON_DIR removidos; a cópia não tem histórico.
+Antes das execuções:
+  v1 SHA256SUMS 17/17, digest 57e11ff2a0d3336836e22a036cd9b1622b100cc44c00bfd2f54720b9090f7966
+  v2 SHA256SUMS 17/17, digest 3cd365e5b06815421fd3a67d3a493224a55d2d23a67861450a99c9eccfe9e81c
+  preserved-task-005.sha256 com shasum puro: 75/76 (o 76º é evidence/task-005/commands.txt, sanitizado; esperado)
+  verify-sanitization.sh com os originais privados: 20/20
+  tree_identity: tree_source=not-a-git-checkout, commit_base=none, branch=none
+Disco livre antes de cada script: 14 GiB.
+reproduce-task-002.sh            exit=0  OK: todas as verificações passaram
+  MANIFEST 19 (1 pelo mapa); preservados 32 (4 pelo mapa); árvore revisada 41/41 (4 pelo mapa);
+  base A0: cópia fixada (SHA-256 e blob id conferidos), sem objeto Git; results.txt = 1d34825a…
+run-task-004-on-reconstructed.sh exit=0  OK: todas as verificações passaram
+  45/45 fontes; script completo da TASK-004; 9 arquivos idênticos aos oficiais da TASK-004 R1;
+  versions.txt interno com commit_base vazio; tree-identity.txt identifica a reconstrução pelo conteúdo
+build-and-test-task-005.sh       exit=0  OK: todas as verificações passaram
+  preserved-task-005 76/76 (1 pelo mapa); v1 recompilado = pacote v1; v2 regenerado idêntico
+Resultados idênticos (cmp) aos da árvore: task-002-r1 results.txt, spike-rerun-normalized.txt,
+  a0-vs-97a9c6a.diff; task-005-r1 artifacts.txt, results-{t004-native,t004-wasm,t005-native,
+  t005-wasm,t005-plain,abi,generated,resources,resources-events}.txt, abi-v1-to-v2.diff,
+  task002-ported-results.txt, tools.sha256; reconstruída results-native.txt e results-wasm.txt.
+  executables.sha256: mesmos hashes; difere só no nome das raízes de execução.
+Manifestos traduzidos gerados pela execução = evidence/task-005-r3/manifests/ (4 de 4, cmp).
+Alterados pelas próprias execuções (metadados esperados): commands, executables, run-manifest,
+  sources.{sha256,check}, summary, versions, spike-rerun-results (duração), package-readmes.sha256
+  (READMEs agora sanitizados) e, na reconstrução, commands/executables/run-manifest/summary/versions.
+Varredura das 247 saídas de texto da cópia (inclui logs): 0 caminhos pessoais, nome de usuário,
+  e-mails, projetos externos, pareceres privados ou sessões locais.
+Teste adicional: cópia aninhada dentro do checkout -> tree_identity = not-a-git-checkout
+  (git rev-parse puro atribuiria 97a9c6a). target/runs vazio ao final.

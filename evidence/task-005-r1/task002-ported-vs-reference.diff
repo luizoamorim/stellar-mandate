@@ -1,0 +1,44 @@
+92,95c92,95
+< COST | A3+A9/base | mandatos= 2 nao_relacionadas=  0 | instr= 1079756 mem= 138556 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37612
+< COST | A3+A9/emit | mandatos= 2 nao_relacionadas=  0 | instr= 1101160 mem= 140614 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37627
+< COST | A9-H       | mandatos= 2 nao_relacionadas=  0 | instr= 1105303 mem= 140902 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37630
+< DELTA | mandatos= 2 nao_relacionadas=  0 | emissão=+21404 (+1.98%) verificação=+4143 (+0.38%) atestação_completa=+25547 (+2.37%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+18
+---
+> COST | A3+A9/base | mandatos= 2 nao_relacionadas=  0 | instr= 1084498 mem= 139141 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38495
+> COST | A3+A9/emit | mandatos= 2 nao_relacionadas=  0 | instr= 1105902 mem= 141199 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38510
+> COST | A9-H       | mandatos= 2 nao_relacionadas=  0 | instr= 1110045 mem= 141487 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38513
+> DELTA | mandatos= 2 nao_relacionadas=  0 | emissão=+21404 (+1.97%) verificação=+4143 (+0.38%) atestação_completa=+25547 (+2.36%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+18
+97,100c97,100
+< COST | A3+A9/base | mandatos=52 nao_relacionadas=  0 | instr= 1570109 mem= 410556 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37956
+< COST | A3+A9/emit | mandatos=52 nao_relacionadas=  0 | instr= 1591513 mem= 412614 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37971
+< COST | A9-H       | mandatos=52 nao_relacionadas=  0 | instr= 1595656 mem= 412902 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37973
+< DELTA | mandatos=52 nao_relacionadas=  0 | emissão=+21404 (+1.36%) verificação=+4143 (+0.26%) atestação_completa=+25547 (+1.63%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+17
+---
+> COST | A3+A9/base | mandatos=52 nao_relacionadas=  0 | instr= 1574851 mem= 411141 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38838
+> COST | A3+A9/emit | mandatos=52 nao_relacionadas=  0 | instr= 1596255 mem= 413199 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38853
+> COST | A9-H       | mandatos=52 nao_relacionadas=  0 | instr= 1600398 mem= 413487 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38856
+> DELTA | mandatos=52 nao_relacionadas=  0 | emissão=+21404 (+1.36%) verificação=+4143 (+0.26%) atestação_completa=+25547 (+1.62%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+18
+102,107c102,107
+< COST | A3+A9/base | mandatos= 2 nao_relacionadas=100 | instr= 1391065 mem= 274556 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37830
+< COST | A3+A9/emit | mandatos= 2 nao_relacionadas=100 | instr= 1412469 mem= 276614 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37845
+< COST | A9-H       | mandatos= 2 nao_relacionadas=100 | instr= 1416612 mem= 276902 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37848
+< DELTA | mandatos= 2 nao_relacionadas=100 | emissão=+21404 (+1.54%) verificação=+4143 (+0.30%) atestação_completa=+25547 (+1.84%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+18
+< COST | A9-H issue | mandatos= 3 nao_relacionadas=  0 | instr= 1132478 mem=  84980 mem_read_entries= 8 write_entries=4 write_bytes= 692 fee_estimado=124647
+< COST | A9-H revok | mandatos= 3 nao_relacionadas=  0 | instr=  553046 mem=  32349 mem_read_entries= 5 write_entries=2 write_bytes= 288 fee_estimado=11442
+---
+> COST | A3+A9/base | mandatos= 2 nao_relacionadas=100 | instr= 1395807 mem= 275141 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38713
+> COST | A3+A9/emit | mandatos= 2 nao_relacionadas=100 | instr= 1417211 mem= 277199 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38728
+> COST | A9-H       | mandatos= 2 nao_relacionadas=100 | instr= 1421354 mem= 277487 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38730
+> DELTA | mandatos= 2 nao_relacionadas=100 | emissão=+21404 (+1.53%) verificação=+4143 (+0.30%) atestação_completa=+25547 (+1.83%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+17
+> COST | A9-H issue | mandatos= 3 nao_relacionadas=  0 | instr= 1137208 mem=  85539 mem_read_entries= 8 write_entries=4 write_bytes= 692 fee_estimado=125335
+> COST | A9-H revok | mandatos= 3 nao_relacionadas=  0 | instr=  557776 mem=  32909 mem_read_entries= 5 write_entries=2 write_bytes= 288 fee_estimado=12110
+217c217
+< ROW | T18       | A9-H       | Gate: funções exportadas                                       | __constructor, issue, revoke, stage, transferred, config, grant, state, ctx
+---
+> ROW | T18       | A9-H       | Gate: funções exportadas                                       | __constructor, issue, revoke, stage, transferred, created, config, grant, state, ctx
+219,220c219,220
+< ROW | T18       | A9-H       | gate.rs: x_*, attest:, set_gate, upgrade, try_, mock           | ausentes
+< ROW | T18       | A9-H       | executor.rs: x_*, attest:, set_gate, upgrade, try_, mock       | ausentes
+---
+> ROW | T18       | A9-H       | mandate-gate/src/lib.rs: x_*, attest:, set_gate, upgrade, try_, mock | ausentes
+> ROW | T18       | A9-H       | executor/src/lib.rs: x_*, attest:, set_gate, upgrade, try_, mock | ausentes

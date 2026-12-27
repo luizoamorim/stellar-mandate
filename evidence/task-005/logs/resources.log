@@ -1,0 +1,34 @@
+   Compiling integration-tests v0.1.0 (<repo>/integration-tests)
+    Finished `test` profile [unoptimized] target(s) in 0.86s
+     Running tests/resources.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/120f674e1151dbbe/out/resources-120f674e1151dbbe)
+
+running 1 test
+test costs_native_vs_wasm ... COST | set_eligible    | native | instr=   533289 mem=    31988 read_entries= 4 write_entries= 2 read_bytes=     0 write_bytes=  204 events_bytes= 156 fee_estimado=696660
+COST | set_eligible    | wasm   | instr=   856131 mem=  1233444 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  204 events_bytes= 156 fee_estimado=696886
+RATIO | set_eligible    | wasm/native instr=1.61x mem=38.56x write_entries 2->2 write_bytes 204->204
+COST | mint            | native | instr=   672476 mem=    60835 read_entries=10 write_entries= 3 read_bytes=     0 write_bytes=  324 events_bytes= 152 fee_estimado=31398
+COST | mint            | wasm   | instr=  1861244 mem=  2576959 read_entries=13 write_entries= 3 read_bytes=     0 write_bytes=  324 events_bytes= 152 fee_estimado=32230
+RATIO | mint            | wasm/native instr=2.77x mem=42.36x write_entries 3->3 write_bytes 324->324
+COST | approve         | native | instr=   564143 mem=    39716 read_entries= 4 write_entries= 2 read_bytes=     0 write_bytes=  368 events_bytes= 232 fee_estimado=86565
+COST | approve         | wasm   | instr=   958672 mem=  1254087 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  368 events_bytes= 232 fee_estimado=86842
+RATIO | approve         | wasm/native instr=1.70x mem=31.58x write_entries 2->2 write_bytes 368->368
+COST | issue           | native | instr=  1158782 mem=    97539 read_entries= 8 write_entries= 4 read_bytes=     0 write_bytes=  692 events_bytes= 140 fee_estimado=18795686
+COST | issue           | wasm   | instr=  1646998 mem=  1318510 read_entries= 8 write_entries= 4 read_bytes=     0 write_bytes=  692 events_bytes= 140 fee_estimado=38222941
+RATIO | issue           | wasm/native instr=1.42x mem=13.52x write_entries 4->4 write_bytes 692->692
+COST | execute         | native | instr=  1122503 mem=   144584 read_entries=18 write_entries= 6 read_bytes=     0 write_bytes=  872 events_bytes= 348 fee_estimado=38521
+COST | execute         | wasm   | instr=  4050863 mem=  4050463 read_entries=22 write_entries= 6 read_bytes=     0 write_bytes=  872 events_bytes= 348 fee_estimado=40571
+RATIO | execute         | wasm/native instr=3.61x mem=28.01x write_entries 6->6 write_bytes 872->872
+COST | execute(2nd id) | native | instr=  1140602 mem=   139979 read_entries=18 write_entries= 6 read_bytes=     0 write_bytes=  872 events_bytes= 348 fee_estimado=30304
+COST | execute(2nd id) | wasm   | instr=  4076073 mem=  4045022 read_entries=22 write_entries= 6 read_bytes=     0 write_bytes=  872 events_bytes= 348 fee_estimado=32359
+RATIO | execute(2nd id) | wasm/native instr=3.57x mem=28.90x write_entries 6->6 write_bytes 872->872
+COST | revoke          | native | instr=   562626 mem=    37149 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  288 events_bytes= 136 fee_estimado=12113
+COST | revoke          | wasm   | instr=  1003794 mem=  1254684 read_entries= 6 write_entries= 2 read_bytes=     0 write_bytes=  288 events_bytes= 136 fee_estimado=12422
+RATIO | revoke          | wasm/native instr=1.78x mem=33.77x write_entries 2->2 write_bytes 288->288
+COST | create demo_identity | wasm   | instr=  1118611 mem=  2424964 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  248 events_bytes=   0 fee_estimado=21193
+COST | create mandate_gate | wasm   | instr=  1373717 mem=  2467525 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  388 events_bytes=   0 fee_estimado=27020
+COST | create executor | wasm   | instr=  1639025 mem=  3655289 read_entries= 7 write_entries= 2 read_bytes=     0 write_bytes=  312 events_bytes=   0 fee_estimado=24140
+COST | create rwa_token | wasm   | instr=  1356853 mem=  2464929 read_entries= 5 write_entries= 2 read_bytes=     0 write_bytes=  524 events_bytes= 264 fee_estimado=33786
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+

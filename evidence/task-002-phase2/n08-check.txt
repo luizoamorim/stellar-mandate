@@ -1,0 +1,17 @@
+N-08 — verificação do procedimento de reprodução (cópia descartável do repositório,
+em diretório temporário, com uma falha injetada; o repositório real não foi alterado).
+
+1) Script novo (scripts/reproduce-task-002.sh), falha injetada em src/tests.rs (wrong_agent):
+   PASS: evidências anteriores intactas (10 arquivos)
+   PASS: build (cargo build --locked --lib)
+   FAIL: suite saiu com status 101; ver evidence/task-002-phase2/suite.log
+   script_exit=1
+   suite.log: test result: FAILED. 49 passed; 1 failed; ...
+
+2) Script histórico (spikes/task-002-a9h/run-spike.sh), falha injetada em src/spike.rs (SP-3c):
+   test result: FAILED. 15 passed; 1 failed; ...
+   old_script_exit=0          <- falha mascarada pelo pipe (defeito N-08)
+
+O script histórico foi preservado sem alteração (evidência). A reprodução passa a ser
+feita por scripts/reproduce-task-002.sh, que reexecuta o spike para este diretório
+e compara com o results.txt histórico.

@@ -1,0 +1,237 @@
+    Finished `test` profile [unoptimized] target(s) in 0.12s
+     Running tests/atomicity.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/ddda781d84a5b4f4/out/atomicity-ddda781d84a5b4f4)
+
+running 9 tests
+test at01_valid_path_consumes_context::wasm ... ROW | AT-01     | wasm           | execute válido (Nova, id 1, 50)                                    | Ok
+CALL | AT-01 wasm | -> executor, execute
+CALL | AT-01 wasm |   -> gate, stage
+CALL | AT-01 wasm |   -> token, transfer_from
+CALL | AT-01 wasm |     -> identity, verify_identity
+CALL | AT-01 wasm |     -> identity, verify_identity
+CALL | AT-01 wasm |     -> gate, transferred
+CALL | AT-01 wasm |       -> nova, __check_auth
+CALL | AT-01 wasm |   -> gate, ctx
+AUTH | AT-01 wasm | nova autorizou gate.transferred(move, token, executor, 1, 0, holder, payee, 50)
+EVID | AT-01 wasm | corr retornado = State(1).last_corr = 6775509081846337106
+ok
+test at02_03_token_side_failures_revert::wasm ... ROW | AT-02     | wasm           | destinatário perde elegibilidade: falha de identidade              | Identity(#1 NotEligible)
+ROW | AT-02     | wasm           | controle: elegibilidade restaurada, mesma entrada                  | Ok
+ROW | AT-03     | wasm           | allowance insuficiente (30 < 50)                                   | Token(#101 InsufficientAllowance)
+ROW | AT-03     | wasm           | controle: allowance renovada, mesma entrada                        | Ok
+ok
+test at04_05_attestation_absent_or_divergent::wasm ... ROW | AT-04     | wasm+adv       | atestação ausente (agente assinou)                                 | Auth(executor)
+RAW | AT-04 wasm+adv | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", executor]
+ROW | AT-05     | wasm+adv       | atestação com id = 2                                               | Auth(executor)
+ROW | AT-05     | wasm+adv       | atestação com amount = 49                                          | Auth(executor)
+ROW | AT-05     | wasm+adv       | atestação com corr + 1                                             | Auth(executor)
+ROW | AT-05     | wasm+adv       | atestação com to = other                                           | Auth(executor)
+ROW | AT-05     | wasm+adv       | atestação idêntica sem assinatura do agente                        | Auth(nova)
+ROW | AT-05     | wasm+adv       | controle: atestação idêntica e agente                              | Ok
+ok
+test at06_07_residual_context::wasm ... ROW | AT-06     | wasm+adv       | resíduo no mesmo ledger: transferência sem stage nem atestação     | Auth(executor)
+ROW | AT-06     | wasm+adv       | resíduo no mesmo ledger: atesta com corr novo, sem stage           | Auth(executor)
+ROW | AT-06     | wasm+adv       | resíduo reatestado (SP-4c) sem credencial do agente                | Auth(ember)
+ROW | AT-06     | wasm+adv       | LIMITE SP-4c: resíduo reatestado com credencial válida             | Ok
+ROW | AT-07     | wasm+adv       | resíduo de ledger anterior reatestado (L+1)                        | Gate::StaleContext
+ROW | AT-07     | wasm+adv       | controle L+1: execute honesto sobrescreve o resíduo                | Ok
+ok
+test at08_09_pair_and_amount_mismatch::wasm ... ROW | AT-08     | wasm+adv       | prepara (holder, payee), transfere (holder, other)                 | Gate::NoContext
+ROW | AT-09     | wasm+adv       | prepara 50, move 51 (agente assinou 51)                            | Gate::ContextMismatch
+ROW | AT-09     | wasm+adv       | controle: execute honesto                                          | Ok
+ok
+test at10_callback_without_consumption::wasm ... ROW | AT-10     | wasm+fixture   | token sem o Gate como compliance: contexto não consumido           | Executor::NotConsumed
+ROW | AT-10     | wasm           | controle: compliance = Gate                                        | Ok
+ok
+test at11_12_mandate_and_holder_isolation::wasm ... ROW | AT-11     | wasm           | entrada de Nova (id 1) apresentada para o id 2                     | Auth(ember)
+ROW | AT-12     | wasm           | id 1 (do holder) executado com from = holder2                      | Gate::PairMismatch
+ROW | AT-12     | wasm           | Nova assina o id 3 com from = holder (é do holder2)                | Auth(nova)
+ROW | AT-12     | wasm           | id 3 do holder2 com a sua entrada                                  | Ok
+ROW | AT-11     | wasm           | id 1 com a sua entrada                                             | Ok
+ROW | AT-11     | wasm+adv       | resíduo do id 2 não bloqueia o id 1 no mesmo par                   | Ok
+ok
+test at13_wrong_token_or_spender::wasm ... ROW | AT-13     | wasm           | terceiro chama Gate.transferred em nome do token                   | Auth(token)
+ROW | AT-13     | wasm           | Gate.transferred com token não configurado                         | Gate::WrongToken
+ROW | AT-13     | wasm           | terceiro chama Gate.stage                                          | Auth(executor)
+ROW | AT-13     | wasm           | outro spender (allowance própria) usa transfer_from                | Gate::WrongSpender
+ok
+test at14_unsupported_transfer_kinds::wasm ... ROW | AT-14     | wasm           | token real não exporta transfer                                    | Error(WasmVm, MissingValue)
+ROW | AT-14     | wasm           | token real não exporta forced_transfer                             | Error(WasmVm, MissingValue)
+ROW | AT-14     | wasm           | token real não exporta recover_balance                             | Error(WasmVm, MissingValue)
+ROW | AT-14     | wasm           | Gate rejeita TransferKind::Standard (token fixture)                | Gate::UnsupportedKind
+ROW | AT-14     | wasm           | Gate rejeita TransferKind::Forced (token fixture)                  | Gate::UnsupportedKind
+ROW | AT-14     | wasm           | Gate rejeita TransferKind::Recovery (token fixture)                | Gate::UnsupportedKind
+ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 2.26s
+
+     Running tests/authorization.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/f7d3139746b62956/out/authorization-f7d3139746b62956)
+
+running 3 tests
+test auth01_03_issue_requires_both::wasm ... ROW | AUTH-02   | wasm           | issue sem autorização do titular                                   | Auth(holder)
+ROW | AUTH-03   | wasm           | issue sem autorização do emissor                                   | Auth(issuer)
+ROW | AUTH-03   | wasm           | issue com emissor substituído por terceiro (Ember)                 | Auth(issuer)
+ROW | AUTH-01   | wasm           | issue com titular e emissor                                        | Ok
+ok
+test auth04_08_agent_authorization::wasm ... ROW | AUTH-05   | wasm           | execute sem autorização do agente                                  | Auth(nova)
+RAW | AUTH-05 wasm | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", nova]
+ROW | AUTH-06   | wasm           | agente incorreto (Ember assina a tupla do id 1)                    | Auth(nova)
+RAW | AUTH-06 wasm | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", nova]
+ROW | AUTH-06   | wasm           | titular (não o agente) assina a tupla                              | Auth(nova)
+ROW | AUTH-07   | wasm           | valor alterado (Nova assinou 50, execute 60)                       | Auth(nova)
+ROW | AUTH-08   | wasm           | destino alterado na assinatura (Nova assinou other)                | Auth(nova)
+ROW | AUTH-08   | wasm           | destino diferente do Grant (execute para other)                    | Gate::PairMismatch
+ROW | AUTH-04   | wasm           | agente correto, tupla correta                                      | Ok
+ok
+test auth09_13_sequence_replay_expiry_revocation_network::wasm ... ROW | AUTH-09   | wasm           | sequência antiga (seq 0 com State.seq = 1)                         | Auth(nova)
+ROW | AUTH-10   | wasm           | replay da entrada já consumida                                     | Auth(nova)
+ROW | AUTH-10   | wasm           | seq correta (1), nonce de credencial já consumido                  | Auth(nova)
+ROW | AUTH-10   | wasm           | controle: seq 1 com nonce novo                                     | Ok
+ROW | AUTH-11   | wasm           | assinatura expirada (expiration = L+5, execute em L+6)             | Auth(nova)
+RAW | AUTH-13 wasm | [Failed Diagnostic Event (not emitted)] contract:nova, topics:[error, Error(Crypto, InvalidInput)], data:"failed ED25519 verification"
+ROW | AUTH-13   | wasm           | entrada assinada para outra rede (network id diferente)            | Error(Crypto, InvalidInput)
+ROW | AUTH-12   | wasm           | revogação posterior à assinatura (entrada válida)                  | Gate::Revoked
+ROW | AUTH-12   | wasm           | controle: o outro mandato continua executável                      | Ok
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.81s
+
+     Running tests/initialization.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/81d9320187c83609/out/initialization-81d9320187c83609)
+
+running 6 tests
+test appr01_04_approval::wasm ... ROW | APPR-01   | wasm           | titular aprova 123 ao Executor (Base::approve)                     | Ok
+ROW | APPR-02   | wasm           | aprovação sem autorização do titular                               | Auth(holder)
+ROW | APPR-03   | wasm           | aprovação zero revoga a allowance                                  | Ok
+ROW | APPR-03   | wasm           | execute com allowance zero                                         | Token(#101 InsufficientAllowance)
+ROW | APPR-04   | wasm           | aprovação com live_until no passado                                | Token(#102 InvalidLiveUntilLedger)
+ROW | APPR-04   | wasm           | aprovação curta (live_until = L+5)                                 | Ok
+ROW | APPR-04   | wasm           | execute após expirar a allowance                                   | Token(#101 InsufficientAllowance)
+ROW | APPR-01   | wasm           | controle: nova aprovação substitui a anterior                      | Ok
+ROW | APPR-01   | wasm           | controle: execute com allowance renovada                           | Ok
+ok
+test id01_02_eligibility_admin_only::wasm ... ROW | ID-02     | wasm           | terceiro (titular) altera elegibilidade                            | Auth(issuer)
+ROW | ID-01     | wasm           | administrador habilita conta                                       | Ok
+ROW | ID-01     | wasm           | administrador remove elegibilidade (registro apagado)              | Ok
+ROW | ID-02     | wasm           | verify_identity de conta sem registro                              | Identity(#1 NotEligible)
+ok
+test init01_four_instances_predicted_and_cross_config::wasm ... EVID | INIT-01   | wasm           | identity previsto = criado = Contract(CBWR4SPF52ZD2MXAJVIICKKNLILDM4OPYIO2D6PDIPDSOIBE7SNJP3YW)
+EVID | INIT-01   | wasm           | gate previsto = criado = Contract(CB5LKIMB62PJHE7RZHOAKN2DLRRCXKDVCGF3RJNQ6W4TRCD7EMF2SM52)
+EVID | INIT-01   | wasm           | executor previsto = criado = Contract(CAWTV45AMIJCJQZCYI5WNYQXZDWGYXNZ4DKMHDXJN7K3BIZ64JWN4M2R)
+EVID | INIT-01   | wasm           | token previsto = criado = Contract(CBHFX56JX27EHCQVA4CYXUGDNJZXDZKJBUB7ZGXTLTDKGAYK4XOTIAG5)
+ROW | INIT-01   | wasm           | quatro instâncias nos endereços previstos (deployer + salt)        | Ok
+EVID | INIT-01   | wasm           | demo_identity.wasm instalado no endereço: 16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917
+EVID | INIT-01   | wasm           | mandate_gate.wasm instalado no endereço: f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84
+EVID | INIT-01   | wasm           | executor.wasm instalado no endereço: ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f
+EVID | INIT-01   | wasm           | rwa_token.wasm instalado no endereço: 60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3
+ROW | INIT-01   | wasm           | hash do código em cada endereço = SHA-256 do artefato              | Ok
+EVID | INIT-01   | wasm           | identity.admin=issuer; gate.config=(issuer, token, executor); token=(issuer, compliance=gate, identity, Mandate Demo Asset, MDA, decimals 0, supply 0); executor.instance=(gate, token)
+ROW | INIT-01   | wasm           | configuração cruzada dos quatro contratos                          | Ok
+ok
+test init02_wiring_and_order::wasm ... ROW | INIT-02   | wasm           | Executor fora do endereço nomeado na Config do Gate                | Executor::WrongWiring
+EVID | INIT-02   | wasm           | Executor antes do Gate: causa observada = Error(Storage, MissingValue)
+ROW | INIT-02   | wasm           | Executor criado antes do Gate (Gate indisponível)                  | Error(Storage, MissingValue)
+ROW | INIT-02   | wasm           | Gate com issuer == token                                           | Gate::InvalidConfig
+ROW | INIT-02   | wasm           | Gate com issuer == o próprio Gate (F2-02)                          | Gate::InvalidConfig
+ROW | INIT-02   | wasm           | Gate com issuer == executor                                        | Gate::InvalidConfig
+ROW | INIT-02   | wasm           | Gate com token == executor                                         | Gate::InvalidConfig
+ROW | INIT-02   | wasm           | Gate com executor == o próprio Gate                                | Gate::InvalidConfig
+ROW | INIT-02   | wasm           | Gate com token == o próprio Gate                                   | Gate::InvalidConfig
+ROW | INIT-02   | wasm           | token com compliance == identity                                   | Token(#4002 InvalidConfig)
+ROW | INIT-02   | wasm           | controle: Identity -> Gate -> Executor -> Token previstos          | Ok
+ok
+test init03_no_public_reconfiguration::wasm ... ROW | INIT-03   | wasm           | gate: 13 funções de reconfiguração/experimentais                   | Error(WasmVm, MissingValue)
+ROW | INIT-03   | wasm           | executor: 10 funções de reconfiguração/experimentais               | Error(WasmVm, MissingValue)
+ROW | INIT-03   | wasm           | token: 15 funções de reconfiguração/experimentais                  | Error(WasmVm, MissingValue)
+ROW | INIT-03   | wasm           | identity: 5 funções de reconfiguração/experimentais                | Error(WasmVm, MissingValue)
+ROW | INIT-03   | wasm           | reinvocar gate.__constructor com argumentos válidos                | Error(Context, InvalidAction)
+ROW | INIT-03   | wasm           | reinvocar executor.__constructor com argumentos válidos            | Error(Context, InvalidAction)
+ROW | INIT-03   | wasm           | reinvocar token.__constructor com argumentos válidos               | Error(Context, InvalidAction)
+ROW | INIT-03   | wasm           | reinvocar identity.__constructor com argumentos válidos            | Error(Context, InvalidAction)
+ok
+test mint01_05_issuance::wasm ... ROW | MINT-01   | wasm           | emissor emite 10 ao titular (RWA::mint)                            | Ok
+EVID | MINT-01   | wasm           | saldo 1000->1010 supply 1500->1510; trace: token.mint -> identity.verify_identity -> gate.created
+ROW | MINT-02   | wasm           | terceiro (titular) tenta emitir                                    | Auth(issuer)
+ROW | MINT-03   | wasm           | emissão para conta inelegível                                      | Identity(#1 NotEligible)
+ROW | MINT-03   | wasm           | emissão com amount = 0                                             | Token(#4001 InvalidAmount)
+ROW | MINT-04   | wasm           | created rejeitado pelo compliance: saldo e supply revertidos       | Fixture(#7001)
+ROW | MINT-05   | wasm           | token não configurado no Gate chama created                        | Gate::WrongToken
+ROW | MINT-05   | wasm           | terceiro chama Gate.created em nome do token                       | Auth(token)
+ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.77s
+
+     Running tests/journeys.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/743133cb7db7a9fe/out/journeys-743133cb7db7a9fe)
+
+running 6 tests
+test journeys_control_and_selective_revocation::wasm ... ROW | J-1       | wasm           | Nova move 50 (seq 0)                                               | Ok
+ROW | J-1       | wasm           | Ember move 50 (seq 0)                                              | Ok
+ROW | J-1       | wasm           | ordem pré-assinada de Ember (seq 1)                                | Ok
+ROW | J-1       | wasm           | nova ordem de Nova (seq 1)                                         | Ok
+JOURNEY | J-1 | wasm           | revogada=false titular=800 destinatário=200 allowance=200 consumo Nova/Ember=100/100 seq=2/2 supply=1500
+ROW | J-2       | wasm           | Nova move 50 (seq 0)                                               | Ok
+ROW | J-2       | wasm           | Ember move 50 (seq 0)                                              | Ok
+ROW | J-2       | wasm           | titular revoga o mandato de Ember                                  | Ok
+ROW | J-2       | wasm           | ordem pré-assinada de Ember (seq 1)                                | Gate::Revoked
+ROW | J-2       | wasm           | nova ordem de Nova (seq 1)                                         | Ok
+JOURNEY | J-2 | wasm           | revogada=true titular=850 destinatário=150 allowance=250 consumo Nova/Ember=100/50 seq=2/1 supply=1500
+ok
+test sp3_attestation_scope_next_subcall::wasm ... ROW | SP-3a     | wasm+adv       | atestação ANTES do stage                                           | Auth(executor)
+ROW | SP-3b     | wasm+adv       | stage, atestação, view intermediária, transfer                     | Auth(executor)
+ROW | SP-3c     | wasm+adv       | controle: ordem correta (executor::run)                            | Ok
+ok
+test sp8_authorization_validated_then_rollback_and_retry::wasm ... ROW | SP-8a     | wasm           | execute conclui, chamador falha depois (raiz)                      | Caller(#777)
+EVID | SP-8a     | wasm           | __check_auth de Nova chamado e retornado, execute retornou; depois Caller(#777); estado integral restaurado
+ROW | SP-8a     | wasm           | nova tentativa com a MESMA entrada                                 | Ok
+ROW | SP-8a     | wasm           | replay da mesma entrada após sucesso                               | Auth(nova)
+EVID | SP-8b     | wasm           | __check_auth de Nova chamado e retornado e execute retornado dentro da sub-chamada; raiz Ok(false); ledger integral igual
+ROW | SP-8b     | wasm           | sub-chamada valida o agente e falha; raiz confirma Ok(false)       | Ok
+ROW | SP-8b     | wasm           | nova tentativa com a MESMA entrada                                 | Ok
+ok
+test sp9_ledger_change_and_cross_authorizations::wasm ... ROW | SP-9      | wasm           | entrada assinada em L, execute em L+5                              | Ok
+ROW | SP-9      | wasm           | entrada de Nova (id 1) apresentada para o id 2                     | Auth(ember)
+ROW | SP-9      | wasm           | as duas entradas juntas: id 1 consome só a de Nova                 | Ok
+ROW | SP-9      | wasm           | a entrada de Ember continua válida para o id 2                     | Ok
+ROW | SP-9      | wasm           | a de Nova já foi consumida (replay)                                | Auth(nova)
+ROW | SP-9      | wasm+adv       | L+1: Executor malicioso atesta o resíduo de L                      | Gate::StaleContext
+ROW | SP-9      | wasm+adv       | L+1: execute honesto sobrescreve o resíduo vencido                 | Ok
+ok
+test t10_two_consecutive_stagings::wasm ... ROW | T10       | wasm+adv       | stage(1), stage(2), atesta o 2º: consome o 2º                      | Ok
+ROW | T10       | wasm+adv       | stage(1), stage(2), atesta o 1º (sobrescrito)                      | Auth(executor)
+ROW | T10       | wasm+adv       | stage(1,30), stage(1,50), atesta e move 30                         | Gate::ContextMismatch
+ok
+test t16_rollback_restores_prior_context::wasm ... ROW | T16       | wasm+adv       | com contexto anterior (resíduo): execute falha (agente errado)     | Auth(nova)
+ROW | T16       | wasm+adv       | controle: execução válida sobrescreve e consome                    | Ok
+ROW | T16       | wasm           | sem contexto anterior: falha mantém o par vazio                    | Auth(nova)
+ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.91s
+
+     Running tests/state.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/74357a738009f731/out/state-74357a738009f731)
+
+running 3 tests
+test st01_05_amount_cap_expiry_revocation::wasm ... ROW | ST-01     | wasm           | valor não positivo (0)                                             | Gate::InvalidAmount
+ROW | ST-01     | wasm           | valor não positivo (-5)                                            | Gate::InvalidAmount
+ROW | ST-02     | wasm           | cap excedido (201 > 200)                                           | Gate::CapExceeded
+ROW | ST-03     | wasm           | cap exato (200 = 200)                                              | Ok
+ROW | ST-03     | wasm           | após o cap exato, +1                                               | Gate::CapExceeded
+ROW | ST-04     | wasm           | no último ledger de validade (expires = L)                         | Ok
+ROW | ST-04     | wasm           | mandato vencido (L = expires + 1)                                  | Gate::Expired
+ROW | ST-05     | wasm           | mandato revogado (entrada válida)                                  | Gate::Revoked
+ROW | ST-05     | wasm           | revogação repetida (idempotente, terminal)                         | Ok
+ok
+test st06_08_absent_records_and_overflow::wasm ... ROW | ST-06     | wasm           | Grant ausente (id 99)                                              | Gate::UnknownMandate
+ROW | ST-06     | wasm           | revoke de Grant ausente (id 99)                                    | Gate::UnknownMandate
+ROW | ST-07     | wasm           | ARTIFICIAL: Grant presente, State ausente                          | Gate::NoState
+ROW | ST-07     | wasm           | ARTIFICIAL: reemissão sobre Grant presente e State ausente         | Gate::AlreadyIssued
+ROW | ST-08     | wasm           | ARTIFICIAL: spent + amount estoura i128                            | Gate::Overflow
+ROW | ST-08     | wasm           | ARTIFICIAL: seq + 1 estoura u32                                    | Gate::Overflow
+ok
+test st09_11_isolation_shared_allowance_restoration::wasm ... ROW | ST-09     | wasm           | revogação individual: Ember rejeitada                              | Gate::Revoked
+ROW | ST-09     | wasm           | revogação individual: Nova continua                                | Ok
+ROW | ST-10     | wasm           | allowance 60: Nova consome 50                                      | Ok
+ROW | ST-10     | wasm           | allowance esgotada afeta o outro mandato (Ember, cap livre)        | Token(#101 InsufficientAllowance)
+EVID | ST-11     | wasm           | State ttl=18270; leitura em L=18281 (após o TTL): State(1)=State { spent: 50, seq: 1, revoked: false, last_corr: 6775509081846337106 } State(2).revoked=true
+ROW | ST-11     | wasm           | LOCAL: após o TTL, spent, seq e revoked preservados (restauração testutils) | Ok
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.04s
+

@@ -1,0 +1,5 @@
+diff -r integration-tests/abi/v1/mandate_gate.abi integration-tests/abi/v2/mandate_gate.abi
+1a2,4
+> event MandateExecuted topics [mandate_executed] params [id: u32 @topic, v: u32 @data, seq_after: u32 @data, amount: i128 @data] data map
+> event MandateIssued topics [mandate_issued] params [id: u32 @topic, v: u32 @data, expires: u32 @data] data map
+> event MandateRevoked topics [mandate_revoked] params [id: u32 @topic, v: u32 @data, seq: u32 @data] data map

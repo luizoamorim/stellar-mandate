@@ -1,0 +1,4 @@
+# Removidos do índice (rastreados no HEAD 97a9c6a, ausentes na árvore; conteúdo movido para reference/task-002-native/src e reference/base-97a9c6a/src/lib.rs)
+src/lib.rs
+src/signed.rs
+src/tests.rs

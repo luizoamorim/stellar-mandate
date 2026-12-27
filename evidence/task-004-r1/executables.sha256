@@ -1,0 +1,9 @@
+0cb860ccf38d195171c7d581e436969a9942c79ef7017ba771b7ce68d74b882d  ./target/runs/task004-20261224T221742Z-71075-8732/tests/debug/build/integration-tests/120f674e1151dbbe/out/resources-120f674e1151dbbe
+25073d5fe2b579770416784ee10a97d1ba55658e4d4067c419351c478fbc07fc  ./target/runs/task004-20261224T221742Z-71075-8732/tests/debug/build/integration-tests/59dd0479679b7a70/out/integration_tests-59dd0479679b7a70
+3bba33fba56d003d54df749647d23a19d01c44e200d1f52c622b86341d648917  ./target/runs/task004-20261224T221742Z-71075-8732/tests/debug/build/integration-tests/c3121c9c77ff74ac/out/generated_clients-c3121c9c77ff74ac
+6b1b06473415385e1f9531bbed61b4420f46cb25fac3b91da718c320f5ac1818  ./target/runs/task004-20261224T221742Z-71075-8732/tests/debug/build/integration-tests/75c8da6639a10bf1/out/abi-75c8da6639a10bf1
+9683124f991a84c5b2a13d312695dc22e072669943232a63346e8c55fdf2c6e7  ./target/runs/task004-20261224T221742Z-71075-8732/tests/debug/build/integration-tests/74357a738009f731/out/state-74357a738009f731
+dc686058491e10dcb9db5d95fce405601f183e622a920833d2ada33781b45650  ./target/runs/task004-20261224T221742Z-71075-8732/tests/debug/build/integration-tests/81d9320187c83609/out/initialization-81d9320187c83609
+dde982cd17623459305fc03515ed2a1a38c497a2df39b62b073ae78c4cec851e  ./target/runs/task004-20261224T221742Z-71075-8732/tests/debug/build/integration-tests/ddda781d84a5b4f4/out/atomicity-ddda781d84a5b4f4
+f2bcab546b7918d9d95851a73811fc9af5a7a74fd1d8077a559ea031826f86e8  ./target/runs/task004-20261224T221742Z-71075-8732/tests/debug/build/integration-tests/743133cb7db7a9fe/out/journeys-743133cb7db7a9fe
+fa261855593a4a7dc2fce0410fc88e11b64ad59af47435157a6e80b364d60db9  ./target/runs/task004-20261224T221742Z-71075-8732/tests/debug/build/integration-tests/f7d3139746b62956/out/authorization-f7d3139746b62956

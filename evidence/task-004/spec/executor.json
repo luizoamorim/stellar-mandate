@@ -1,0 +1,67 @@
+ℹ️  Loading contract spec from file...
+[
+  {
+    "function_v0": {
+      "doc": "Retorna o nonce de correla\\xc3\\xa7\\xc3\\xa3o consumido (igual a `State.last_corr`).",
+      "name": "execute",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "gate",
+          "type": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ExecError",
+      "cases": [
+        {
+          "doc": "Postcondition: the Gate hook did not consume the context (callback missing).",
+          "name": "NotConsumed",
+          "value": 901
+        },
+        {
+          "doc": "The Gate `Config` does not name this Executor, or names the Gate as token.",
+          "name": "WrongWiring",
+          "value": 902
+        }
+      ]
+    }
+  }
+]

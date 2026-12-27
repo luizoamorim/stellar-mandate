@@ -1,0 +1,21 @@
+PASS: reference/task-002-native confere com MANIFEST.sha256 (19 arquivos)
+PASS: evidências anteriores intactas (22 arquivos)
+PASS: clean (reference/task-002-native: cargo clean --locked -p mandate-spike)
+PASS: build (reference/task-002-native: cargo build --locked --lib)
+PASS: suite (reference/task-002-native: cargo test --locked --lib -- --test-threads=1)
+PASS: suite -> 51 passed, 0 failed
+PASS: original16 (reference/task-002-native: cargo test --locked --lib -- --test-threads=1 tests:: signed::)
+PASS: original16 -> 16 passed, 0 failed
+PASS: signed6 (reference/task-002-native: cargo test --locked --lib signed:: -- --nocapture --test-threads=1)
+PASS: signed6 -> 6 passed, 0 failed
+PASS: phase2 (reference/task-002-native: cargo test --locked --lib phase2:: -- --nocapture --test-threads=1)
+PASS: phase2 -> 35 passed, 0 failed
+PASS: results.txt: famílias conferidas (ROW=140 REGR=13 COST=15 DELTA=3 EVID=14 DIFF=3 CALL=25 AUTH=1 EXPECT=1 RAW=5), 220 linhas
+PASS: results.txt: 42 identificadores obrigatórios presentes
+PASS: spike-clean (spikes/task-002-a9h: cargo clean --locked -p mandate-spike-a9h)
+PASS: spike-rerun (spikes/task-002-a9h: cargo test --locked --lib -- --nocapture --test-threads=1)
+PASS: spike-rerun -> 16 passed, 0 failed
+PASS: spike reproduz results.txt histórico (exceto a linha de tempo)
+PASS: diff A0 x 97a9c6a idêntico ao da Fase 2 (status 1, diferença esperada)
+PASS: results.txt associado a sources.sha256 (run-manifest.txt)
+OK: todas as verificações passaram

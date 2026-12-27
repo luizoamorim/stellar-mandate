@@ -1,0 +1,4 @@
+# Pinned to the toolchain already installed (no `targets` key, so rustup never
+# downloads anything). wasm32v1-none must be installed for this toolchain.
+[toolchain]
+channel = "1.100.1"

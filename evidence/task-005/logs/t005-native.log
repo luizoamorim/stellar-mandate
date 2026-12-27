@@ -1,0 +1,123 @@
+   Compiling integration-tests v0.1.0 (<repo>/integration-tests)
+    Finished `test` profile [unoptimized] target(s) in 1.85s
+     Running tests/events.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/84b5ca43c96a954c/out/events-84b5ca43c96a954c)
+
+running 6 tests
+test ev01_issue_emits_once::native ... ROW | EV-01     | native         | issue sem emissor (negativa)                                       | Auth(issuer)
+EVENT | EV-01  | native         | negativa: nenhum evento confirmado                           | []
+ROW | EV-01     | native         | issue válido do id 3                                               | Ok
+EVENT | EV-01  | native         | um mandate_issued {v, expires}                               | [Issued { id: 3, v: 1, expires: 2000 }]
+ROW | EV-01     | native         | reemissão do id 3 (AlreadyIssued)                                  | Gate::AlreadyIssued
+EVENT | EV-01  | native         | reemissão rejeitada: nenhum evento                           | []
+ok
+test ev02_revoke_only_on_transition::native ... ROW | EV-02     | native         | terceiro (emissor) tenta revogar                                   | Auth(holder)
+EVENT | EV-02  | native         | negativa: nenhum evento                                      | []
+ROW | EV-02     | native         | titular revoga o id 2 (seq 1)                                      | Ok
+EVENT | EV-02  | native         | um mandate_revoked {v, seq}                                  | [Revoked { id: 2, v: 1, seq: 1 }]
+ROW | EV-02     | native         | revogação repetida (idempotente)                                   | Ok
+EVENT | EV-02  | native         | revogação repetida: nenhum evento                            | []
+ROW | EV-02     | native         | revoke de id ausente                                               | Gate::UnknownMandate
+EVENT | EV-02  | native         | negativa: nenhum evento                                      | []
+ok
+test ev03_execute_emits_once_before_transfer::native ... ROW | EV-03     | native         | agente incorreto                                                   | Auth(nova)
+EVENT | EV-03  | native         | agente incorreto: nenhum evento confirmado                   | []
+ROW | EV-03     | native         | sem autorização do agente                                          | Auth(nova)
+EVENT | EV-03  | native         | sem autorização do agente: nenhum evento confirmado          | []
+ROW | EV-03     | native         | acima do cap                                                       | Gate::CapExceeded
+EVENT | EV-03  | native         | acima do cap: nenhum evento                                  | []
+ROW | EV-03     | native         | execute válido (Nova, id 1, 50)                                    | Ok
+EVENT | EV-03  | native         | um mandate_executed {v, seq_after, amount}                   | [Executed { id: 1, v: 1, seq_after: 1, amount: 50 }]
+EVID | EV-03     | native         | ordem confirmada: [("gate", "mandate_executed"), ("token", "transfer")]
+ok
+test ev04_05_reverted_attempts_confirm_nothing::native ... ROW | EV-04     | native         | SP-8a: execute conclui, raiz falha depois                          | Caller(#777)
+EVENT | EV-04  | native         | SP-8a: nenhum evento confirmado                              | []
+EVID | EV-04     | native         | eventos de contrato em chamadas falhas (não confirmados): 2
+ROW | EV-04     | native         | retry com a MESMA entrada                                          | Ok
+EVENT | EV-04  | native         | retry: exatamente um evento                                  | [Executed { id: 1, v: 1, seq_after: 1, amount: 50 }]
+ROW | EV-05     | native         | SP-8b: sub-chamada falha, raiz confirma Ok(false)                  | Ok
+EVENT | EV-05  | native         | SP-8b: nenhum evento do Gate confirmado                      | []
+ROW | EV-05     | native         | retry com a MESMA entrada                                          | Ok
+EVENT | EV-05  | native         | retry: exatamente um evento                                  | [Executed { id: 2, v: 1, seq_after: 1, amount: 50 }]
+ok
+test ev06_07_two_agents_index_reconcile_paginate::native ... EVID | EV-06     | native         | indexador: 7 eventos; id1 [Issued { id: 1, v: 1, expires: 1000 }, Executed { id: 1, v: 1, seq_after: 1, amount: 50 }, Executed { id: 1, v: 1, seq_after: 2, amount: 20 }]; id2 [Issued { id: 2, v: 1, expires: 1000 }, Executed { id: 2, v: 1, seq_after: 1, amount: 30 }, Executed { id: 2, v: 1, seq_after: 2, amount: 70 }, Revoked { id: 2, v: 1, seq: 2 }]; soma executada 170 = saldo do destinatário = consumo da allowance
+ROW | EV-06     | native         | duas ordens de agentes distintos: filtro por id e reconciliação com State | Ok
+ROW | EV-07     | native         | paginação (3 por página) e deduplicação por transação              | Ok
+ok
+test ev08_09_minimal_payload_and_other_events::native ... ROW | EV-09     | native         | eventos do token e eligibility_changed preservados; created sem evento | Ok
+EVID | EV-08     | native         | mandate_issued tópicos=[mandate_issued, id] dados=["expires", "v"]
+EVID | EV-08     | native         | mandate_executed tópicos=[mandate_executed, id] dados=["amount", "seq_after", "v"]
+EVID | EV-08     | native         | mandate_revoked tópicos=[mandate_revoked, id] dados=["seq", "v"]
+ROW | EV-08     | native         | dados mínimos: sem endereços; tópicos [nome, id]; campo v          | Ok
+ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.55s
+
+     Running tests/independence.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/66153b532b213454/out/independence-66153b532b213454)
+
+running 6 tests
+test ind01_02_eligibility_does_not_authorize_and_authorization_does_not_override_eligibility::native ... ROW | IND-01    | native         | partes elegíveis, sem assinatura do agente                         | Auth(nova)
+ROW | IND-01    | native         | emissor/admin assina a tupla no lugar do agente                    | Auth(nova)
+ROW | IND-02    | native         | assinatura válida, destinatário inelegível                         | Identity(#1 NotEligible)
+ROW | IND-02    | native         | elegibilidade restaurada: a MESMA entrada continua válida          | Ok
+ok
+test ind03_04_holder_and_agent_eligibility::native ... ROW | IND-03    | native         | titular inelegível: transferência delegada barrada                 | Identity(#1 NotEligible)
+ROW | IND-03    | native         | titular inelegível ainda revoga o próprio mandato                  | Ok
+ROW | IND-03    | native         | titular inelegível ainda emite mandato (titular + emissor)         | Ok
+ROW | IND-03    | native         | elegibilidade do titular restaurada: mesma entrada                 | Ok
+ROW | IND-04    | native         | agente sem registro de elegibilidade executa                       | Ok
+ok
+test ind05_06_privileged_roles_and_revocation_independence::native ... ROW | IND-05    | native         | emissor não revoga mandato do titular                              | Auth(holder)
+ROW | IND-05    | native         | emissor sozinho não emite mandato                                  | Auth(holder)
+ROW | IND-05    | native         | emissão de unidades a conta inelegível (privilégio sujeito à identidade) | Identity(#1 NotEligible)
+ROW | IND-06    | native         | revogado + partes elegíveis: Revoked (elegibilidade não reabre)    | Gate::Revoked
+ROW | IND-06    | native         | o outro mandato continua                                           | Ok
+ok
+test ind07_09_expiry_cap_sequence::native ... ROW | IND-07    | native         | mandato vencido, partes elegíveis                                  | Gate::Expired
+ROW | IND-08    | native         | limite acumulado: 120 de 200                                       | Ok
+ROW | IND-08    | native         | destinatário inelegível no meio da série                           | Identity(#1 NotEligible)
+ROW | IND-09    | native         | mesma entrada (seq 1) após restaurar: +80 = cap exato              | Ok
+ROW | IND-08    | native         | acima do limite acumulado (+1)                                     | Gate::CapExceeded
+ROW | IND-09    | native         | seq antiga no mandato já no cap: o cap é verificado antes          | Gate::CapExceeded
+ROW | IND-09    | native         | sequência antiga (seq 0 com State.seq = 1), cap livre              | Auth(ember)
+ok
+test ind10_ttl_independent_records::native ... EVID | IND-10    | native         | live_until: Grant(1)=18280 State(1)=18280 (mandato, Gate); Eligible(payee)=535690 (identidade)
+ROW | IND-10    | native         | LOCAL: após o TTL do mandato, State preservado e elegibilidade viva | Ok
+ok
+test ind11_12_privileged_operations_and_transfer_policy::native ... ROW | IND-11    | native         | token não exporta a operação privilegiada forced_transfer          | Error(Context, MissingValue)
+ROW | IND-11    | native         | token não exporta a operação privilegiada recover_balance          | Error(Context, MissingValue)
+ROW | IND-11    | native         | token não exporta a operação privilegiada burn                     | Error(Context, MissingValue)
+ROW | IND-11    | native         | token não exporta a operação privilegiada pause                    | Error(Context, MissingValue)
+ROW | IND-11    | native         | token não exporta a operação privilegiada set_address_frozen       | Error(Context, MissingValue)
+ROW | IND-11    | native         | token não exporta a operação privilegiada set_compliance           | Error(Context, MissingValue)
+ROW | IND-11    | native         | token não exporta a operação privilegiada set_identity_verifier    | Error(Context, MissingValue)
+ROW | IND-11    | native         | Gate não exporta set_config                                        | Error(Context, MissingValue)
+ROW | IND-11    | native         | Gate não exporta set_executor                                      | Error(Context, MissingValue)
+ROW | IND-11    | native         | Gate não exporta unrevoke                                          | Error(Context, MissingValue)
+ROW | IND-11    | native         | Gate não exporta upgrade                                           | Error(Context, MissingValue)
+ROW | IND-12    | native         | política direta: token não exporta transfer                        | Error(Context, MissingValue)
+ROW | IND-12    | native         | política delegada: outro spender (allowance e partes elegíveis)    | Gate::WrongSpender
+ROW | IND-12    | native         | política delegada: Executor + mandato + agente                     | Ok
+ROW | IND-12    | native         | transferência direta (Standard) num token fixture                  | Gate::UnsupportedKind
+ROW | IND-11    | native         | forced_transfer (Forced) num token fixture                         | Gate::UnsupportedKind
+ROW | IND-11    | native         | recover_balance (Recovery) num token fixture                       | Gate::UnsupportedKind
+ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.87s
+
+     Running tests/single_holder.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/0cb8a3366c6ad856/out/single_holder-0cb8a3366c6ad856)
+
+running 1 test
+test s5_single_holder_1000_mda_allowance_400_cap_200::native ... ROW | S5-01     | native         | titular único: supply 1000 MDA, allowance 400, cap 200 por mandato | Ok
+ROW | S5-02     | native         | id 1 seq 0: move 120                                               | Ok
+ROW | S5-02     | native         | id 2 seq 0: move 150                                               | Ok
+ROW | S5-02     | native         | id 1 seq 1: move 80                                                | Ok
+ROW | S5-03     | native         | Nova +1 acima do cap acumulado (allowance restante 50)             | Gate::CapExceeded
+ROW | S5-02     | native         | id 2 seq 1: move 50 (esgota cap e allowance)                       | Ok
+ROW | S5-03     | native         | terceiro mandato com cap livre: allowance 400 esgotada             | Token(#101 InsufficientAllowance)
+ROW | S5-04     | native         | titular revoga o id 2 (cap já esgotado)                            | Ok
+JOURNEY | S5 | native         | titular=600 destinatário=400 allowance=0 supply=1000 spent=200/200/0 seq=2/2/0 revogado=id2 eventos=8 (soma executada 400)
+ROW | S5-05     | native         | reconciliação: eventos = State = saldos = allowance; supply 1000   | Ok
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.16s
+

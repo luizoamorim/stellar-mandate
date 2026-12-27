@@ -1,0 +1,23 @@
+[package]
+name = "integration-tests"
+description = "Native and Wasm integration tests for the four Mandate contracts; TASK-002 suite against the extracted contracts"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+stellar-tokens = { workspace = true }
+mandate-interfaces = { workspace = true }
+mandate-gate = { workspace = true }
+executor = { workspace = true }
+rwa-token = { workspace = true }
+demo-identity = { workspace = true }
+ed25519-dalek = { workspace = true }
+rand_core = { workspace = true }
+sha2 = { workspace = true }
+soroban-spec = { workspace = true }

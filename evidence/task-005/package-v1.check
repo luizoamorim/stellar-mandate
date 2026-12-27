@@ -1,0 +1,17 @@
+abi/demo_identity.abi: OK
+abi/executor.abi: OK
+abi/mandate_gate.abi: OK
+abi/rwa_token.abi: OK
+manifest.json: OK
+spec/demo_identity.json: OK
+spec/demo_identity.rs: OK
+spec/executor.json: OK
+spec/executor.rs: OK
+spec/mandate_gate.json: OK
+spec/mandate_gate.rs: OK
+spec/rwa_token.json: OK
+spec/rwa_token.rs: OK
+wasm/demo_identity.wasm: OK
+wasm/executor.wasm: OK
+wasm/mandate_gate.wasm: OK
+wasm/rwa_token.wasm: OK

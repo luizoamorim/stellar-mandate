@@ -1,0 +1,13 @@
+EVID | SCH-03    | -              | sem mandate_issued: rejeitado (id 1: primeiro evento não é mandate_issued: Some(Executed { id: 1, v: 1, seq_after: 1, amount: 50 }))
+EVID | SCH-03    | -              | expires diferente do Grant: rejeitado (id 1: expires 999 != Grant.expires 1000)
+EVID | SCH-03    | -              | dois mandate_issued: rejeitado (id 1: segundo mandate_issued)
+EVID | SCH-03    | -              | lacuna na sequência (1, 3): rejeitado (id 1: seq_after 3 após 1 (lacuna ou repetição))
+EVID | SCH-03    | -              | sequência repetida (duplicata): rejeitado (id 1: seq_after 1 após 1 (lacuna ou repetição))
+EVID | SCH-03    | -              | sequência incompleta (State.seq = 3): rejeitado (id 1: eventos (seq 2, spent 100, revoked false) != State (3, 150, false))
+EVID | SCH-03    | -              | soma diferente de spent: rejeitado (id 1: eventos (seq 1, spent 50, revoked false) != State (1, 60, false))
+EVID | SCH-03    | -              | execução após revogação terminal: rejeitado (id 1: evento após a revogação terminal: Executed { id: 1, v: 1, seq_after: 2, amount: 50 })
+EVID | SCH-03    | -              | revogação com seq errada: rejeitado (id 1: mandate_revoked com seq 0, execuções 1)
+EVID | SCH-03    | -              | revogação ausente com State.revoked: rejeitado (id 1: eventos (seq 1, spent 50, revoked false) != State (1, 50, true))
+EVID | SCH-03    | -              | revogação sem State.revoked: rejeitado (id 1: eventos (seq 0, spent 0, revoked true) != State (0, 0, false))
+EVID | SCH-03    | -              | duas revogações: rejeitado (id 1: evento após a revogação terminal: Revoked { id: 1, v: 1, seq: 0 })
+ROW | SCH-03    | -              | 12 históricos inconsistentes rejeitados; controle consistente aceito | Ok

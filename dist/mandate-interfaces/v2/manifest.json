@@ -1,0 +1,276 @@
+{
+  "schema": "mandate-interface-package/1",
+  "package": "mandate-interfaces",
+  "version": "v2",
+  "task": "TASK-005",
+  "status": "local-only; pending independent review",
+  "network_validated": false,
+  "toolchain": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "stellar_cli": "stellar 28.1.0 (c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd)",
+    "soroban_sdk": "28.0.0",
+    "soroban_env_host": "28.0.2",
+    "stellar_tokens": "0.8.0",
+    "target": "wasm32v1-none",
+    "build": "stellar contract build --locked (optimize default)",
+    "cargo_lock_sha256": "2fea8550c2995a4f663bf9195a871a3698b2c8bc767bd32cfafebc5728bc4cec"
+  },
+  "contract_sources": [
+    {
+      "path": "Cargo.lock",
+      "sha256": "2fea8550c2995a4f663bf9195a871a3698b2c8bc767bd32cfafebc5728bc4cec"
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "a2e6177d1a5f67786fd614666d5526481c098594b2edada28d41ca612072a820"
+    },
+    {
+      "path": "contracts/demo-identity/Cargo.toml",
+      "sha256": "5e259828b172c5d34ca15ca214043a617210570190446b735baeb4c9e9f96248"
+    },
+    {
+      "path": "contracts/demo-identity/src/lib.rs",
+      "sha256": "12e25c41e288ca1b07e35226c1c3147033f185f6a1536647d5750bc28bc0b84d"
+    },
+    {
+      "path": "contracts/executor/Cargo.toml",
+      "sha256": "062f60302ca50760071fb0b3e3de121f96fc0e9bc92c737ee76927ae3429c980"
+    },
+    {
+      "path": "contracts/executor/src/lib.rs",
+      "sha256": "273506c842b8567824fd8b9ba2c685d924b1358026276bb47a2124ee987b1747"
+    },
+    {
+      "path": "contracts/mandate-gate/Cargo.toml",
+      "sha256": "46edd004bf73104a82cd47fd982dd74e40de34d28ba1b498229bc9063ec11c75"
+    },
+    {
+      "path": "contracts/mandate-gate/src/lib.rs",
+      "sha256": "f1aa81cf482040d54a12e6fdd2a1c50483673821edd8d595fc61a28bda936113"
+    },
+    {
+      "path": "contracts/rwa-token/Cargo.toml",
+      "sha256": "e506252bc64ea82f564bd77fe3bc72985c67769b0bfd03ba521e0ae968cd532c"
+    },
+    {
+      "path": "contracts/rwa-token/src/lib.rs",
+      "sha256": "de2ceea20f9137f7915f052f4cf016040cadb166300eb04f4c52e34d4944dba4"
+    },
+    {
+      "path": "crates/mandate-interfaces/Cargo.toml",
+      "sha256": "9953454e3374edd47f78ea315a9e6b1be02f19876cda886d782a9984d028e5df"
+    },
+    {
+      "path": "crates/mandate-interfaces/src/lib.rs",
+      "sha256": "e08d62faf4171660de49e64e6d4b3aebd714839cba1ff301171b4ebd9f237636"
+    },
+    {
+      "path": "rust-toolchain.toml",
+      "sha256": "4d53b2d2465fabbafe6ff7a994306e9f3bb2c9fdf0b8b77050b3f8adcd494114"
+    }
+  ],
+  "deployment": {
+    "order": [
+      "DemoIdentity",
+      "MandateGate",
+      "Executor",
+      "RwaToken"
+    ],
+    "address": "SHA-256(XDR(HashIdPreimage::ContractId{network_id, ContractIdPreimage::Address{deployer, salt}}))",
+    "salt": "SHA-256(UTF-8 label)",
+    "salts": {
+      "identity": {
+        "label": "mandate:testnet:v1:identity",
+        "hex": "378959a775ac0e32333ee7fc4df5edbc8dbcebb9126440fd2a4693aa918d3532"
+      },
+      "gate": {
+        "label": "mandate:testnet:v1:gate",
+        "hex": "7914230f3c2238227dfcedd783cbf4b9218c9513418cfe126e6317ce2aca338d"
+      },
+      "executor": {
+        "label": "mandate:testnet:v1:executor",
+        "hex": "daeb27fadbf06a6bdce04a92b381f42fc10629e64db55df648f326b214a48c91"
+      },
+      "rwa-token": {
+        "label": "mandate:testnet:v1:rwa-token",
+        "hex": "54765086577ea064cd73e8b5e297004533a9a28efb61135bbd95433bbd12bbd5"
+      }
+    },
+    "gate_config": "Config{issuer, token: predicted token, executor: predicted executor}; six role inequalities (InvalidConfig #18)",
+    "executor_requires": "Gate deployed first; Gate.config().executor == self (WrongWiring #902)"
+  },
+  "contracts": [
+    {
+      "name": "MandateGate",
+      "wasm": {
+        "path": "wasm/mandate_gate.wasm",
+        "sha256": "f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84",
+        "bytes": 15174
+      },
+      "spec_json": {
+        "path": "spec/mandate_gate.json",
+        "sha256": "381dae4595f6a074c329bfacbb2728e1a564e4f36a7ba26e7261bc75b407ee51",
+        "entries": 20
+      },
+      "client_rs": {
+        "path": "spec/mandate_gate.rs",
+        "sha256": "4abb7af32660e3331ce2492fe988fc2b27ea6da69bc8553575608069a9e2c070"
+      },
+      "abi": {
+        "path": "abi/mandate_gate.abi",
+        "sha256": "653d4d181aeb2eabc4b594ca55b5b16120c8acae200e1de308e79349872e6186",
+        "entries": 20
+      },
+      "constructor": "__constructor(cfg: Config)",
+      "functions": [
+        "__constructor(cfg: Config) -> ()",
+        "config() -> Config",
+        "created(to: AccountSnapshot, amount: i128, token: Address) -> ()",
+        "ctx(from: Address, to: Address) -> Option<Ctx>",
+        "grant(id: u32) -> Option<Mandate>",
+        "issue(id: u32, m: Mandate) -> ()",
+        "revoke(id: u32) -> ()",
+        "stage(id: u32, from: Address, to: Address, amount: i128, corr: u64) -> ()",
+        "state(id: u32) -> Option<State>",
+        "transferred(from: AccountSnapshot, to: AccountSnapshot, amount: i128, kind: TransferKind, token: Address) -> ()"
+      ],
+      "errors": [
+        "GateError { WrongToken = 1, UnsupportedKind = 2, WrongSpender = 3, NoContext = 4, StaleContext = 5, ContextMismatch = 6, UnknownMandate = 7, NoState = 8, PairMismatch = 9, Revoked = 10, Expired = 11, CapExceeded = 12, InvalidAmount = 13, Overflow = 14, AlreadyIssued = 15, InvalidMandate = 16, StateExists = 17, InvalidConfig = 18 }"
+      ],
+      "events": [
+        "MandateExecuted topics [mandate_executed] params [id: u32 @topic, v: u32 @data, seq_after: u32 @data, amount: i128 @data] data map",
+        "MandateIssued topics [mandate_issued] params [id: u32 @topic, v: u32 @data, expires: u32 @data] data map",
+        "MandateRevoked topics [mandate_revoked] params [id: u32 @topic, v: u32 @data, seq: u32 @data] data map"
+      ],
+      "types": [
+        "struct AccountSnapshot { address: Address, balance: i128, frozen: i128 }",
+        "struct Config { executor: Address, issuer: Address, token: Address }",
+        "struct Ctx { amount: i128, corr: u64, id: u32, ledger: u32 }",
+        "struct Mandate { agent: Address, cap: i128, expires: u32, payee: Address, principal: Address }",
+        "struct State { last_corr: u64, revoked: bool, seq: u32, spent: i128 }",
+        "union TransferKind { Standard | Delegated(Address) | Forced | Recovery }"
+      ]
+    },
+    {
+      "name": "Executor",
+      "wasm": {
+        "path": "wasm/executor.wasm",
+        "sha256": "ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f",
+        "bytes": 3473
+      },
+      "spec_json": {
+        "path": "spec/executor.json",
+        "sha256": "d61a5ffeef678185f451be09a27e9d570268fb89ee99d9dff15a9b8c29b4397c",
+        "entries": 3
+      },
+      "client_rs": {
+        "path": "spec/executor.rs",
+        "sha256": "f30714d545b96fe714759d5cb96fd6cc9ff34741b577bd356b887a5a9b4da11d"
+      },
+      "abi": {
+        "path": "abi/executor.abi",
+        "sha256": "ec6ec0a608e8e1a82e28a3f3ad5ed981dd62abc0217c67c7d66fd2e2d2b17090",
+        "entries": 3
+      },
+      "constructor": "__constructor(gate: Address)",
+      "functions": [
+        "__constructor(gate: Address) -> ()",
+        "execute(id: u32, from: Address, to: Address, amount: i128) -> u64"
+      ],
+      "errors": [
+        "ExecError { NotConsumed = 901, WrongWiring = 902 }"
+      ],
+      "events": [],
+      "types": []
+    },
+    {
+      "name": "RwaToken",
+      "wasm": {
+        "path": "wasm/rwa_token.wasm",
+        "sha256": "60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3",
+        "bytes": 12218
+      },
+      "spec_json": {
+        "path": "spec/rwa_token.json",
+        "sha256": "672271224f3869c01721ca598a1703068d267a68daf77d468b0e36d045b595be",
+        "entries": 22
+      },
+      "client_rs": {
+        "path": "spec/rwa_token.rs",
+        "sha256": "d6ead7c6936b495afdae0fa63251bfd711e8f45c53d91796cc811c10b03e2bd1"
+      },
+      "abi": {
+        "path": "abi/rwa_token.abi",
+        "sha256": "f0812780b974ca73f8bf9fdd0a08f1901788f576f9821c565a83f19e2d835d05",
+        "entries": 22
+      },
+      "constructor": "__constructor(issuer: Address, compliance: Address, identity: Address, decimals: u32, name: String, symbol: String)",
+      "functions": [
+        "__constructor(issuer: Address, compliance: Address, identity: Address, decimals: u32, name: String, symbol: String) -> ()",
+        "allowance(owner: Address, spender: Address) -> i128",
+        "approve(owner: Address, spender: Address, amount: i128, live_until_ledger: u32) -> ()",
+        "balance(owner: Address) -> i128",
+        "compliance() -> Address",
+        "decimals() -> u32",
+        "identity_verifier() -> Address",
+        "issuer() -> Address",
+        "mint(to: Address, amount: i128) -> ()",
+        "name() -> String",
+        "symbol() -> String",
+        "total_supply() -> i128",
+        "transfer_from(spender: Address, from: Address, to: Address, amount: i128) -> ()"
+      ],
+      "errors": [
+        "FungibleTokenError { InsufficientBalance = 100, InsufficientAllowance = 101, InvalidLiveUntilLedger = 102, LessThanZero = 103, MathOverflow = 104, UnsetMetadata = 105, ExceededCap = 106, InvalidCap = 107, CapNotSet = 108, SACNotSet = 109, SACAddressMismatch = 110, SACMissingFnParam = 111, SACInvalidFnParam = 112, UserNotAllowed = 113, UserBlocked = 114 }",
+        "PausableError { EnforcedPause = 1000, ExpectedPause = 1001 }",
+        "RWAError { InsufficientBalance = 300, LessThanZero = 301, AddressFrozen = 302, InsufficientFreeTokens = 303, IdentityVerificationFailed = 304, ComplianceNotSet = 307, OnchainIdNotSet = 308, VersionNotSet = 309, ClaimTopicsAndIssuersNotSet = 310, IdentityRegistryStorageNotSet = 311, IdentityVerifierNotSet = 312, IdentityMismatch = 313, BatchSizeMismatch = 314 }",
+        "TokenError { InvalidAmount = 4001, InvalidConfig = 4002 }"
+      ],
+      "events": [
+        "Approve topics [approve] params [owner: Address @topic, spender: Address @topic, amount: i128 @data, live_until_ledger: u32 @data] data map",
+        "ComplianceSet topics [compliance_set] params [compliance: Address @topic] data map",
+        "IdentityVerifierSet topics [identity_verifier_set] params [identity_verifier: Address @topic] data map",
+        "Mint topics [mint] params [to: Address @topic, amount: i128 @data] data map",
+        "Transfer topics [transfer] params [from: Address @topic, to: Address @topic, amount: i128 @data] data single-value"
+      ],
+      "types": []
+    },
+    {
+      "name": "DemoIdentity",
+      "wasm": {
+        "path": "wasm/demo_identity.wasm",
+        "sha256": "16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917",
+        "bytes": 2202
+      },
+      "spec_json": {
+        "path": "spec/demo_identity.json",
+        "sha256": "f41373812ff4aa885ef0f8b692dc561c63b3dc3ae9f53df6ad223a19c09ee424",
+        "entries": 7
+      },
+      "client_rs": {
+        "path": "spec/demo_identity.rs",
+        "sha256": "e366c13d241db5625443757d431322b00faaf2b54a39c49020d4666a5b410a53"
+      },
+      "abi": {
+        "path": "abi/demo_identity.abi",
+        "sha256": "b9877c63021e0b73125636bf813b64bf2b33874a7e4353eedee624b18b754758",
+        "entries": 7
+      },
+      "constructor": "__constructor(admin: Address)",
+      "functions": [
+        "__constructor(admin: Address) -> ()",
+        "admin() -> Address",
+        "is_eligible(account: Address) -> bool",
+        "set_eligible(account: Address, eligible: bool) -> ()",
+        "verify_identity(account: Address) -> ()"
+      ],
+      "errors": [
+        "IdentityError { NotEligible = 1 }"
+      ],
+      "events": [
+        "EligibilityChanged topics [eligibility_changed] params [account: Address @topic, eligible: bool @data] data map"
+      ],
+      "types": []
+    }
+  ]
+}

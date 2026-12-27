@@ -1,0 +1,49 @@
+   Compiling integration-tests v0.1.0 (<repo>/integration-tests)
+    Finished `test` profile [unoptimized] target(s) in 0.87s
+     Running tests/resources_events.rs (target/runs/task005-20261224T223301Z-32885-952/tests/debug/build/integration-tests/214df2b2dd499efe/out/resources_events-214df2b2dd499efe)
+
+running 1 test
+test event_costs_v1_vs_v2 ... COST | set_eligible     | v1-wasm   | instr=   856131 mem=  1233444 write_entries= 2 write_bytes=  204 events_bytes= 156 fee_estimado=696886
+COST | set_eligible     | v2-wasm   | instr=   856131 mem=  1233444 write_entries= 2 write_bytes=  204 events_bytes= 156 fee_estimado=696886
+COST | set_eligible     | v2-native | instr=   533289 mem=    31988 write_entries= 2 write_bytes=  204 events_bytes= 156 fee_estimado=696660
+DELTA | set_eligible     | v2-v1 wasm | instr=+0 (+0.00%) mem=+0 events_bytes=+0 write_bytes=+0 fee=+0
+COST | mint             | v1-wasm   | instr=  1849749 mem=  2574736 write_entries= 3 write_bytes=  324 events_bytes= 152 fee_estimado=32222
+COST | mint             | v2-wasm   | instr=  1861244 mem=  2576959 write_entries= 3 write_bytes=  324 events_bytes= 152 fee_estimado=32230
+COST | mint             | v2-native | instr=   672476 mem=    60835 write_entries= 3 write_bytes=  324 events_bytes= 152 fee_estimado=31398
+DELTA | mint             | v2-v1 wasm | instr=+11495 (+0.62%) mem=+2223 events_bytes=+0 write_bytes=+0 fee=+8
+COST | approve          | v1-wasm   | instr=   958672 mem=  1254087 write_entries= 2 write_bytes=  368 events_bytes= 232 fee_estimado=86842
+COST | approve          | v2-wasm   | instr=   958672 mem=  1254087 write_entries= 2 write_bytes=  368 events_bytes= 232 fee_estimado=86842
+COST | approve          | v2-native | instr=   564143 mem=    39716 write_entries= 2 write_bytes=  368 events_bytes= 232 fee_estimado=86565
+DELTA | approve          | v2-v1 wasm | instr=+0 (+0.00%) mem=+0 events_bytes=+0 write_bytes=+0 fee=+0
+COST | issue#1          | v1-wasm   | instr=  1631444 mem=  1315592 write_entries= 4 write_bytes=  692 events_bytes=   0 fee_estimado=36036388
+COST | issue#1          | v2-wasm   | instr=  1646998 mem=  1318510 write_entries= 4 write_bytes=  692 events_bytes= 140 fee_estimado=38222941
+COST | issue#1          | v2-native | instr=  1158782 mem=    97539 write_entries= 4 write_bytes=  692 events_bytes= 140 fee_estimado=18795686
+DELTA | issue#1          | v2-v1 wasm | instr=+15554 (+0.95%) mem=+2918 events_bytes=+140 write_bytes=+0 fee=+2186553
+COST | issue#2 same exp | v1-wasm   | instr=  1620578 mem=  1308760 write_entries= 4 write_bytes=  692 events_bytes=   0 fee_estimado=124989
+COST | issue#2 same exp | v2-wasm   | instr=  1636132 mem=  1311678 write_entries= 4 write_bytes=  692 events_bytes= 140 fee_estimado=125684
+COST | issue#2 same exp | v2-native | instr=  1143218 mem=    91523 write_entries= 4 write_bytes=  692 events_bytes= 140 fee_estimado=125339
+DELTA | issue#2 same exp | v2-v1 wasm | instr=+15554 (+0.96%) mem=+2918 events_bytes=+140 write_bytes=+0 fee=+695
+COST | issue#3 exp+1000 | v1-wasm   | instr=  1637182 mem=  1319128 write_entries= 4 write_bytes=  692 events_bytes=   0 fee_estimado=2668442
+COST | issue#3 exp+1000 | v2-wasm   | instr=  1652736 mem=  1322046 write_entries= 4 write_bytes=  692 events_bytes= 140 fee_estimado=2823341
+COST | issue#3 exp+1000 | v2-native | instr=  1158874 mem=   101075 write_entries= 4 write_bytes=  692 events_bytes= 140 fee_estimado=1452491
+DELTA | issue#3 exp+1000 | v2-v1 wasm | instr=+15554 (+0.95%) mem=+2918 events_bytes=+140 write_bytes=+0 fee=+154899
+COST | execute          | v1-wasm   | instr=  4044703 mem=  4047592 write_entries= 6 write_bytes=  872 events_bytes= 168 fee_estimado=39688
+COST | execute          | v2-wasm   | instr=  4085118 mem=  4052775 write_entries= 6 write_bytes=  872 events_bytes= 348 fee_estimado=40595
+COST | execute          | v2-native | instr=  1097075 mem=   147032 write_entries= 6 write_bytes=  872 events_bytes= 348 fee_estimado=38503
+DELTA | execute          | v2-v1 wasm | instr=+40415 (+1.00%) mem=+5183 events_bytes=+180 write_bytes=+0 fee=+907
+COST | execute(2nd id)  | v1-wasm   | instr=  4062468 mem=  4041879 write_entries= 6 write_bytes=  872 events_bytes= 168 fee_estimado=31470
+COST | execute(2nd id)  | v2-wasm   | instr=  4102883 mem=  4047062 write_entries= 6 write_bytes=  872 events_bytes= 348 fee_estimado=32378
+COST | execute(2nd id)  | v2-native | instr=  1138294 mem=   142155 write_entries= 6 write_bytes=  872 events_bytes= 348 fee_estimado=30302
+DELTA | execute(2nd id)  | v2-v1 wasm | instr=+40415 (+0.99%) mem=+5183 events_bytes=+180 write_bytes=+0 fee=+908
+COST | revoke           | v1-wasm   | instr=   982653 mem=  1252445 write_entries= 2 write_bytes=  288 events_bytes=   0 fee_estimado=11742
+COST | revoke           | v2-wasm   | instr=  1003907 mem=  1255364 write_entries= 2 write_bytes=  288 events_bytes= 136 fee_estimado=12422
+COST | revoke           | v2-native | instr=   555467 mem=    37829 write_entries= 2 write_bytes=  288 events_bytes= 136 fee_estimado=12108
+DELTA | revoke           | v2-v1 wasm | instr=+21254 (+2.16%) mem=+2919 events_bytes=+136 write_bytes=+0 fee=+680
+SIZE | mandate_gate.wasm | v1=13712 v2=15174 delta=+1462 bytes
+SIZE | executor.wasm | v1=v2=3473 bytes sha256 ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f
+SIZE | rwa_token.wasm | v1=v2=12218 bytes sha256 60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3
+SIZE | demo_identity.wasm | v1=v2=2202 bytes sha256 16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+

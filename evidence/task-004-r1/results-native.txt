@@ -1,0 +1,174 @@
+ROW | AT-01     | native         | execute válido (Nova, id 1, 50)                                    | Ok
+CALL | AT-01 native | -> executor, execute
+CALL | AT-01 native |   -> gate, stage
+CALL | AT-01 native |   -> token, transfer_from
+CALL | AT-01 native |     -> identity, verify_identity
+CALL | AT-01 native |     -> identity, verify_identity
+CALL | AT-01 native |     -> gate, transferred
+CALL | AT-01 native |       -> nova, __check_auth
+CALL | AT-01 native |   -> gate, ctx
+AUTH | AT-01 native | nova autorizou gate.transferred(move, token, executor, 1, 0, holder, payee, 50)
+EVID | AT-01 native | corr retornado = State(1).last_corr = 6775509081846337106
+ROW | AT-02     | native         | destinatário perde elegibilidade: falha de identidade              | Identity(#1 NotEligible)
+ROW | AT-02     | native         | controle: elegibilidade restaurada, mesma entrada                  | Ok
+ROW | AT-03     | native         | allowance insuficiente (30 < 50)                                   | Token(#101 InsufficientAllowance)
+ROW | AT-03     | native         | controle: allowance renovada, mesma entrada                        | Ok
+ROW | AT-04     | native+adv     | atestação ausente (agente assinou)                                 | Auth(executor)
+RAW | AT-04 native+adv | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", executor]
+ROW | AT-05     | native+adv     | atestação com id = 2                                               | Auth(executor)
+ROW | AT-05     | native+adv     | atestação com amount = 49                                          | Auth(executor)
+ROW | AT-05     | native+adv     | atestação com corr + 1                                             | Auth(executor)
+ROW | AT-05     | native+adv     | atestação com to = other                                           | Auth(executor)
+ROW | AT-05     | native+adv     | atestação idêntica sem assinatura do agente                        | Auth(nova)
+ROW | AT-05     | native+adv     | controle: atestação idêntica e agente                              | Ok
+ROW | AT-06     | native+adv     | resíduo no mesmo ledger: transferência sem stage nem atestação     | Auth(executor)
+ROW | AT-06     | native+adv     | resíduo no mesmo ledger: atesta com corr novo, sem stage           | Auth(executor)
+ROW | AT-06     | native+adv     | resíduo reatestado (SP-4c) sem credencial do agente                | Auth(ember)
+ROW | AT-06     | native+adv     | LIMITE SP-4c: resíduo reatestado com credencial válida             | Ok
+ROW | AT-07     | native+adv     | resíduo de ledger anterior reatestado (L+1)                        | Gate::StaleContext
+ROW | AT-07     | native+adv     | controle L+1: execute honesto sobrescreve o resíduo                | Ok
+ROW | AT-08     | native+adv     | prepara (holder, payee), transfere (holder, other)                 | Gate::NoContext
+ROW | AT-09     | native+adv     | prepara 50, move 51 (agente assinou 51)                            | Gate::ContextMismatch
+ROW | AT-09     | native+adv     | controle: execute honesto                                          | Ok
+ROW | AT-10     | native+fixture | token sem o Gate como compliance: contexto não consumido           | Executor::NotConsumed
+ROW | AT-10     | native         | controle: compliance = Gate                                        | Ok
+ROW | AT-11     | native         | entrada de Nova (id 1) apresentada para o id 2                     | Auth(ember)
+ROW | AT-12     | native         | id 1 (do holder) executado com from = holder2                      | Gate::PairMismatch
+ROW | AT-12     | native         | Nova assina o id 3 com from = holder (é do holder2)                | Auth(nova)
+ROW | AT-12     | native         | id 3 do holder2 com a sua entrada                                  | Ok
+ROW | AT-11     | native         | id 1 com a sua entrada                                             | Ok
+ROW | AT-11     | native+adv     | resíduo do id 2 não bloqueia o id 1 no mesmo par                   | Ok
+ROW | AT-13     | native         | terceiro chama Gate.transferred em nome do token                   | Auth(token)
+ROW | AT-13     | native         | Gate.transferred com token não configurado                         | Gate::WrongToken
+ROW | AT-13     | native         | terceiro chama Gate.stage                                          | Auth(executor)
+ROW | AT-13     | native         | outro spender (allowance própria) usa transfer_from                | Gate::WrongSpender
+ROW | AT-14     | native         | token real não exporta transfer                                    | Error(Context, MissingValue)
+ROW | AT-14     | native         | token real não exporta forced_transfer                             | Error(Context, MissingValue)
+ROW | AT-14     | native         | token real não exporta recover_balance                             | Error(Context, MissingValue)
+ROW | AT-14     | native         | Gate rejeita TransferKind::Standard (token fixture)                | Gate::UnsupportedKind
+ROW | AT-14     | native         | Gate rejeita TransferKind::Forced (token fixture)                  | Gate::UnsupportedKind
+ROW | AT-14     | native         | Gate rejeita TransferKind::Recovery (token fixture)                | Gate::UnsupportedKind
+ROW | AUTH-02   | native         | issue sem autorização do titular                                   | Auth(holder)
+ROW | AUTH-03   | native         | issue sem autorização do emissor                                   | Auth(issuer)
+ROW | AUTH-03   | native         | issue com emissor substituído por terceiro (Ember)                 | Auth(issuer)
+ROW | AUTH-01   | native         | issue com titular e emissor                                        | Ok
+ROW | AUTH-05   | native         | execute sem autorização do agente                                  | Auth(nova)
+RAW | AUTH-05 native | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", nova]
+ROW | AUTH-06   | native         | agente incorreto (Ember assina a tupla do id 1)                    | Auth(nova)
+RAW | AUTH-06 native | [Failed Diagnostic Event (not emitted)] contract:gate, topics:[error, Error(Auth, InvalidAction)], data:["Unauthorized function call for address", nova]
+ROW | AUTH-06   | native         | titular (não o agente) assina a tupla                              | Auth(nova)
+ROW | AUTH-07   | native         | valor alterado (Nova assinou 50, execute 60)                       | Auth(nova)
+ROW | AUTH-08   | native         | destino alterado na assinatura (Nova assinou other)                | Auth(nova)
+ROW | AUTH-08   | native         | destino diferente do Grant (execute para other)                    | Gate::PairMismatch
+ROW | AUTH-04   | native         | agente correto, tupla correta                                      | Ok
+ROW | AUTH-09   | native         | sequência antiga (seq 0 com State.seq = 1)                         | Auth(nova)
+ROW | AUTH-10   | native         | replay da entrada já consumida                                     | Auth(nova)
+ROW | AUTH-10   | native         | seq correta (1), nonce de credencial já consumido                  | Auth(nova)
+ROW | AUTH-10   | native         | controle: seq 1 com nonce novo                                     | Ok
+ROW | AUTH-11   | native         | assinatura expirada (expiration = L+5, execute em L+6)             | Auth(nova)
+RAW | AUTH-13 native | [Failed Diagnostic Event (not emitted)] contract:nova, topics:[error, Error(Crypto, InvalidInput)], data:"failed ED25519 verification"
+ROW | AUTH-13   | native         | entrada assinada para outra rede (network id diferente)            | Error(Crypto, InvalidInput)
+ROW | AUTH-12   | native         | revogação posterior à assinatura (entrada válida)                  | Gate::Revoked
+ROW | AUTH-12   | native         | controle: o outro mandato continua executável                      | Ok
+ROW | APPR-01   | native         | titular aprova 123 ao Executor (Base::approve)                     | Ok
+ROW | APPR-02   | native         | aprovação sem autorização do titular                               | Auth(holder)
+ROW | APPR-03   | native         | aprovação zero revoga a allowance                                  | Ok
+ROW | APPR-03   | native         | execute com allowance zero                                         | Token(#101 InsufficientAllowance)
+ROW | APPR-04   | native         | aprovação com live_until no passado                                | Token(#102 InvalidLiveUntilLedger)
+ROW | APPR-04   | native         | aprovação curta (live_until = L+5)                                 | Ok
+ROW | APPR-04   | native         | execute após expirar a allowance                                   | Token(#101 InsufficientAllowance)
+ROW | APPR-01   | native         | controle: nova aprovação substitui a anterior                      | Ok
+ROW | APPR-01   | native         | controle: execute com allowance renovada                           | Ok
+ROW | ID-02     | native         | terceiro (titular) altera elegibilidade                            | Auth(issuer)
+ROW | ID-01     | native         | administrador habilita conta                                       | Ok
+ROW | ID-01     | native         | administrador remove elegibilidade (registro apagado)              | Ok
+ROW | ID-02     | native         | verify_identity de conta sem registro                              | Identity(#1 NotEligible)
+EVID | INIT-01   | native         | identity previsto = criado = Contract(CBWR4SPF52ZD2MXAJVIICKKNLILDM4OPYIO2D6PDIPDSOIBE7SNJP3YW)
+EVID | INIT-01   | native         | gate previsto = criado = Contract(CB5LKIMB62PJHE7RZHOAKN2DLRRCXKDVCGF3RJNQ6W4TRCD7EMF2SM52)
+EVID | INIT-01   | native         | executor previsto = criado = Contract(CAWTV45AMIJCJQZCYI5WNYQXZDWGYXNZ4DKMHDXJN7K3BIZ64JWN4M2R)
+EVID | INIT-01   | native         | token previsto = criado = Contract(CBHFX56JX27EHCQVA4CYXUGDNJZXDZKJBUB7ZGXTLTDKGAYK4XOTIAG5)
+ROW | INIT-01   | native         | quatro instâncias nos endereços previstos (deployer + salt)        | Ok
+EVID | INIT-01   | native         | identity.admin=issuer; gate.config=(issuer, token, executor); token=(issuer, compliance=gate, identity, Mandate Demo Asset, MDA, decimals 0, supply 0); executor.instance=(gate, token)
+ROW | INIT-01   | native         | configuração cruzada dos quatro contratos                          | Ok
+ROW | INIT-02   | native         | Executor fora do endereço nomeado na Config do Gate                | Executor::WrongWiring
+EVID | INIT-02   | native         | Executor antes do Gate: causa observada = Error(Storage, MissingValue)
+ROW | INIT-02   | native         | Executor criado antes do Gate (Gate indisponível)                  | Error(Storage, MissingValue)
+ROW | INIT-02   | native         | Gate com issuer == token                                           | Gate::InvalidConfig
+ROW | INIT-02   | native         | Gate com issuer == o próprio Gate (F2-02)                          | Gate::InvalidConfig
+ROW | INIT-02   | native         | Gate com issuer == executor                                        | Gate::InvalidConfig
+ROW | INIT-02   | native         | Gate com token == executor                                         | Gate::InvalidConfig
+ROW | INIT-02   | native         | Gate com executor == o próprio Gate                                | Gate::InvalidConfig
+ROW | INIT-02   | native         | Gate com token == o próprio Gate                                   | Gate::InvalidConfig
+ROW | INIT-02   | native         | token com compliance == identity                                   | Token(#4002 InvalidConfig)
+ROW | INIT-02   | native         | controle: Identity -> Gate -> Executor -> Token previstos          | Ok
+ROW | INIT-03   | native         | gate: 13 funções de reconfiguração/experimentais                   | Error(Context, MissingValue)
+ROW | INIT-03   | native         | executor: 10 funções de reconfiguração/experimentais               | Error(Context, MissingValue)
+ROW | INIT-03   | native         | token: 15 funções de reconfiguração/experimentais                  | Error(Context, MissingValue)
+ROW | INIT-03   | native         | identity: 5 funções de reconfiguração/experimentais                | Error(Context, MissingValue)
+ROW | INIT-03   | native         | reinvocar gate.__constructor com argumentos válidos                | Error(Context, InvalidAction)
+ROW | INIT-03   | native         | reinvocar executor.__constructor com argumentos válidos            | Error(Context, InvalidAction)
+ROW | INIT-03   | native         | reinvocar token.__constructor com argumentos válidos               | Error(Context, InvalidAction)
+ROW | INIT-03   | native         | reinvocar identity.__constructor com argumentos válidos            | Error(Context, InvalidAction)
+ROW | MINT-01   | native         | emissor emite 10 ao titular (RWA::mint)                            | Ok
+EVID | MINT-01   | native         | saldo 1000->1010 supply 1500->1510; trace: token.mint -> identity.verify_identity -> gate.created
+ROW | MINT-02   | native         | terceiro (titular) tenta emitir                                    | Auth(issuer)
+ROW | MINT-03   | native         | emissão para conta inelegível                                      | Identity(#1 NotEligible)
+ROW | MINT-03   | native         | emissão com amount = 0                                             | Token(#4001 InvalidAmount)
+ROW | MINT-04   | native         | created rejeitado pelo compliance: saldo e supply revertidos       | Fixture(#7001)
+ROW | MINT-05   | native         | token não configurado no Gate chama created                        | Gate::WrongToken
+ROW | MINT-05   | native         | terceiro chama Gate.created em nome do token                       | Auth(token)
+ROW | J-1       | native         | Nova move 50 (seq 0)                                               | Ok
+ROW | J-1       | native         | Ember move 50 (seq 0)                                              | Ok
+ROW | J-1       | native         | ordem pré-assinada de Ember (seq 1)                                | Ok
+ROW | J-1       | native         | nova ordem de Nova (seq 1)                                         | Ok
+JOURNEY | J-1 | native         | revogada=false titular=800 destinatário=200 allowance=200 consumo Nova/Ember=100/100 seq=2/2 supply=1500
+ROW | J-2       | native         | Nova move 50 (seq 0)                                               | Ok
+ROW | J-2       | native         | Ember move 50 (seq 0)                                              | Ok
+ROW | J-2       | native         | titular revoga o mandato de Ember                                  | Ok
+ROW | J-2       | native         | ordem pré-assinada de Ember (seq 1)                                | Gate::Revoked
+ROW | J-2       | native         | nova ordem de Nova (seq 1)                                         | Ok
+JOURNEY | J-2 | native         | revogada=true titular=850 destinatário=150 allowance=250 consumo Nova/Ember=100/50 seq=2/1 supply=1500
+ROW | SP-3a     | native+adv     | atestação ANTES do stage                                           | Auth(executor)
+ROW | SP-3b     | native+adv     | stage, atestação, view intermediária, transfer                     | Auth(executor)
+ROW | SP-3c     | native+adv     | controle: ordem correta (executor::run)                            | Ok
+ROW | SP-8a     | native         | execute conclui, chamador falha depois (raiz)                      | Caller(#777)
+EVID | SP-8a     | native         | __check_auth de Nova chamado e retornado, execute retornou; depois Caller(#777); estado integral restaurado
+ROW | SP-8a     | native         | nova tentativa com a MESMA entrada                                 | Ok
+ROW | SP-8a     | native         | replay da mesma entrada após sucesso                               | Auth(nova)
+EVID | SP-8b     | native         | __check_auth de Nova chamado e retornado e execute retornado dentro da sub-chamada; raiz Ok(false); ledger integral igual
+ROW | SP-8b     | native         | sub-chamada valida o agente e falha; raiz confirma Ok(false)       | Ok
+ROW | SP-8b     | native         | nova tentativa com a MESMA entrada                                 | Ok
+ROW | SP-9      | native         | entrada assinada em L, execute em L+5                              | Ok
+ROW | SP-9      | native         | entrada de Nova (id 1) apresentada para o id 2                     | Auth(ember)
+ROW | SP-9      | native         | as duas entradas juntas: id 1 consome só a de Nova                 | Ok
+ROW | SP-9      | native         | a entrada de Ember continua válida para o id 2                     | Ok
+ROW | SP-9      | native         | a de Nova já foi consumida (replay)                                | Auth(nova)
+ROW | SP-9      | native+adv     | L+1: Executor malicioso atesta o resíduo de L                      | Gate::StaleContext
+ROW | SP-9      | native+adv     | L+1: execute honesto sobrescreve o resíduo vencido                 | Ok
+ROW | T10       | native+adv     | stage(1), stage(2), atesta o 2º: consome o 2º                      | Ok
+ROW | T10       | native+adv     | stage(1), stage(2), atesta o 1º (sobrescrito)                      | Auth(executor)
+ROW | T10       | native+adv     | stage(1,30), stage(1,50), atesta e move 30                         | Gate::ContextMismatch
+ROW | T16       | native+adv     | com contexto anterior (resíduo): execute falha (agente errado)     | Auth(nova)
+ROW | T16       | native+adv     | controle: execução válida sobrescreve e consome                    | Ok
+ROW | T16       | native         | sem contexto anterior: falha mantém o par vazio                    | Auth(nova)
+ROW | ST-01     | native         | valor não positivo (0)                                             | Gate::InvalidAmount
+ROW | ST-01     | native         | valor não positivo (-5)                                            | Gate::InvalidAmount
+ROW | ST-02     | native         | cap excedido (201 > 200)                                           | Gate::CapExceeded
+ROW | ST-03     | native         | cap exato (200 = 200)                                              | Ok
+ROW | ST-03     | native         | após o cap exato, +1                                               | Gate::CapExceeded
+ROW | ST-04     | native         | no último ledger de validade (expires = L)                         | Ok
+ROW | ST-04     | native         | mandato vencido (L = expires + 1)                                  | Gate::Expired
+ROW | ST-05     | native         | mandato revogado (entrada válida)                                  | Gate::Revoked
+ROW | ST-05     | native         | revogação repetida (idempotente, terminal)                         | Ok
+ROW | ST-06     | native         | Grant ausente (id 99)                                              | Gate::UnknownMandate
+ROW | ST-06     | native         | revoke de Grant ausente (id 99)                                    | Gate::UnknownMandate
+ROW | ST-07     | native         | ARTIFICIAL: Grant presente, State ausente                          | Gate::NoState
+ROW | ST-07     | native         | ARTIFICIAL: reemissão sobre Grant presente e State ausente         | Gate::AlreadyIssued
+ROW | ST-08     | native         | ARTIFICIAL: spent + amount estoura i128                            | Gate::Overflow
+ROW | ST-08     | native         | ARTIFICIAL: seq + 1 estoura u32                                    | Gate::Overflow
+ROW | ST-09     | native         | revogação individual: Ember rejeitada                              | Gate::Revoked
+ROW | ST-09     | native         | revogação individual: Nova continua                                | Ok
+ROW | ST-10     | native         | allowance 60: Nova consome 50                                      | Ok
+ROW | ST-10     | native         | allowance esgotada afeta o outro mandato (Ember, cap livre)        | Token(#101 InsufficientAllowance)
+EVID | ST-11     | native         | State ttl=18270; leitura em L=18281 (após o TTL): State(1)=State { spent: 50, seq: 1, revoked: false, last_corr: 6775509081846337106 } State(2).revoked=true
+ROW | ST-11     | native         | LOCAL: após o TTL, spent, seq e revoked preservados (restauração testutils) | Ok

@@ -1,0 +1,10 @@
+9a069aeb0c9a2b2e8678f270098442022c18b924081509cd79ea51dbe0292815  Cargo.lock
+2c5da1a134381ace386d5591f674126c570e932ffd2603baada622567e9d8b7d  results.txt
+e2eaec41b628e1d85d43cddba3e869a7cbc9a5103172bd710c2b67a478fe3769  docs/TASK-002-DESIGN.md
+9724e37e8f04ad2820f97ddf18f091dc2ae35d57eb8c8f95873b7e39bc6704fc  spikes/task-002-a9h/Cargo.lock
+8e244dc85ee57cfb0dc463b0c46406652ff68d1b7dffeae3dd8a558e0186eef0  spikes/task-002-a9h/Cargo.toml
+1fb9346a7dd42bd8e7e286ac390f119649aee5b96bac6ce90bfbb7d74f4dfe5f  spikes/task-002-a9h/README.md
+1a4785ac42f0d2c6170993506a350532b77486abda249af6a53c2c0d2397cb6e  spikes/task-002-a9h/results.txt
+d73460ee9b428c05244653f49f1c245805d17052fdc0e6bf975245c851ef3ed2  spikes/task-002-a9h/run-spike.sh
+b0ae08f63716c4db7ad3a45abb46fc693556e6c131a58c1364dfd8990d3f39ac  spikes/task-002-a9h/src/lib.rs
+01b09beeac37db337c69e0979b0c0f4f639a713de504401fc63bbc15e2c1fe8b  spikes/task-002-a9h/src/spike.rs

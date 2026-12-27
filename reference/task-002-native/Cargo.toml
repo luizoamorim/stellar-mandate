@@ -1,0 +1,21 @@
+[package]
+name="mandate-spike"
+version="0.1.0"
+edition="2021"
+publish=false
+
+# TASK-002 Fase 2: Gate e Executor definitivos compilam fora de cfg(test)
+# (cargo build --locked --lib). Fixtures, baselines e testes só em cfg(test).
+[dependencies]
+soroban-sdk="=28.0.0"
+stellar-tokens="=0.8.0"
+
+[dev-dependencies]
+soroban-sdk={version="=28.0.0", features=["testutils"]}
+stellar-tokens="=0.8.0"
+ed25519-dalek={version="=2.2.0", features=["rand_core"]}
+rand_core={version="=0.6.4",features=["getrandom"]}
+sha2="=0.10.9"
+
+[profile.dev]
+debug=0

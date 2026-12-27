@@ -1,0 +1,4 @@
+# Arquivos removidos do índice (rastreados no HEAD, ausentes na árvore; movidos para reference/task-002-native/src)
+src/lib.rs
+src/signed.rs
+src/tests.rs

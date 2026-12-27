@@ -1,0 +1,1 @@
+ROW | GEN-v1    | wasm           | clientes Rust gerados compilam e operam os Wasm do pacote          | Ok

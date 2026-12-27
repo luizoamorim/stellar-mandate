@@ -1,0 +1,122 @@
+ROW | C-AMT    | A9-H  | prepara 50, move 51 (agente assinou 51)                    | Gate::ContextMismatch
+ROW | C-AMT    | A3+A9 | prepara 50, move 51 (agente assinou 51)                    | Gate::ContextMismatch
+ROW | C-PAIR   | A9-H  | stage com par != Grant (payee=other)                       | Gate::PairMismatch
+ROW | C-PAIR   | A9-H  | prepara (holder,payee), transfere (holder,other)           | Gate::NoContext
+ROW | C-PAIR   | A3+A9 | stage com par != Grant (payee=other)                       | Gate::PairMismatch
+ROW | C-PAIR   | A3+A9 | prepara (holder,payee), transfere (holder,other)           | Gate::NoContext
+ROW | C-MISS   | A9-H  | token sem o Gate como compliance                           | Executor::NotConsumed
+ROW | C-DIRECT | A9-H  | terceiro chama Gate.stage                                  | Auth(executor)
+ROW | C-DIRECT | A9-H  | terceiro chama Gate.transferred                            | Auth(token)
+ROW | C-MISS   | A3+A9 | token sem o Gate como compliance                           | Executor::NotConsumed
+ROW | C-DIRECT | A3+A9 | terceiro chama Gate.stage                                  | Auth(executor)
+ROW | C-DIRECT | A3+A9 | terceiro chama Gate.transferred                            | Auth(token)
+ROW | C-GRANT  | A9-H  | id 99 inexistente                                          | Gate::UnknownMandate
+ROW | C-STATE  | A9-H  | State(1) ausente com Grant presente                        | Gate::NoState
+ROW | C-STATE  | A9-H  | controle: id 2 íntegro                                     | Ok
+ROW | C-GRANT  | A3+A9 | id 99 inexistente                                          | Gate::UnknownMandate
+ROW | C-STATE  | A3+A9 | State(1) ausente com Grant presente                        | Gate::NoState
+ROW | C-STATE  | A3+A9 | controle: id 2 íntegro                                     | Ok
+ROW | C-POS    | A9-H  | amount=0                                                   | Gate::InvalidAmount
+ROW | C-POS    | A9-H  | amount=-5                                                  | Gate::InvalidAmount
+ROW | C-POS    | A9-H  | amount acima do cap restante (cap 200, 250)                | Gate::CapExceeded
+ROW | C-POS    | A9-H  | spent+amount estoura i128                                  | Gate::Overflow
+ROW | C-POS    | A9-H  | seq+1 estoura u32                                          | Gate::Overflow
+ROW | C-POS    | A3+A9 | amount=0                                                   | Gate::InvalidAmount
+ROW | C-POS    | A3+A9 | amount=-5                                                  | Gate::InvalidAmount
+ROW | C-POS    | A3+A9 | amount acima do cap restante (cap 200, 250)                | Gate::CapExceeded
+ROW | C-POS    | A3+A9 | spent+amount estoura i128                                  | Gate::Overflow
+ROW | C-POS    | A3+A9 | seq+1 estoura u32                                          | Gate::Overflow
+ROW | C-REV    | A9-H  | id 2 revogado                                              | Gate::Revoked
+ROW | C-REV    | A9-H  | controle: id 1 segue ativo                                 | Ok
+ROW | C-SEQ    | A9-H  | replay da entrada consumida                                | Auth(nova)
+ROW | C-SEQ    | A9-H  | assinatura nova com seq velho (0)                          | Auth(nova)
+ROW | C-SEQ    | A9-H  | controle: seq 1                                            | Ok
+ROW | C-REV    | A3+A9 | id 2 revogado                                              | Gate::Revoked
+ROW | C-REV    | A3+A9 | controle: id 1 segue ativo                                 | Ok
+ROW | C-SEQ    | A3+A9 | replay da entrada consumida                                | Auth(nova)
+ROW | C-SEQ    | A3+A9 | assinatura nova com seq velho (0)                          | Auth(nova)
+ROW | C-SEQ    | A3+A9 | controle: seq 1                                            | Ok
+ROW | C-ROLL   | A9-H  | falha com resíduo pré-existente                            | Auth(nova)
+ROW | C-ROLL   | A9-H  | controle: execução válida sobrescreve                      | Ok
+ROW | C-ROLL   | A3+A9 | falha com resíduo pré-existente                            | Auth(nova)
+ROW | C-ROLL   | A3+A9 | controle: execução válida sobrescreve                      | Ok
+ROW | C-SHARE  | A9-H  | id 1 consome 50 da allowance compartilhada (60)            | Ok
+ROW | C-SHARE  | A9-H  | id 2 (cap livre) com allowance restante 10                 | Contract(#101)
+ROW | C-SHARE  | A3+A9 | id 1 consome 50 da allowance compartilhada (60)            | Ok
+ROW | C-SHARE  | A3+A9 | id 2 (cap livre) com allowance restante 10                 | Contract(#101)
+EVID | C-TTL | A9-H  | Grant(3) ttl=20090 State(3) ttl=20090 (expires-now+margem=20090)
+EVID | C-TTL | A9-H  | Ctx ttl=15 (min temporário do testutils)
+EVID | C-TTL | A9-H  | Ctx após ttl: None
+EVID | C-TTL | A9-H  | State(1) ttl=4095; leitura após o TTL -> Ok(Ok(Some(State { spent: 50, seq: 1, revoked: false, last_nonce: 16898274228234171706 })))
+EVID | C-TTL | A3+A9 | Grant(3) ttl=20090 State(3) ttl=20090 (expires-now+margem=20090)
+EVID | C-TTL | A3+A9 | Ctx ttl=15 (min temporário do testutils)
+EVID | C-TTL | A3+A9 | Ctx após ttl: None
+EVID | C-TTL | A3+A9 | State(1) ttl=4095; leitura após o TTL -> Ok(Ok(Some(State { spent: 50, seq: 1, revoked: false, last_nonce: 16898274228234171706 })))
+ROW | SP-1     | A9-H  | stage->attest->transfer_from (Nova, id 1, 50)              | Ok
+EVID | SP-1 | A9-H  | nonce(stage)=nonce(atestado)=State.last_nonce=6775509081846337106
+CALL | SP-1 | -> executor, execute
+CALL | SP-1 |   -> gate, stage
+CALL | SP-1 |   -> token, transfer_from
+CALL | SP-1 |     -> identity, verify_identity
+CALL | SP-1 |     -> identity, verify_identity
+CALL | SP-1 |     -> gate, transferred
+CALL | SP-1 |       -> nova, __check_auth
+CALL | SP-1 |   -> gate, ctx
+TREE | SP-1 | A9-H  | nova autorizou gate.transferred(Symbol(move), token, executor, U32(1), U32(0), holder, payee, I128(50)) sub_invocations=0
+TREE | SP-1 | A9-H  | executor (invoker, authorize_as_current_contract) autorizou gate.transferred(Symbol(exec), U32(1), holder, payee, I128(50), U64(6775509081846337106)) sub_invocations=0
+ROW | SP-1     | A9-H  | controle: Ember, id 2, 50                                  | Ok
+ROW | SP-1     | A3+A9 | stage->attest->transfer_from (Nova, id 1, 50)              | Ok
+EVID | SP-1 | A3+A9 | nonce(stage)=nonce(atestado)=State.last_nonce=6775509081846337106
+TREE | SP-1 | A3+A9 | nova autorizou gate.transferred(Symbol(move), token, executor, U32(1), U32(0), holder, payee, I128(50)) sub_invocations=0
+ROW | SP-1     | A3+A9 | controle: Ember, id 2, 50                                  | Ok
+ROW | SP-2     | A9-H  | controle: atestação idêntica                               | Ok
+ROW | SP-2     | A3+A9 | controle: atestação idêntica                               | Ok
+ROW | SP-2     | A9-H  | atestação com id=2 (outro mandato)                         | Auth(executor)
+ROW | SP-2     | A3+A9 | atestação com id=2 (outro mandato)                         | Ok
+ROW | SP-2     | A9-H  | atestação com amount=49                                    | Auth(executor)
+ROW | SP-2     | A3+A9 | atestação com amount=49                                    | Ok
+ROW | SP-2     | A9-H  | atestação com nonce+1                                      | Auth(executor)
+ROW | SP-2     | A3+A9 | atestação com nonce+1                                      | Ok
+ROW | SP-2     | A9-H  | atestação com to=other                                     | Auth(executor)
+ROW | SP-2     | A3+A9 | atestação com to=other                                     | Ok
+ROW | SP-3a    | A9-H  | atestação ANTES do stage                                   | Auth(executor)
+ROW | SP-3a    | A3+A9 | atestação ANTES do stage                                   | Ok
+ROW | SP-3b    | A9-H  | stage, atestação, view intermediária, transfer             | Auth(executor)
+ROW | SP-3b    | A3+A9 | stage, atestação, view intermediária, transfer             | Ok
+ROW | SP-3c    | A9-H  | controle: ordem correta                                    | Ok
+ROW | SP-3c    | A3+A9 | controle: ordem correta                                    | Ok
+ROW | SP-4a    | A9-H  | T2 mesmo ledger: transfer sem stage e sem atestar          | Auth(executor)
+ROW | SP-4a    | A3+A9 | T2 mesmo ledger: transfer sem stage e sem atestar          | Ok
+ROW | SP-4b    | A9-H  | T2: atesta (id 2, 50) com nonce novo, sem stage            | Auth(executor)
+EVID | SP-4b | A9-H  | nonce residual=6775509081846337106 (o Executor defeituoso gerou outro)
+ROW | SP-4b    | A3+A9 | T2: atesta (id 2, 50) com nonce novo, sem stage            | Ok
+EVID | SP-4b | A3+A9 | nonce residual=6775509081846337106 (o Executor defeituoso gerou outro)
+ROW | SP-4c    | A9-H  | T2: MALICIOSO lê o resíduo e o atesta                      | Ok
+ROW | SP-4c    | A3+A9 | T2: MALICIOSO lê o resíduo e o atesta                      | Ok
+ROW | SP-4d    | A9-H  | controle: execute honesto c/ assinatura anterior           | Ok
+ROW | SP-4d    | A3+A9 | controle: execute honesto c/ assinatura anterior           | Ok
+ROW | SP-4e    | A9-H  | L+1: transfer sem stage (validade de ledger)               | Gate::StaleContext
+ROW | SP-4e    | A3+A9 | L+1: transfer sem stage (validade de ledger)               | Gate::StaleContext
+ROW | SP-4f    | A9-H  | resíduo do id 2 não bloqueia id 1 no mesmo par             | Ok
+ROW | SP-4f    | A3+A9 | resíduo do id 2 não bloqueia id 1 no mesmo par             | Ok
+EVID | SP-4g | A9-H  | x_swallow -> Ok(false); resíduo id=1 amount=50 confirmado; saldo 1000
+ROW | SP-4g    | A9-H  | consumir resíduo de falha engolida, sem stage              | Auth(executor)
+ROW | SP-4g    | A9-H  | controle: outro mandato no mesmo par executa               | Ok
+EVID | SP-4g | A3+A9 | x_swallow -> Ok(false); resíduo id=1 amount=50 confirmado; saldo 1000
+ROW | SP-4g    | A3+A9 | consumir resíduo de falha engolida, sem stage              | Ok
+ROW | SP-4g    | A3+A9 | controle: outro mandato no mesmo par executa               | Ok
+ROW | SP-5     | A9-H  | 1 stage, 1 atestação, 2 transfers                          | Gate::NoContext
+ROW | SP-5     | A3+A9 | 1 stage, 1 atestação, 2 transfers                          | Gate::NoContext
+ROW | SP-5     | A9-H  | re-stage sem re-atestar                                    | Auth(executor)
+ROW | SP-5     | A3+A9 | re-stage sem re-atestar                                    | Ok
+ROW | SP-5     | A9-H  | re-atestar sem re-stage                                    | Gate::NoContext
+ROW | SP-5     | A3+A9 | re-atestar sem re-stage                                    | Gate::NoContext
+ROW | SP-5     | A9-H  | controle: re-stage e re-atestar                            | Ok
+ROW | SP-5     | A3+A9 | controle: re-stage e re-atestar                            | Ok
+COST | A9-H  | mandatos= 2 nao_relacionadas=  0 | instr= 1029313 mem= 116657 disk_read_entries=0 mem_read_entries=16 write_entries=6 disk_read_bytes=0 write_bytes=872
+COST | A3+A9 | mandatos= 2 nao_relacionadas=  0 | instr= 1025170 mem= 116369 disk_read_entries=0 mem_read_entries=16 write_entries=6 disk_read_bytes=0 write_bytes=872
+COST | A9-H  | mandatos=52 nao_relacionadas=  0 | instr= 1517700 mem= 388657 disk_read_entries=0 mem_read_entries=16 write_entries=6 disk_read_bytes=0 write_bytes=872
+COST | A3+A9 | mandatos=52 nao_relacionadas=  0 | instr= 1513557 mem= 388369 disk_read_entries=0 mem_read_entries=16 write_entries=6 disk_read_bytes=0 write_bytes=872
+COST | A9-H  | mandatos= 2 nao_relacionadas=100 | instr= 1337704 mem= 252657 disk_read_entries=0 mem_read_entries=16 write_entries=6 disk_read_bytes=0 write_bytes=872
+COST | A3+A9 | mandatos= 2 nao_relacionadas=100 | instr= 1333561 mem= 252369 disk_read_entries=0 mem_read_entries=16 write_entries=6 disk_read_bytes=0 write_bytes=872
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.81s

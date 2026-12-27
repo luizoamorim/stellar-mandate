@@ -1,0 +1,5 @@
+130be4002f890916762516df67f83787c248fbedf2b1dd502e8820807b955a83  task-002-phase2/README.md
+de55c33f371bd242234e84c67e9b4d15f96e093b99c7e1efceea347799045737  task-002-phase2/scripts/reproduce-task-002.sh
+1925131454e6cb5a505394a6b552b3bc0202a8721346dc217d70277bdcf9435b  task-004-reviewed/README.md
+ab8ac898ce6b52b9b21e94f35ae6ceebac01c43289df288ca5f2176ad1ecb4b0  task-004-reviewed/scripts/build-and-test-task-004.sh
+ca35f99e84b91cf23232bdf991aa53e5ffbed705d95e70070e95fff1a40a3f99  task-004-reviewed/scripts/reproduce-task-002.sh

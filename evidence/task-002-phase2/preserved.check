@@ -1,0 +1,10 @@
+Cargo.lock: OK
+results.txt: OK
+docs/TASK-002-DESIGN.md: OK
+spikes/task-002-a9h/Cargo.lock: OK
+spikes/task-002-a9h/Cargo.toml: OK
+spikes/task-002-a9h/README.md: OK
+spikes/task-002-a9h/results.txt: OK
+spikes/task-002-a9h/run-spike.sh: OK
+spikes/task-002-a9h/src/lib.rs: OK
+spikes/task-002-a9h/src/spike.rs: OK

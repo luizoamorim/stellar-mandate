@@ -1,0 +1,425 @@
+--- a/src/gate.rs
++++ b/src/gate.rs
+@@ -155,10 +155,15 @@
+         .min(e.storage().max_ttl())
+ }
+ 
++/// Os quatro papéis (emissor, token, Executor, este Gate) são endereços
++/// distintos: as seis desigualdades são exigidas (F2-02). O emissor igual ao
++/// próprio Gate tornaria `issue` dependente de uma autorização que o Gate só
++/// concede como invoker, sem caminho de uso legítimo numa Config imutável.
+ pub(crate) fn construct(e: &Env, cfg: &Config) {
+     let me = e.current_contract_address();
+     let distinct = cfg.issuer != cfg.token
+         && cfg.issuer != cfg.executor
++        && cfg.issuer != me
+         && cfg.token != cfg.executor
+         && cfg.executor != me
+         && cfg.token != me;
+--- a/src/tests.rs
++++ b/src/tests.rs
+@@ -156,6 +156,11 @@
+     let f = Lab::new();
+     assert!(f.run(1, &f.a, 0, &f.payee, 50, 50));
+     assert!(f.run(2, &f.b, 0, &f.payee, 50, 50));
++    // Spender compartilhado, conferido diretamente (F2-04): a Config do Gate nomeia
++    // este Executor e os dois agentes consumiram a MESMA allowance (owner, exec).
++    assert_eq!(f.gate().config().executor, f.exec);
++    assert_eq!(f.state()[2], 300, "400 - 50 (agente a) - 50 (agente b) na mesma allowance");
++    // Observação auxiliar: correlações distintas (não prova identidade do spender).
+     assert_ne!(f.gate().state(&1).unwrap().last_corr, f.gate().state(&2).unwrap().last_corr);
+     f.revoke(2);
+     assert!(!f.run(2, &f.b, 1, &f.payee, 50, 50));
+--- a/src/phase2/conditions.rs
++++ b/src/phase2/conditions.rs
+@@ -333,13 +333,46 @@
+     });
+     println!("ROW | N-04      | A9-H       | {:<62} | rejeitado {err} (WrongWiring)", "Executor fora do endereço da Config");
+     assert!(!ok && err == "Error(Contract, #902)");
+-    // Config inválida no construtor do Gate.
+-    let (ok, err) = registers(|e| {
+-        let a = Address::generate(e);
+-        e.register(Gate, (Config { issuer: a.clone(), token: a.clone(), executor: Address::generate(e) },));
++    // Config inválida no construtor do Gate: as seis coincidências de papéis
++    // (F2-02). O endereço do Gate é previsto para poder aparecer na própria Config.
++    for (label, pick) in [
++        ("Gate com issuer == token", [0u8, 0, 2]),
++        ("Gate com issuer == executor", [0, 1, 0]),
++        ("Gate com issuer == Gate (F2-02)", [3, 1, 2]),
++        ("Gate com token == executor", [0, 1, 1]),
++        ("Gate com executor == Gate", [0, 1, 3]),
++        ("Gate com token == Gate", [0, 3, 2]),
++    ] {
++        let (ok, err) = registers(|e| {
++            let deployer = Address::generate(e);
++            let gate = crate::fixtures::predict(e, &deployer, 0x6a);
++            let pool = [Address::generate(e), Address::generate(e), Address::generate(e), gate.clone()];
++            let [i, t, x] = pick.map(|k| pool[k as usize].clone());
++            e.register_at(&gate, Gate, (Config { issuer: i, token: t, executor: x },));
++        });
++        println!("ROW | N-04      | A9-H       | {label:<62} | rejeitado {err} (InvalidConfig)");
++        assert!(!ok && err == "Error(Contract, #18)", "{label}");
++    }
++    // Controle: quatro papéis distintos, Gate no endereço previsto, emissão possível.
++    let (ok, _) = registers(|e| {
++        let deployer = Address::generate(e);
++        let gate = crate::fixtures::predict(e, &deployer, 0x6a);
++        let (issuer, principal) = (Actor::new(e), Actor::new(e));
++        let (token, exec) = (Address::generate(e), Address::generate(e));
++        e.register_at(&gate, Gate, (Config { issuer: issuer.id.clone(), token, executor: exec },));
++        let m = Mandate { principal: principal.id.clone(), agent: Address::generate(e), payee: Address::generate(e), cap: 1, expires: 100 };
++        let g = GateClient::new(e, &gate);
++        let args: Vec<Val> = (1u32, m.clone()).into_val(e);
++        let exp = e.ledger().sequence() + 100;
++        e.set_auths(&[principal.sign(e, &gate, "issue", args.clone(), 1, exp), issuer.sign(e, &gate, "issue", args, 2, exp)]);
++        g.issue(&1, &m);
++        let who: std::vec::Vec<Address> = e.auths().iter().map(|(a, _)| a.clone()).collect();
++        e.set_auths(&[]);
++        assert_eq!(g.grant(&1), Some(m));
++        assert_eq!(who, [principal.id.clone(), issuer.id.clone()], "issue exigiu titular e emissor");
+     });
+-    println!("ROW | N-04      | A9-H       | {:<62} | rejeitado {err} (InvalidConfig)", "Gate com issuer == token");
+-    assert!(!ok && err == "Error(Contract, #18)");
++    println!("ROW | N-04      | A9-H       | {:<62} | {}", "controle: papéis distintos, Gate previsto, issue autorizado", if ok { "Ok" } else { "falhou" });
++    assert!(ok);
+ }
+ 
+ #[test]
+--- a/src/phase2/mod.rs
++++ b/src/phase2/mod.rs
+@@ -223,13 +223,72 @@
+ }
+ impl Snap {
+     pub fn st(&self, id: u32) -> State {
+-        self.states[(id - 1) as usize].clone().unwrap()
++        let i = IDS.iter().position(|x| *x == id).expect("id fora do snapshot");
++        self.states[i].clone().unwrap()
+     }
+ }
+ 
+-/// Ids observados pelo snapshot.
+-pub const IDS: std::ops::RangeInclusive<u32> = 1..=6;
++/// Ids observados pelo snapshot tipado: 1..=7 (o id 7 é o da validação N-03)
++/// e 99 (id ausente de T11). F2-04: além deste snapshot tipado, toda rejeição
++/// compara a cópia integral das entradas do ledger (`ledger_entries`).
++pub const IDS: [u32; 8] = [1, 2, 3, 4, 5, 6, 7, 99];
++
++type LedgerRow = (xdr::LedgerKey, xdr::LedgerEntry, Option<u32>);
++
++/// Compara duas cópias integrais. Para cada entrada devolve `Some(false)` se
++/// idêntica e `Some(true)` se só o `live_until` mudou de expirado (< `seq`) para
++/// vivo, isto é, restauração automática do testutils ao acessar uma entrada
++/// arquivada (na rede isso exige RestoreFootprintOp explícito). Qualquer outra
++/// diferença omite a entrada do resultado, e o chamador falha.
++pub fn auto_restored(a: &[LedgerRow], b: &[LedgerRow], seq: u32) -> std::vec::Vec<bool> {
++    if a.len() != b.len() {
++        return std::vec::Vec::new();
++    }
++    a.iter()
++        .zip(b)
++        .filter_map(|(x, y)| {
++            if x == y {
++                Some(false)
++            } else if x.0 == y.0 && x.1 == y.1 && x.2.is_some_and(|t| t < seq) && y.2.is_some_and(|t| t >= seq) {
++                Some(true)
++            } else {
++                None
++            }
++        })
++        .collect()
++}
++/// Diferença legível entre duas cópias integrais (chaves alteradas, novas e removidas).
++pub fn ledger_diff(a: &[LedgerRow], b: &[LedgerRow]) -> String {
++    let mut out = std::vec::Vec::new();
++    for x in a {
++        match b.iter().find(|y| y.0 == x.0) {
++            None => out.push(format!("removida {:?}", x.0)),
++            Some(y) if y != x => out.push(format!("alterada {:?} ttl {:?}->{:?} igual_entry={}", x.0, x.2, y.2, x.1 == y.1)),
++            _ => {}
++        }
++    }
++    for y in b {
++        if !a.iter().any(|x| x.0 == y.0) {
++            out.push(format!("nova {:?}", y.0));
++        }
++    }
++    out.join(" | ")
++}
+ 
++/// Cópia integral do armazenamento do host: todas as entradas do ledger
++/// (instâncias, persistent, temporary, nonces de credencial e código), com o
++/// `live_until` de cada uma, ordenadas pela chave.
++pub fn ledger_entries(e: &Env) -> std::vec::Vec<(xdr::LedgerKey, xdr::LedgerEntry, Option<u32>)> {
++    let mut v: std::vec::Vec<_> = e
++        .to_ledger_snapshot()
++        .ledger_entries
++        .into_iter()
++        .map(|(k, (en, ttl))| (*k, *en, ttl))
++        .collect();
++    v.sort_by(|a, b| a.0.cmp(&b.0));
++    v
++}
++
+ pub struct Lab {
+     pub e: Env,
+     pub setup: Setup,
+@@ -248,6 +307,8 @@
+     extra: RefCell<std::vec::Vec<(String, Address)>>,
+     /// Sequência fn_call/fn_return da última invocação feita via `with`.
+     pub trace: RefCell<std::vec::Vec<String>>,
++    /// Evento de erro bruto da última rejeição feita via `with` (F2-04).
++    pub raw: RefCell<String>,
+ }
+ 
+ impl Lab {
+@@ -324,6 +385,7 @@
+             nonce: Cell::new(1000),
+             extra: RefCell::new(std::vec::Vec::new()),
+             trace: RefCell::new(std::vec::Vec::new()),
++            raw: RefCell::new(String::new()),
+         };
+         assert_eq!(lab.issue(1, &lab.nova, &lab.payee, 200, 1000), Out::Ok);
+         assert_eq!(lab.issue(2, &lab.ember, &lab.payee, 200, 1000), Out::Ok);
+@@ -431,8 +493,8 @@
+                 s.balance(&self.other),
+             ],
+             allow: [s.allowance(&self.holder.id, &self.exec), s.allowance(&self.holder2.id, &self.exec)],
+-            grants: IDS.map(|i| g.grant(&i)).collect(),
+-            states: IDS.map(|i| g.state(&i)).collect(),
++            grants: IDS.iter().map(|i| g.grant(i)).collect(),
++            states: IDS.iter().map(|i| g.state(i)).collect(),
+             ctx: [
+                 g.ctx(&self.holder.id, &self.payee),
+                 g.ctx(&self.holder.id, &self.other),
+@@ -448,6 +510,7 @@
+         f: impl FnOnce() -> Result<Result<T, C>, Result<Error, I>>,
+     ) -> Out {
+         let before = self.snap();
++        let before_ledger = ledger_entries(&self.e);
+         self.e.set_auths(entries);
+         let r = f();
+         *self.trace.borrow_mut() = self.calls(true);
+@@ -456,16 +519,38 @@
+             Ok(Ok(_)) => Out::Ok,
+             Ok(Err(c)) => Out::Other(format!("conversion {c:?}")),
+             Err(Err(i)) => Out::Other(format!("invoke {i:?}")),
+-            Err(Ok(_top)) => self.root_cause(),
++            Err(Ok(top)) => {
++                *self.raw.borrow_mut() = self.raw_error();
++                let out = self.root_cause();
++                let structured = root_cause_structured(&self.e, &self.names());
++                match &out {
++                    Out::Other(_) => assert!(matches!(structured, Out::Other(_)), "{out} x {structured}"),
++                    _ => assert_eq!(out, structured, "decodificadores textual e estruturado divergem"),
++                }
++                check_top(&out, &top);
++                out
++            }
+         };
+         if out != Out::Ok {
+             assert_eq!(before, self.snap(), "rejeição deve restaurar o estado anterior");
++            let after_ledger = ledger_entries(&self.e);
++            let restored = auto_restored(&before_ledger, &after_ledger, self.e.ledger().sequence());
++            if restored.len() != before_ledger.len().max(after_ledger.len()) {
++                panic!("rejeição deve restaurar TODAS as entradas do ledger: {}", ledger_diff(&before_ledger, &after_ledger));
++            }
++            let n = restored.iter().filter(|r| **r).count();
++            if n > 0 {
++                println!("EVID | LEDGER | {} | rejeição: {n} entrada(s) arquivada(s) restaurada(s) automaticamente pelo testutils (mesmo conteúdo, só live_until); demais entradas idênticas", self.label());
++            }
+         }
+         out
+     }
+     pub fn root_cause(&self) -> Out {
+         root_cause_in(&self.e, &self.names())
+     }
++    pub fn raw_error(&self) -> String {
++        raw_error_in(&self.e, &self.names())
++    }
+     pub fn name_of(&self, a: &Address) -> String {
+         self.names().into_iter().find(|(_, x)| x == a).map(|(n, _)| n).unwrap_or(format!("{a:?}"))
+     }
+@@ -567,6 +652,82 @@
+     Out::Other("sem evento de erro".into())
+ }
+ 
++/// Segundo decodificador da causa raiz (F2-04), independente do texto: lê os
++/// campos XDR do primeiro evento de diagnóstico `error` (tópico `ScVal::Error`,
++/// `contract_id` do emissor e o primeiro `ScVal::Address` dos dados para auth).
++pub fn root_cause_structured(e: &Env, names: &[(String, Address)]) -> Out {
++    let ev = e.host().get_diagnostic_events().unwrap().0;
++    let sc = |a: &Address| -> xdr::ScAddress { a.try_into().unwrap() };
++    let name_of = |x: &xdr::ScAddress| names.iter().find(|(_, a)| &sc(a) == x).map(|(n, _)| n.clone());
++    fn first_address(v: &xdr::ScVal) -> Option<xdr::ScAddress> {
++        match v {
++            xdr::ScVal::Address(a) => Some(a.clone()),
++            xdr::ScVal::Vec(Some(items)) => items.iter().find_map(first_address),
++            _ => None,
++        }
++    }
++    for he in ev.iter() {
++        let xdr::ContractEventBody::V0(b) = &he.event.body;
++        let t = b.topics.as_slice();
++        if t.len() < 2 || t[0] != xdr::ScVal::Symbol("error".try_into().unwrap()) {
++            continue;
++        }
++        let xdr::ScVal::Error(err) = &t[1] else { continue };
++        return match err {
++            xdr::ScError::Auth(_) => match first_address(&b.data).and_then(|a| name_of(&a)) {
++                Some(n) => Out::Auth(n),
++                None => Out::Other("auth sem endereço nomeado".into()),
++            },
++            xdr::ScError::Contract(code) => {
++                let emitter = he.event.contract_id.clone().map(xdr::ScAddress::Contract).and_then(|a| name_of(&a));
++                match (emitter.as_deref(), *code) {
++                    (Some("gate"), 1..=18) => Out::Gate(GATE_NAMES[(*code - 1) as usize]),
++                    (Some("executor"), 901) => Out::Exec("NotConsumed"),
++                    (Some("executor"), 902) => Out::Exec("WrongWiring"),
++                    (Some("token"), c) => Out::Token(c),
++                    (Some("identity"), c) => Out::Identity(c),
++                    (Some(n), c) if n.starts_with("caller") => Out::Caller(c),
++                    _ => Out::Other("contrato".into()),
++                }
++            }
++            _ => Out::Other("outro".into()),
++        };
++    }
++    Out::Other("sem evento de erro".into())
++}
++
++/// Terceira conferência, também independente do texto (F2-04): confere a
++/// classificação contra o `Error` estruturado devolvido pela invocação raiz
++/// (tipo e código). O emissor continua vindo do evento; o código e o tipo, não.
++pub fn check_top(out: &Out, top: &Error) {
++    use soroban_sdk::xdr::ScErrorType;
++    let contract = |c: u32| assert_eq!(*top, Error::from_contract_error(c), "{out} x {top:?}");
++    match out {
++        Out::Gate(n) => contract(GATE_NAMES.iter().position(|x| x == n).unwrap() as u32 + 1),
++        Out::Exec("NotConsumed") => contract(901),
++        Out::Exec("WrongWiring") => contract(902),
++        Out::Exec(n) => panic!("Executor::{n} sem código"),
++        Out::Token(c) | Out::Identity(c) | Out::Caller(c) => contract(*c),
++        // Auth em sub-chamada chega à raiz convertido em (Context, InvalidAction).
++        Out::Auth(_) => assert!(
++            top.is_type(ScErrorType::Auth) || *top == Error::from((ScErrorType::Context, xdr::ScErrorCode::InvalidAction)),
++            "{out} x {top:?}"
++        ),
++        Out::Ok | Out::Other(_) => {}
++    }
++}
++
++/// Texto bruto do primeiro evento de erro da última invocação raiz, com
++/// endereços substituídos por nomes (preservado para os casos críticos, F2-04).
++pub fn raw_error_in(e: &Env, names: &[(String, Address)]) -> String {
++    let ev = e.host().get_diagnostic_events().unwrap().0;
++    ev.iter()
++        .map(|x| format!("{x}"))
++        .find(|t| t.contains("topics:[error, Error("))
++        .map(|t| strkeys_to_names(names, t))
++        .unwrap_or_else(|| "sem evento de erro".into())
++}
++
+ /// Sequência fn_call (e fn_return, se pedido) observada na última invocação raiz.
+ pub fn calls_in(e: &Env, names: &[(String, Address)], returns: bool) -> std::vec::Vec<String> {
+     let diag = e.host().get_diagnostic_events().unwrap().0;
+--- a/src/phase2/sp.rs
++++ b/src/phase2/sp.rs
+@@ -71,7 +71,7 @@
+         let expect = if i == 0 { Out::Ok } else { auth("executor") };
+         row("SP-2", &f, label, &out, expect);
+     }
+-    println!("DIFF | SP-2 | mesma fixture e mesma assinatura do agente: só a tupla atestada muda; controle Ok, variantes Auth(executor)");
++    println!("DIFF | SP-2 | fixture equivalente por caso (novo Lab e novas chaves Ed25519 a cada cenário) e assinatura do agente sobre a mesma tupla: só a tupla atestada muda; controle Ok, variantes Auth(executor)");
+ }
+ 
+ // =========================================================== SP-3 (T03)
+@@ -174,7 +174,9 @@
+     let f = Lab::new(A9H);
+     let wrong = f.agent(&f.ember, 1, 0, &f.payee, 50);
+     row("SP-7", &f, "agente incorreto: Ember assina o id 1 (de Nova)", &f.exec(&[wrong], 1, &f.payee, 50), auth("nova"));
++    println!("RAW | SP-7 agente incorreto | {}", f.raw.borrow());
+     row("SP-7", &f, "ausência de qualquer autorização do agente", &f.exec(&[], 1, &f.payee, 50), auth("nova"));
++    println!("RAW | SP-7 sem autorização | {}", f.raw.borrow());
+     let other_spender = Address::generate(&f.e);
+     let e1 = f.agent_full(&f.nova, 1, 0, &f.holder.id, &f.payee, 50, 400, Some((&f.gate, &f.token, &other_spender)));
+     row("SP-7", &f, "Nova assina spender diferente do Executor", &f.exec(&[e1], 1, &f.payee, 50), auth("nova"));
+@@ -194,8 +196,66 @@
+     let ok = f.agent(&f.nova, 1, 0, &f.payee, 50);
+     let out = f.with(&[ok], || f.adv().try_x_unattested(&1, &f.holder.id, &f.payee, &50));
+     row("SP-7", &f, "assinatura válida do agente, sem atestação do Executor", &out, auth("executor"));
++    println!("RAW | SP-7 sem atestação | {}", f.raw.borrow());
+     let out = f.with(&[], || f.adv().try_x_custom(&1, &f.holder.id, &f.payee, &50, &1, &f.payee, &50, &0));
+     row("SP-7", &f, "atestação válida do Executor, sem assinatura do agente", &out, auth("nova"));
++}
++
++// ====================================================== T05 × SP-4c (F2-01)
++/// Mesmo cenário residual de SP-4c: resíduo de Ember (id 2) em (holder, payee)
++/// e Executor de laboratório que lê o resíduo e o reatesta no mesmo ledger
++/// (`x_move_peek`). A reatestação do Executor não substitui o agente: sem
++/// credencial e com agente incorreto a transferência é rejeitada, com estado e
++/// resíduo preservados; com a entrada válida de Ember passa, e a contabilidade
++/// é a do mandato 2 com `last_corr` igual ao corr RESIDUAL.
++#[test]
++fn t05_sp4c_combined_residual_path() {
++    let f = Lab::new(A9H_ADV);
++    let (presigned, residual_corr) = f.residual();
++    let residual = f.snap().ctx[0].clone().unwrap();
++    let peek = |entries: &[Entry]| f.with(entries, || f.adv().try_x_move_peek(&f.holder.id, &f.payee, &50));
++    let raw = |id: &str| println!("RAW | {id} | {}", f.raw.borrow());
++
++    let out = peek(&[]);
++    row("T05/SP-4c", &f, "reatesta o resíduo, sem credencial do agente", &out, auth("ember"));
++    raw("T05/SP-4c sem credencial");
++    assert_eq!(f.snap().ctx[0].as_ref(), Some(&residual), "resíduo preservado");
++
++    let wrong = f.agent(&f.nova, 2, 0, &f.payee, 50);
++    let out = peek(&[wrong]);
++    row("T05/SP-4c", &f, "reatesta o resíduo, agente incorreto (Nova assina o id 2)", &out, auth("ember"));
++    raw("T05/SP-4c agente incorreto");
++    assert_eq!(f.snap().ctx[0].as_ref(), Some(&residual), "resíduo preservado");
++
++    let holder_signs = f.agent(&f.holder, 2, 0, &f.payee, 50);
++    let out = peek(&[holder_signs]);
++    row("T05/SP-4c", &f, "reatesta o resíduo, titular (não o agente) assina", &out, auth("ember"));
++    assert_eq!(f.snap().ctx[0].as_ref(), Some(&residual), "resíduo preservado");
++
++    let before = f.snap();
++    let out = peek(&[presigned]);
++    row("T05/SP-4c", &f, "reatesta o resíduo, entrada válida de Ember (sucesso residual)", &out, Out::Ok);
++    let s = f.snap();
++    assert_eq!(s.bal[0], before.bal[0] - 50, "débito do titular");
++    assert_eq!(s.bal[2], before.bal[2] + 50, "crédito do destinatário");
++    assert_eq!(s.allow[0], before.allow[0] - 50, "allowance (holder, Executor)");
++    assert_eq!(s.st(2), State { spent: 50, seq: 1, revoked: false, last_corr: residual_corr }, "State(2) com corr residual");
++    assert_eq!(s.ctx[0], None, "Ctx(holder, payee) removido");
++    assert_eq!((s.st(1), &s.grants), (before.st(1), &before.grants), "mandato 1 e Grants intocados");
++    assert_eq!((s.bal[1], s.bal[3], s.allow[1]), (before.bal[1], before.bal[3], before.allow[1]));
++    println!(
++        "EVID | T05/SP-4c | A9-H/adv | sucesso residual: holder {}->{} payee {}->{} allowance {}->{}; State(2)={{spent 50, seq 1, last_corr {residual_corr} = corr residual}}; Ctx removido; State(1) intocado",
++        before.bal[0], s.bal[0], before.bal[2], s.bal[2], before.allow[0], s.allow[0]
++    );
++
++    // Controle em L+1: a mesma reatestação, com a entrada válida, é recusada.
++    let f = Lab::new(A9H_ADV);
++    let (presigned, _) = f.residual();
++    let residual = f.snap().ctx[0].clone().unwrap();
++    f.e.ledger().set_sequence_number(11);
++    let out = f.with(&[presigned], || f.adv().try_x_move_peek(&f.holder.id, &f.payee, &50));
++    row("T05/SP-4c", &f, "controle L+1: reatesta o resíduo com entrada válida", &out, Out::Gate("StaleContext"));
++    assert_eq!(f.snap().ctx[0], Some(residual), "resíduo preservado após a rejeição");
+ }
+ 
+ // =========================================================== SP-8 (T06)
+--- a/src/phase2/surface.rs
++++ b/src/phase2/surface.rs
+@@ -72,7 +72,9 @@
+             let before = f.snap();
+             let r = f.e.try_invoke_contract::<Val, Error>(addr, &Symbol::new(&f.e, n), vec![&f.e]);
+             assert!(r.is_err(), "{who}.{n} existe");
+-            errs.insert(f.root_cause().to_string());
++            let cause = f.root_cause().to_string();
++            assert_eq!(cause, "Error(Context, MissingValue)", "{who}.{n}: causa deve ser função ausente");
++            errs.insert(cause);
+             assert_eq!(before, f.snap());
+         }
+         let errs: std::vec::Vec<String> = errs.into_iter().collect();

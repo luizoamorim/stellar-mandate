@@ -1,0 +1,13 @@
+run_root=target/runs/task004rec-20261225T144800Z-22883-29735
+PASS: árvore TASK-004 reconstruída: 45 arquivos = evidence/task-004-r1/sources.sha256
+PASS: scripts/build-and-test-task-004.sh completo na árvore reconstruída: saída 0
+PASS: reconstruída: artifacts.txt idêntico ao oficial da TASK-004 R1
+PASS: reconstruída: results-native.txt idêntico ao oficial da TASK-004 R1
+PASS: reconstruída: results-wasm.txt idêntico ao oficial da TASK-004 R1
+PASS: reconstruída: abi.txt idêntico ao oficial da TASK-004 R1
+PASS: reconstruída: generated-clients.txt idêntico ao oficial da TASK-004 R1
+PASS: reconstruída: costs.txt idêntico ao oficial da TASK-004 R1
+PASS: reconstruída: task002-ported-results.txt idêntico ao oficial da TASK-004 R1
+PASS: reconstruída: task002-ported-vs-reference.diff idêntico ao oficial da TASK-004 R1
+PASS: reconstruída: sources.sha256 idêntico ao oficial da TASK-004 R1
+OK: todas as verificações passaram

@@ -1,0 +1,2172 @@
+diff -ruN a/contracts/mandate-gate/src/lib.rs b/contracts/mandate-gate/src/lib.rs
+--- a/contracts/mandate-gate/src/lib.rs	2026-12-24 18:08:24
++++ b/contracts/mandate-gate/src/lib.rs	2026-12-24 19:21:32
+@@ -14,6 +14,9 @@
+ //! - The agent's authorization is independent and checked here, with the
+ //!   TASK-001 tuple: (move, token, spender, id, seq, from, to, amount).
+ //!
++//! TASK-005: emits `mandate_issued`, `mandate_revoked` and `mandate_executed`
++//! (schemas in `mandate-interfaces`), once per confirmed transition.
++//!
+ //! Changes from the reference (TASK-004): shared types, errors and encodings
+ //! come from `mandate-interfaces`; the internal functions are `pub` in the rlib
+ //! (used by the test-only compositions in `integration-tests`) but are not
+@@ -21,8 +24,8 @@
+ #![no_std]
+ 
+ use mandate_interfaces::{
+-    agent_args, attest_args, AccountSnapshot, Config, Ctx, GateError, GateInterface, Mandate, State,
+-    TransferKind,
++    agent_args, attest_args, AccountSnapshot, Config, Ctx, GateError, GateInterface, Mandate,
++    MandateExecuted, MandateIssued, MandateRevoked, State, TransferKind, EVENT_SCHEMA_V,
+ };
+ use soroban_sdk::{contract, contractimpl, contracttype, panic_with_error, Address, Env};
+ 
+@@ -114,6 +117,8 @@
+     p.extend_ttl(&Key::Grant(id), want, want);
+     p.extend_ttl(&Key::State(id), want, want);
+     e.storage().instance().extend_ttl(want, want);
++    // TASK-005: after Grant, State and the extensions.
++    MandateIssued { id, v: EVENT_SCHEMA_V, expires: m.expires }.publish(e);
+ }
+ 
+ /// Revogação terminal: não existe caminho que volte `revoked` para `false`.
+@@ -123,6 +128,8 @@
+     if !st.revoked {
+         st.revoked = true;
+         e.storage().persistent().set(&Key::State(id), &st);
++        // TASK-005: only on the false -> true transition.
++        MandateRevoked { id, v: EVENT_SCHEMA_V, seq: st.seq }.publish(e);
+     }
+ }
+ 
+@@ -221,6 +228,8 @@
+         &Key::State(x.id),
+         &State { spent, seq, last_corr: x.corr, ..st },
+     );
++    // TASK-005: after State is written (the agent was already authorized).
++    MandateExecuted { id: x.id, v: EVENT_SCHEMA_V, seq_after: seq, amount }.publish(e);
+ }
+ 
+ /// Hook `created` (TASK-004): only the configured token may report a mint, and
+diff -ruN a/crates/mandate-interfaces/src/lib.rs b/crates/mandate-interfaces/src/lib.rs
+--- a/crates/mandate-interfaces/src/lib.rs	2026-12-24 18:07:55
++++ b/crates/mandate-interfaces/src/lib.rs	2026-12-24 19:21:32
+@@ -19,8 +19,8 @@
+ #![no_std]
+ 
+ use soroban_sdk::{
+-    contractclient, contracterror, contracttype, symbol_short, Address, Bytes, BytesN, Env, IntoVal,
+-    String, Val, Vec,
++    contractclient, contracterror, contractevent, contracttype, symbol_short, Address, Bytes, BytesN,
++    Env, IntoVal, String, Val, Vec,
+ };
+ pub use stellar_tokens::rwa::compliance::{AccountSnapshot, TransferKind};
+ 
+@@ -127,6 +127,52 @@
+ pub enum IdentityError {
+     /// The account has no eligibility record (absence means ineligible).
+     NotEligible = 1,
++}
++
++// ------------------------------------------------------------------ events
++//
++// TASK-005. Emitted ONLY by the Gate, once per confirmed state transition.
++// Topics: [event name, mandate id]. Data: a map with a schema version `v` and
++// the minimum needed to reconcile with `State` (no addresses, credentials,
++// nonces, signatures or identity data). Network, contract, transaction,
++// ledger and event index belong to the indexer, not to the payload.
++// A failed or reverted invocation confirms no event.
++
++/// Version of the payload schema of the three Gate events (field `v`).
++pub const EVENT_SCHEMA_V: u32 = 1;
++
++/// After `Grant(id)` and `State(id)` are created and their TTL extended.
++#[contractevent(topics = ["mandate_issued"])]
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct MandateIssued {
++    #[topic]
++    pub id: u32,
++    pub v: u32,
++    pub expires: u32,
++}
++
++/// Only on the transition `revoked: false -> true`; a repeated revoke emits
++/// nothing. `seq` is the mandate sequence at revocation.
++#[contractevent(topics = ["mandate_revoked"])]
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct MandateRevoked {
++    #[topic]
++    pub id: u32,
++    pub v: u32,
++    pub seq: u32,
++}
++
++/// After `State(id)` is written by the transfer hook. `seq_after` is the new
++/// sequence (unique per mandate: deduplication key with the id), `amount` the
++/// units moved (sum over a mandate = `State.spent`).
++#[contractevent(topics = ["mandate_executed"])]
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct MandateExecuted {
++    #[topic]
++    pub id: u32,
++    pub v: u32,
++    pub seq_after: u32,
++    pub amount: i128,
+ }
+ 
+ // ------------------------------------------------------- signed arguments
+diff -ruN a/integration-tests/abi/v2/demo_identity.abi b/integration-tests/abi/v2/demo_identity.abi
+--- a/integration-tests/abi/v2/demo_identity.abi	1969-12-31 21:00:00
++++ b/integration-tests/abi/v2/demo_identity.abi	2026-12-24 19:22:32
+@@ -0,0 +1,7 @@
++error IdentityError { NotEligible = 1 }
++event EligibilityChanged topics [eligibility_changed] params [account: Address @topic, eligible: bool @data] data map
++fn __constructor(admin: Address) -> ()
++fn admin() -> Address
++fn is_eligible(account: Address) -> bool
++fn set_eligible(account: Address, eligible: bool) -> ()
++fn verify_identity(account: Address) -> ()
+diff -ruN a/integration-tests/abi/v2/executor.abi b/integration-tests/abi/v2/executor.abi
+--- a/integration-tests/abi/v2/executor.abi	1969-12-31 21:00:00
++++ b/integration-tests/abi/v2/executor.abi	2026-12-24 19:22:32
+@@ -0,0 +1,3 @@
++error ExecError { NotConsumed = 901, WrongWiring = 902 }
++fn __constructor(gate: Address) -> ()
++fn execute(id: u32, from: Address, to: Address, amount: i128) -> u64
+diff -ruN a/integration-tests/abi/v2/mandate_gate.abi b/integration-tests/abi/v2/mandate_gate.abi
+--- a/integration-tests/abi/v2/mandate_gate.abi	1969-12-31 21:00:00
++++ b/integration-tests/abi/v2/mandate_gate.abi	2026-12-24 19:22:32
+@@ -0,0 +1,20 @@
++error GateError { WrongToken = 1, UnsupportedKind = 2, WrongSpender = 3, NoContext = 4, StaleContext = 5, ContextMismatch = 6, UnknownMandate = 7, NoState = 8, PairMismatch = 9, Revoked = 10, Expired = 11, CapExceeded = 12, InvalidAmount = 13, Overflow = 14, AlreadyIssued = 15, InvalidMandate = 16, StateExists = 17, InvalidConfig = 18 }
++event MandateExecuted topics [mandate_executed] params [id: u32 @topic, v: u32 @data, seq_after: u32 @data, amount: i128 @data] data map
++event MandateIssued topics [mandate_issued] params [id: u32 @topic, v: u32 @data, expires: u32 @data] data map
++event MandateRevoked topics [mandate_revoked] params [id: u32 @topic, v: u32 @data, seq: u32 @data] data map
++fn __constructor(cfg: Config) -> ()
++fn config() -> Config
++fn created(to: AccountSnapshot, amount: i128, token: Address) -> ()
++fn ctx(from: Address, to: Address) -> Option<Ctx>
++fn grant(id: u32) -> Option<Mandate>
++fn issue(id: u32, m: Mandate) -> ()
++fn revoke(id: u32) -> ()
++fn stage(id: u32, from: Address, to: Address, amount: i128, corr: u64) -> ()
++fn state(id: u32) -> Option<State>
++fn transferred(from: AccountSnapshot, to: AccountSnapshot, amount: i128, kind: TransferKind, token: Address) -> ()
++struct AccountSnapshot { address: Address, balance: i128, frozen: i128 }
++struct Config { executor: Address, issuer: Address, token: Address }
++struct Ctx { amount: i128, corr: u64, id: u32, ledger: u32 }
++struct Mandate { agent: Address, cap: i128, expires: u32, payee: Address, principal: Address }
++struct State { last_corr: u64, revoked: bool, seq: u32, spent: i128 }
++union TransferKind { Standard | Delegated(Address) | Forced | Recovery }
+diff -ruN a/integration-tests/abi/v2/rwa_token.abi b/integration-tests/abi/v2/rwa_token.abi
+--- a/integration-tests/abi/v2/rwa_token.abi	1969-12-31 21:00:00
++++ b/integration-tests/abi/v2/rwa_token.abi	2026-12-24 19:22:32
+@@ -0,0 +1,22 @@
++error FungibleTokenError { InsufficientBalance = 100, InsufficientAllowance = 101, InvalidLiveUntilLedger = 102, LessThanZero = 103, MathOverflow = 104, UnsetMetadata = 105, ExceededCap = 106, InvalidCap = 107, CapNotSet = 108, SACNotSet = 109, SACAddressMismatch = 110, SACMissingFnParam = 111, SACInvalidFnParam = 112, UserNotAllowed = 113, UserBlocked = 114 }
++error PausableError { EnforcedPause = 1000, ExpectedPause = 1001 }
++error RWAError { InsufficientBalance = 300, LessThanZero = 301, AddressFrozen = 302, InsufficientFreeTokens = 303, IdentityVerificationFailed = 304, ComplianceNotSet = 307, OnchainIdNotSet = 308, VersionNotSet = 309, ClaimTopicsAndIssuersNotSet = 310, IdentityRegistryStorageNotSet = 311, IdentityVerifierNotSet = 312, IdentityMismatch = 313, BatchSizeMismatch = 314 }
++error TokenError { InvalidAmount = 4001, InvalidConfig = 4002 }
++event Approve topics [approve] params [owner: Address @topic, spender: Address @topic, amount: i128 @data, live_until_ledger: u32 @data] data map
++event ComplianceSet topics [compliance_set] params [compliance: Address @topic] data map
++event IdentityVerifierSet topics [identity_verifier_set] params [identity_verifier: Address @topic] data map
++event Mint topics [mint] params [to: Address @topic, amount: i128 @data] data map
++event Transfer topics [transfer] params [from: Address @topic, to: Address @topic, amount: i128 @data] data single-value
++fn __constructor(issuer: Address, compliance: Address, identity: Address, decimals: u32, name: String, symbol: String) -> ()
++fn allowance(owner: Address, spender: Address) -> i128
++fn approve(owner: Address, spender: Address, amount: i128, live_until_ledger: u32) -> ()
++fn balance(owner: Address) -> i128
++fn compliance() -> Address
++fn decimals() -> u32
++fn identity_verifier() -> Address
++fn issuer() -> Address
++fn mint(to: Address, amount: i128) -> ()
++fn name() -> String
++fn symbol() -> String
++fn total_supply() -> i128
++fn transfer_from(spender: Address, from: Address, to: Address, amount: i128) -> ()
+diff -ruN a/integration-tests/expected/preserved-task-005.sha256 b/integration-tests/expected/preserved-task-005.sha256
+--- a/integration-tests/expected/preserved-task-005.sha256	1969-12-31 21:00:00
++++ b/integration-tests/expected/preserved-task-005.sha256	2026-12-25 11:39:22
+@@ -0,0 +1,76 @@
++8274dedccf2e603572277acabf7676b8f00c1eac284ad8e19fad18624f4400c8  dist/mandate-interfaces/v2/README.md
++3cd365e5b06815421fd3a67d3a493224a55d2d23a67861450a99c9eccfe9e81c  dist/mandate-interfaces/v2/SHA256SUMS
++b9877c63021e0b73125636bf813b64bf2b33874a7e4353eedee624b18b754758  dist/mandate-interfaces/v2/abi/demo_identity.abi
++ec6ec0a608e8e1a82e28a3f3ad5ed981dd62abc0217c67c7d66fd2e2d2b17090  dist/mandate-interfaces/v2/abi/executor.abi
++653d4d181aeb2eabc4b594ca55b5b16120c8acae200e1de308e79349872e6186  dist/mandate-interfaces/v2/abi/mandate_gate.abi
++f0812780b974ca73f8bf9fdd0a08f1901788f576f9821c565a83f19e2d835d05  dist/mandate-interfaces/v2/abi/rwa_token.abi
++cfe0bd366f4aa02a97d155d31e2ef6e388462dfe49b2029b63af74dc92570693  dist/mandate-interfaces/v2/manifest.json
++f41373812ff4aa885ef0f8b692dc561c63b3dc3ae9f53df6ad223a19c09ee424  dist/mandate-interfaces/v2/spec/demo_identity.json
++e366c13d241db5625443757d431322b00faaf2b54a39c49020d4666a5b410a53  dist/mandate-interfaces/v2/spec/demo_identity.rs
++d61a5ffeef678185f451be09a27e9d570268fb89ee99d9dff15a9b8c29b4397c  dist/mandate-interfaces/v2/spec/executor.json
++f30714d545b96fe714759d5cb96fd6cc9ff34741b577bd356b887a5a9b4da11d  dist/mandate-interfaces/v2/spec/executor.rs
++381dae4595f6a074c329bfacbb2728e1a564e4f36a7ba26e7261bc75b407ee51  dist/mandate-interfaces/v2/spec/mandate_gate.json
++4abb7af32660e3331ce2492fe988fc2b27ea6da69bc8553575608069a9e2c070  dist/mandate-interfaces/v2/spec/mandate_gate.rs
++672271224f3869c01721ca598a1703068d267a68daf77d468b0e36d045b595be  dist/mandate-interfaces/v2/spec/rwa_token.json
++d6ead7c6936b495afdae0fa63251bfd711e8f45c53d91796cc811c10b03e2bd1  dist/mandate-interfaces/v2/spec/rwa_token.rs
++16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917  dist/mandate-interfaces/v2/wasm/demo_identity.wasm
++ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f  dist/mandate-interfaces/v2/wasm/executor.wasm
++f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84  dist/mandate-interfaces/v2/wasm/mandate_gate.wasm
++60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3  dist/mandate-interfaces/v2/wasm/rwa_token.wasm
++e92e6d84baf5b57520bacfa77b46842910af9294447c623c4cc38663b5837b54  evidence/task-005/abi-v1-to-v2.diff
++ab5a6040d5309f181373895175f8c66c87f30d1a907089a6515aa08b7c0f573d  evidence/task-005/artifacts.txt
++5617a2a613b9e78ac207c2f15147a0b1dbeb65f1ddcb68f4423fe2a1fddc88b6  evidence/task-005/commands.txt
++88aac202cdeae5befe964a54430013f32737903015c810227f550c46cd0d3a3c  evidence/task-005/executables.sha256
++bb52ebae42003c3cc70490a28298141a3773b3be2befef69f3cbb77bca19a538  evidence/task-005/logs/abi.log
++bb603bdfda5af054d85907406ff5e5edc6aad9f74c95cffc6755f13607725294  evidence/task-005/logs/generated.log
++bfca08e3aec967bfafe3cd5dd81aef96ceb0f8bfce54ec51fb03ceddef82b0e5  evidence/task-005/logs/resources-events.log
++04ab776eb20215d22b0803255ef2afe14c30c3decbb1e7b77377e437d9ac081a  evidence/task-005/logs/resources.log
++95afe146f018959f0b27ef037883dde085ffcc1448189cc20c2830bea0ce1772  evidence/task-005/logs/spec-v2-demo_identity-json.stderr.log
++95afe146f018959f0b27ef037883dde085ffcc1448189cc20c2830bea0ce1772  evidence/task-005/logs/spec-v2-demo_identity-rust.stderr.log
++95afe146f018959f0b27ef037883dde085ffcc1448189cc20c2830bea0ce1772  evidence/task-005/logs/spec-v2-executor-json.stderr.log
++95afe146f018959f0b27ef037883dde085ffcc1448189cc20c2830bea0ce1772  evidence/task-005/logs/spec-v2-executor-rust.stderr.log
++95afe146f018959f0b27ef037883dde085ffcc1448189cc20c2830bea0ce1772  evidence/task-005/logs/spec-v2-mandate_gate-json.stderr.log
++95afe146f018959f0b27ef037883dde085ffcc1448189cc20c2830bea0ce1772  evidence/task-005/logs/spec-v2-mandate_gate-rust.stderr.log
++95afe146f018959f0b27ef037883dde085ffcc1448189cc20c2830bea0ce1772  evidence/task-005/logs/spec-v2-rwa_token-json.stderr.log
++95afe146f018959f0b27ef037883dde085ffcc1448189cc20c2830bea0ce1772  evidence/task-005/logs/spec-v2-rwa_token-rust.stderr.log
++713bb451f141274e92f2292c950a7ce5b8e6e75e3e729c8b64fd54f8b0c9e557  evidence/task-005/logs/t004-native.log
++71f5af4324302f3270a2a9fa8eb7281670a7d8d8754db177f4606948f493dd24  evidence/task-005/logs/t004-wasm.log
++8346234e8f71f156d8d7ee9cd2903acf4ccf1798f574cc47263d3fc4f5c63c5e  evidence/task-005/logs/t005-native.log
++f596fa0f0829b6730bf246120c203a100fa6789203feed0d0499de6f88a1957d  evidence/task-005/logs/t005-wasm.log
++84de3ac2d52f77d1feeb9075c66a1f88a00ec9a8f86ffa9546121bfaf98dc103  evidence/task-005/logs/task002-phase2.log
++196870bc88b414b386ca412d96137b559c102f22c0bf9cab21958fa61a5d9e3e  evidence/task-005/logs/task002-suite.log
++c456ec9b2100a734ad3ba84dc090a4f6600918c8086f79f407371a42068449c8  evidence/task-005/logs/tree-demo-identity.log
++f3712d9fb54c8c614bd1a3fcccb1bb291acf609dfa7873cac7f8be2088e6351c  evidence/task-005/logs/tree-executor.log
++c7f618bdfcb488ee2e9d94cc702e2026acf705f728606c5bd7c9dae7bd48f504  evidence/task-005/logs/tree-mandate-gate.log
++e3e4e1436e992ed3f602f08cd703522c32db383ac9d4c04a1d353a24cd0714de  evidence/task-005/logs/tree-mandate-interfaces.log
++ad66e619f5d91f814c135f0ba6fb4c72bf17fe5b8c9ee479d571aba07d6647c4  evidence/task-005/logs/tree-rwa-token.log
++a2815d7be8402dd15a74d5a7af0ec14ee0024a75cd111e28f98198a34903b4c5  evidence/task-005/logs/wasm-build-a.log
++3b90d3b5b0e44200f7f0c47c58156416a21f4925a30ab7d9265f76b7cca2e8e8  evidence/task-005/logs/wasm-build-b.log
++fe02288fb30921b6a318eb6322a064108211c27397ddbffeef1532ef918fe293  evidence/task-005/logs/wasm-build-v1-rebuild.log
++dfb808010bed023d3c19ef841289d80fe7cf863da4ee2a67d68ede0a8f5653e2  evidence/task-005/package-v1.check
++e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  evidence/task-005/package-v2.diff
++e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  evidence/task-005/parity-t005.diff
++cf8ce3114f3f3928045547faaf47cb4d4047e16ee890e845800b4c49958479ae  evidence/task-005/results-abi.txt
++fec767cbc352ae4b703fc184fc0a92ea14c1193496bd49a4050c06273bf88293  evidence/task-005/results-generated.txt
++fd7683bbbfc49cb14b05ebc7c3de185c400218fe3bd7cd4bd92d678851f29c66  evidence/task-005/results-resources-events.txt
++a12e4d45b5b324577407aed24102b4d407563605898391c6027d9cca76b60c41  evidence/task-005/results-resources.txt
++71023f4017b15aa92b64e5e70bae39a5e8989edfade45d9159e5022141eaad4b  evidence/task-005/results-t004-native.txt
++a210701f4663bb05051f91b806cdba19c2ad0d54a76ceeb4abfd3ba9f6ab55fa  evidence/task-005/results-t004-wasm.txt
++d99559ebd58bc4cdbaffe0e08bcf9689dc9a6c38c9e7de0a22cebdfcbad25599  evidence/task-005/results-t005-native.txt
++4b69e32e7c36adc026c6f62446d9f0fcadf54abff29459e9f1ff52bb78bd3e6f  evidence/task-005/results-t005-wasm.txt
++938b34bdacecdb6725406f359661fdfdddd0f28853177fb137591946ffe79089  evidence/task-005/run-manifest.txt
++3726cdffd0212b4dbfbad2c2490ece7257f0b7a5104ad8e4ac6dc4c87c1da72d  evidence/task-005/sources.check
++e07283d1a3e5fef8a4038d7bccac3f363896b6939b0dc8c6dca976e0ef7eeca4  evidence/task-005/sources.sha256
++0b06c17f5b617d5203e6c72748de0a6260acdadb869be61bfd842c4bb082857d  evidence/task-005/summary.txt
++e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  evidence/task-005/t004-native-vs-r1.diff
++e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  evidence/task-005/t004-wasm-vs-r1.diff
++ec911791ca9de47763bd24296502286c3f8b8de16c9b79563ddc25636b0d4ca0  evidence/task-005/task002-ported-results.txt
++d5bc6a05514ec03f0bd8364e417d110e00e5a04eb7707c8221492a8b45ddb7ac  evidence/task-005/task002-ported-vs-reference.diff
++678d358443ef87b2fbb0a6039ad2a5ddf3d94f414b161a83249ed6958bf67d93  evidence/task-005/task004-sources.check
++9c9ada0ec5e384dbce413f998a1f64e5b53424d81e5679f47957ff87dfdfab2f  evidence/task-005/task004-to-task005.diff
++80837d1375a27b2e0704bea98ba2a570728de278ca5644c4dbb8b4d4f6f777ae  evidence/task-005/tools.sha256
++313c0302b558627c7d5f43e0d08b94bdecc0371131730fcef463a03cccaa44b9  evidence/task-005/versions.txt
++16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917  evidence/task-005/wasm/demo_identity.wasm
++ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f  evidence/task-005/wasm/executor.wasm
++f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84  evidence/task-005/wasm/mandate_gate.wasm
++60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3  evidence/task-005/wasm/rwa_token.wasm
+diff -ruN a/integration-tests/expected/sanitization-r3.map b/integration-tests/expected/sanitization-r3.map
+--- a/integration-tests/expected/sanitization-r3.map	1969-12-31 21:00:00
++++ b/integration-tests/expected/sanitization-r3.map	2026-12-26 17:42:40
+@@ -0,0 +1,24 @@
++# TASK-005 R3 sanitization map: <original-sha256> <sanitized-sha256> <repository-path>
++# Originals and rules are kept privately, outside any repository (never distributed).
++# rules_sha256=188f13188fd9e33a63e3a7ae34dfb5c4101ceeb93258ff32d91d1a75c9e4c5fd rules=21
++# Check offline: scripts/verify-sanitization.sh <private-dir>; documentation: docs/TASK-005-R3-SANITIZATION.md
++00a1f3d77239141a36176c44082f54ce076655ccc7b32e8e0e98a83b934afc91 eaacfbc65cecd5b9c0db79ac47e85506c79f64eaa74fe6dd4ad92543de7e7f40 dist/mandate-interfaces/README.md
++00f8b71a7d5651d0c0a6535d440844997927970411d549f055759577d73da635 9e46818fbef3137e93d03a0fbc815737f671ae2dd95b9b11ec4853f672b8cf02 dist/mandate-interfaces/v1/README.md
++8b9812df3fa5187105fb79d8f3126cc4df42d4f7dea81c387b3b4e1d53bdd6f8 c0065afb81ad824553f742fb685374c0d8774726fc1db1f33955a7ed41c67de9 docs/TASK-002-DESIGN-ADDENDUM.md
++e2eaec41b628e1d85d43cddba3e869a7cbc9a5103172bd710c2b67a478fe3769 1c0b7f94dbddf93c7bebc1cb477e08520b7a6925fe3ac292820b76b404288967 docs/TASK-002-DESIGN.md
++b53c872315f5adf24ae5e7cf8db4cadd79c0749a19731a2f7fff9e7b6450657d f46fc3dc2f171ee016797e78f6f8584ca99055b04c777086e0b26e1ffcda08b6 docs/TASK-002-PHASE2-REPORT.md
++4aa814d0ebe24618cd119c37f668cfe5d784a3e6cff05927aa91809a9a2421d3 4587f602a6483efb478d3178c373b894dc2cabb24f96c23e7842687e29bd9b95 docs/TASK-002-REMEDIATION.md
++6ef4af146f9628c1072da910b493c5279c719863a3face4ce8ec9286b917b387 8cc67a7c27758cfc7b11826acde99dfa8512661d13273803695eb812b0bd19c7 docs/TASK-002-SPIKE-REPORT.md
++d03efb603e76b43a63f63776f60972091c5008e15e2f7b0b85c44b277f542d1f 4f514e0040a05ad338b946a2717541739f3a3ad2bf748ccf2c386fcc2973615c docs/TASK-004-IMPLEMENTATION.md
++cfc3d52cf318a8ee3127ac85f4e1c1a50af0392aacc6a021706bcd93836f9e17 5bbab1cc0d61bf9efe4cf45a5953c33909765837d550c94bf9cccfb42d432378 docs/TASK-004-REMEDIATION.md
++162928420f88f8b2785b80857a6af802f18c9a618f662840372da54f388c3bc7 d4675d9b18df2515b5f72c5c3cfc6f13408de81d51c77b9ca380e19bd63556f0 docs/TASK-005-IMPLEMENTATION.md
++f271af3854871e3f44f14653e702ce2b6ae1812a5172acd7bb4b5f7a8c0682d5 035ea13bb13d4778e513d8918bced6b4927b723af835521592756d1e5b964ffd docs/TASK-005-INDEXER-REQUIREMENTS-FOR-TASK-007.md
++5ce5d88835d56f4a42c0403a52dec8ad320573a5556c3611810faf924dd6c172 f186c918a5fa43b2d5b88648ae8e414c7de6f0ff1202c03fb7961e611fa5e370 docs/TASK-005-R1-REMEDIATION.md
++e7265e70a2dc619935c527a82e7ffff0fc0ac6931392a57c18d32ba2a80e3e13 e2253e2acd8f63cc9afc010727d72ebe816d9e53888f60c6ef156206e1bfb546 docs/TASK-005-R2-COMMIT-CANDIDATE.md
++bcd2ed75f81d72a68a17b228dd87e5b9276dec8da079cfc16a5b533c9861c320 081acf4e84e7b058cdcf65de3bce10b9c82da68e4e7f29f96907304d74d335a6 evidence/task-004-r1/commands.txt
++07082943b2702f27820faf26e373054e1bc5f2efe59d6e0750fd278b6ac0b9ac 64fe0f3b05bbe6bf56f91ffd45a789aea2b7a1a25cbd92f60eb0d893c344ef16 evidence/task-004/summary.txt
++9744d44cfa57dfad42251e9d148665fba25e989673d76135192a1dee43492782 f8858bea6db68c9a16e3443f097b4897b6b37e38c3ac861c92cd0cf4bc840279 evidence/task-005-r1/commands.txt
++bdb8d5b5dc0d2db408fcab0cd69b363f72b06b49165ca0943dab458ba89cff12 1bff25adf75d971d201c739d8961df5ce2fa7a43319f7329a737644be12a6776 evidence/task-005-r1/task004-reconstructed/commands.txt
++d0dab734835119d71618c483ee327a2daeb181565942eefc9a9c99d4c234654b af986cf83bf3ff86e0b51058dce70dc054fbac85b0b1523698716835e6cc29e6 evidence/task-005-r1/task004-reconstructed/evidence/commands.txt
++5617a2a613b9e78ac207c2f15147a0b1dbeb65f1ddcb68f4423fe2a1fddc88b6 598c93db6a2b6333c4ebf3e753d336e986ac324cec35108dedc94d54c89bb44e evidence/task-005/commands.txt
++6cbdd58c0a2fc088dd81351f41bbfe153e267eb197261a87258ef2717f124d76 17c1b2ea6a0951a388b79e26f685432f7184163d5b8cc154366371101a8ccf41 reference/task-002-native/README.md
+diff -ruN a/integration-tests/expected/task002-ported-vs-reference.v2.diff b/integration-tests/expected/task002-ported-vs-reference.v2.diff
+--- a/integration-tests/expected/task002-ported-vs-reference.v2.diff	1969-12-31 21:00:00
++++ b/integration-tests/expected/task002-ported-vs-reference.v2.diff	2026-12-24 19:27:41
+@@ -0,0 +1,44 @@
++92,95c92,95
++< COST | A3+A9/base | mandatos= 2 nao_relacionadas=  0 | instr= 1079756 mem= 138556 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37612
++< COST | A3+A9/emit | mandatos= 2 nao_relacionadas=  0 | instr= 1101160 mem= 140614 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37627
++< COST | A9-H       | mandatos= 2 nao_relacionadas=  0 | instr= 1105303 mem= 140902 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37630
++< DELTA | mandatos= 2 nao_relacionadas=  0 | emissão=+21404 (+1.98%) verificação=+4143 (+0.38%) atestação_completa=+25547 (+2.37%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+18
++---
++> COST | A3+A9/base | mandatos= 2 nao_relacionadas=  0 | instr= 1084498 mem= 139141 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38495
++> COST | A3+A9/emit | mandatos= 2 nao_relacionadas=  0 | instr= 1105902 mem= 141199 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38510
++> COST | A9-H       | mandatos= 2 nao_relacionadas=  0 | instr= 1110045 mem= 141487 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38513
++> DELTA | mandatos= 2 nao_relacionadas=  0 | emissão=+21404 (+1.97%) verificação=+4143 (+0.38%) atestação_completa=+25547 (+2.36%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+18
++97,100c97,100
++< COST | A3+A9/base | mandatos=52 nao_relacionadas=  0 | instr= 1570109 mem= 410556 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37956
++< COST | A3+A9/emit | mandatos=52 nao_relacionadas=  0 | instr= 1591513 mem= 412614 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37971
++< COST | A9-H       | mandatos=52 nao_relacionadas=  0 | instr= 1595656 mem= 412902 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37973
++< DELTA | mandatos=52 nao_relacionadas=  0 | emissão=+21404 (+1.36%) verificação=+4143 (+0.26%) atestação_completa=+25547 (+1.63%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+17
++---
++> COST | A3+A9/base | mandatos=52 nao_relacionadas=  0 | instr= 1574851 mem= 411141 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38838
++> COST | A3+A9/emit | mandatos=52 nao_relacionadas=  0 | instr= 1596255 mem= 413199 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38853
++> COST | A9-H       | mandatos=52 nao_relacionadas=  0 | instr= 1600398 mem= 413487 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38856
++> DELTA | mandatos=52 nao_relacionadas=  0 | emissão=+21404 (+1.36%) verificação=+4143 (+0.26%) atestação_completa=+25547 (+1.62%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+18
++102,107c102,107
++< COST | A3+A9/base | mandatos= 2 nao_relacionadas=100 | instr= 1391065 mem= 274556 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37830
++< COST | A3+A9/emit | mandatos= 2 nao_relacionadas=100 | instr= 1412469 mem= 276614 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37845
++< COST | A9-H       | mandatos= 2 nao_relacionadas=100 | instr= 1416612 mem= 276902 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=37848
++< DELTA | mandatos= 2 nao_relacionadas=100 | emissão=+21404 (+1.54%) verificação=+4143 (+0.30%) atestação_completa=+25547 (+1.84%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+18
++< COST | A9-H issue | mandatos= 3 nao_relacionadas=  0 | instr= 1132478 mem=  84980 mem_read_entries= 8 write_entries=4 write_bytes= 692 fee_estimado=124647
++< COST | A9-H revok | mandatos= 3 nao_relacionadas=  0 | instr=  553046 mem=  32349 mem_read_entries= 5 write_entries=2 write_bytes= 288 fee_estimado=11442
++---
++> COST | A3+A9/base | mandatos= 2 nao_relacionadas=100 | instr= 1395807 mem= 275141 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38713
++> COST | A3+A9/emit | mandatos= 2 nao_relacionadas=100 | instr= 1417211 mem= 277199 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38728
++> COST | A9-H       | mandatos= 2 nao_relacionadas=100 | instr= 1421354 mem= 277487 mem_read_entries=16 write_entries=6 write_bytes= 872 fee_estimado=38730
++> DELTA | mandatos= 2 nao_relacionadas=100 | emissão=+21404 (+1.53%) verificação=+4143 (+0.30%) atestação_completa=+25547 (+1.83%) mem=+2346 write_entries=+0 write_bytes=+0 fee=+17
++> COST | A9-H issue | mandatos= 3 nao_relacionadas=  0 | instr= 1137208 mem=  85539 mem_read_entries= 8 write_entries=4 write_bytes= 692 fee_estimado=125335
++> COST | A9-H revok | mandatos= 3 nao_relacionadas=  0 | instr=  557776 mem=  32909 mem_read_entries= 5 write_entries=2 write_bytes= 288 fee_estimado=12110
++217c217
++< ROW | T18       | A9-H       | Gate: funções exportadas                                       | __constructor, issue, revoke, stage, transferred, config, grant, state, ctx
++---
++> ROW | T18       | A9-H       | Gate: funções exportadas                                       | __constructor, issue, revoke, stage, transferred, created, config, grant, state, ctx
++219,220c219,220
++< ROW | T18       | A9-H       | gate.rs: x_*, attest:, set_gate, upgrade, try_, mock           | ausentes
++< ROW | T18       | A9-H       | executor.rs: x_*, attest:, set_gate, upgrade, try_, mock       | ausentes
++---
++> ROW | T18       | A9-H       | mandate-gate/src/lib.rs: x_*, attest:, set_gate, upgrade, try_, mock | ausentes
++> ROW | T18       | A9-H       | executor/src/lib.rs: x_*, attest:, set_gate, upgrade, try_, mock | ausentes
+diff -ruN a/integration-tests/src/harness.rs b/integration-tests/src/harness.rs
+--- a/integration-tests/src/harness.rs	2026-12-24 19:11:24
++++ b/integration-tests/src/harness.rs	2026-12-25 11:35:11
+@@ -272,7 +272,7 @@
+ pub fn wasm_dir() -> std::path::PathBuf {
+     match std::env::var("MANDATE_WASM_DIR") {
+         Ok(d) => d.into(),
+-        Err(_) => std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/wasm32v1-none/release"),
++        Err(_) => repo_root().join("target/wasm32v1-none/release"),
+     }
+ }
+ 
+@@ -584,16 +584,25 @@
+     /// Artifact directory, relative to the repository root (Wasm only).
+     /// `None` = `MANDATE_WASM_DIR` or `target/wasm32v1-none/release`.
+     pub wasm_dir: Option<&'static str>,
++    /// Network passphrase of the local host (network id = SHA-256 of it).
++    pub network: &'static str,
+ }
++pub const LOCAL_NETWORK: &str = "Mandate TASK-004 local";
+ impl Default for Opts {
+     fn default() -> Self {
+-        Self { exec: Exec::Real, compliance: Compliance::Gate, bootstrap: true, single_holder: false, wasm_dir: None }
++        Self { exec: Exec::Real, compliance: Compliance::Gate, bootstrap: true, single_holder: false, wasm_dir: None, network: LOCAL_NETWORK }
+     }
+ }
+ 
+ /// Repository root (the workspace root).
++/// Read at run time (cargo sets CARGO_MANIFEST_DIR for test binaries), so the
++/// absolute build path is not embedded in the test executables (R1 note on
++/// executable hashes).
+ pub fn repo_root() -> std::path::PathBuf {
+-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
++    std::env::var_os("CARGO_MANIFEST_DIR")
++        .map(std::path::PathBuf::from)
++        .unwrap_or_else(|| std::path::PathBuf::from("integration-tests"))
++        .join("..")
+ }
+ 
+ #[derive(Debug, Clone, PartialEq)]
+@@ -648,6 +657,13 @@
+     pub events: RefCell<std::vec::Vec<xdr::ContractEvent>>,
+     /// Contract events of failed calls in that invocation (not emitted).
+     pub failed_events: Cell<usize>,
++    /// Confirmed contract events of the last `with`, with stream metadata.
++    pub last: RefCell<std::vec::Vec<RawEvent>>,
++    /// Every confirmed contract event of every root invocation made via
++    /// `with` since the deployment (bootstrap included), in stream order.
++    pub feed: RefCell<std::vec::Vec<RawEvent>>,
++    /// Monotonic, unique order of root invocations made via `with`.
++    pub tx_order: Cell<u64>,
+ }
+ 
+ pub fn new_env(network: &[u8]) -> Env {
+@@ -699,7 +715,7 @@
+     /// Environment, accounts and predicted addresses; nothing deployed yet
+     /// (except the Wasm upload). Used directly by the initialization tests.
+     pub fn predict(kind: Kind, opts: Opts) -> Self {
+-        let e = new_env(b"Mandate TASK-004 local");
++        let e = new_env(opts.network.as_bytes());
+         let deployer = Actor::new(&e);
+         let at = |label: &str| e.deployer().with_address(deployer.id.clone(), salt(&e, label)).deployed_address();
+         let predicted = [at(SALT_IDENTITY), at(SALT_GATE), at(SALT_EXECUTOR), at(SALT_TOKEN)];
+@@ -728,6 +744,9 @@
+             auths: RefCell::new(std::vec::Vec::new()),
+             events: RefCell::new(std::vec::Vec::new()),
+             failed_events: Cell::new(0),
++            last: RefCell::new(std::vec::Vec::new()),
++            feed: RefCell::new(std::vec::Vec::new()),
++            tx_order: Cell::new(0),
+             e,
+         };
+         if kind == Kind::Wasm {
+@@ -1072,6 +1091,7 @@
+                 .filter(|h| h.failed_call && h.event.type_ == xdr::ContractEventType::Contract)
+                 .count(),
+         );
++        self.record_stream();
+         *self.trace.borrow_mut() = self.calls(true);
+         *self.auths.borrow_mut() = self.e.auths();
+         let out = match r {
+@@ -1261,4 +1281,353 @@
+         .collect();
+     out.sort();
+     out
++}
++
++// ================================================================ events (TASK-005, R1)
++
++/// The only event payload schema version this consumer accepts (R1-03).
++pub const SUPPORTED_EVENT_V: u32 = 1;
++
++/// A Gate event decoded strictly from its XDR fields.
++#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
++pub enum GateEvent {
++    Issued { id: u32, v: u32, expires: u32 },
++    Revoked { id: u32, v: u32, seq: u32 },
++    Executed { id: u32, v: u32, seq_after: u32, amount: i128 },
++}
++impl GateEvent {
++    pub fn id(&self) -> u32 {
++        match self {
++            GateEvent::Issued { id, .. } | GateEvent::Revoked { id, .. } | GateEvent::Executed { id, .. } => *id,
++        }
++    }
++    pub fn name(&self) -> &'static str {
++        match self {
++            GateEvent::Issued { .. } => "mandate_issued",
++            GateEvent::Revoked { .. } => "mandate_revoked",
++            GateEvent::Executed { .. } => "mandate_executed",
++        }
++    }
++}
++
++fn sym(v: &xdr::ScVal) -> Option<std::string::String> {
++    match v {
++        xdr::ScVal::Symbol(s) => Some(s.0.to_utf8_string_lossy()),
++        _ => None,
++    }
++}
++
++/// Strict decoder of a Gate event (R1-03): topics exactly
++/// `[Symbol(known name), U32(id)]`; data a map with EXACTLY the keys of that
++/// event, each with its exact type; `v == SUPPORTED_EVENT_V`. Anything else is
++/// rejected with the reason (unknown version, name, shape or type).
++pub fn decode_gate_event(topics: &[xdr::ScVal], data: &xdr::ScVal) -> Result<GateEvent, std::string::String> {
++    if topics.len() != 2 {
++        return Err(format!("tópicos: {} (esperado 2)", topics.len()));
++    }
++    let name = sym(&topics[0]).ok_or("tópico 0 não é Symbol")?;
++    let id = match &topics[1] {
++        xdr::ScVal::U32(x) => *x,
++        t => return Err(format!("tópico 1 não é U32: {t:?}")),
++    };
++    let xdr::ScVal::Map(Some(m)) = data else { return Err("dados não são map".into()) };
++    let mut fields: std::vec::Vec<(std::string::String, xdr::ScVal)> = std::vec::Vec::new();
++    for en in m.iter() {
++        fields.push((sym(&en.key).ok_or("chave do map não é Symbol")?, en.val.clone()));
++    }
++    let keys: std::vec::Vec<&str> = fields.iter().map(|(k, _)| k.as_str()).collect();
++    let u32_of = |k: &str| -> Result<u32, std::string::String> {
++        match fields.iter().find(|(n, _)| n == k).map(|(_, v)| v) {
++            Some(xdr::ScVal::U32(x)) => Ok(*x),
++            Some(v) => Err(format!("{k}: tipo {v:?} (esperado U32)")),
++            None => Err(format!("{k} ausente")),
++        }
++    };
++    let v = u32_of("v")?;
++    if v != SUPPORTED_EVENT_V {
++        return Err(format!("versão de esquema não suportada: v={v}"));
++    }
++    match name.as_str() {
++        "mandate_issued" if keys == ["expires", "v"] => Ok(GateEvent::Issued { id, v, expires: u32_of("expires")? }),
++        "mandate_revoked" if keys == ["seq", "v"] => Ok(GateEvent::Revoked { id, v, seq: u32_of("seq")? }),
++        "mandate_executed" if keys == ["amount", "seq_after", "v"] => {
++            let amount = match fields.iter().find(|(n, _)| n == "amount").map(|(_, v)| v) {
++                Some(xdr::ScVal::I128(p)) => ((p.hi as i128) << 64) | (p.lo as i128),
++                Some(v) => return Err(format!("amount: tipo {v:?} (esperado I128)")),
++                None => return Err("amount ausente".into()),
++            };
++            Ok(GateEvent::Executed { id, v, seq_after: u32_of("seq_after")?, amount })
++        }
++        "mandate_issued" | "mandate_revoked" | "mandate_executed" => Err(format!("{name}: chaves {keys:?} fora do esquema")),
++        other => Err(format!("evento desconhecido: {other}")),
++    }
++}
++
++/// Position of an event in the confirmed stream: (ledger, order of the
++/// transaction, ORIGINAL index of the event inside the transaction, counting
++/// every contract event of that transaction, the token's included).
++#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
++pub struct Cursor {
++    pub ledger: u32,
++    pub tx_order: u64,
++    pub index: u32,
++}
++
++/// A confirmed contract event with its stream metadata. In the local host the
++/// transaction hash is a LAB value (SHA-256 of network id, ledger and order):
++/// unique and stable inside one run, not a network transaction hash.
++#[derive(Debug, Clone, PartialEq)]
++pub struct RawEvent {
++    pub network: [u8; 32],
++    pub cursor: Cursor,
++    pub tx_hash: [u8; 32],
++    pub contract: xdr::ScAddress,
++    pub type_: xdr::ContractEventType,
++    pub emitter: std::string::String,
++    pub name: std::string::String,
++    pub topics: std::vec::Vec<xdr::ScVal>,
++    pub data: xdr::ScVal,
++}
++impl RawEvent {
++    /// Data map keys in stored order, or empty if the data is not a map.
++    pub fn keys(&self) -> std::vec::Vec<std::string::String> {
++        match &self.data {
++            xdr::ScVal::Map(Some(m)) => m.iter().map(|en| sym(&en.key).unwrap_or_else(|| format!("{:?}", en.key))).collect(),
++            _ => std::vec::Vec::new(),
++        }
++    }
++    /// Contains an address anywhere in topics or data (minimal-data check).
++    pub fn has_address(&self) -> bool {
++        fn any(v: &xdr::ScVal) -> bool {
++            match v {
++                xdr::ScVal::Address(_) => true,
++                xdr::ScVal::Vec(Some(x)) => x.iter().any(any),
++                xdr::ScVal::Map(Some(m)) => m.iter().any(|e| any(&e.key) || any(&e.val)),
++                _ => false,
++            }
++        }
++        self.topics.iter().any(any) || any(&self.data)
++    }
++    pub fn gate(&self) -> Result<GateEvent, std::string::String> {
++        decode_gate_event(&self.topics, &self.data)
++    }
++}
++
++pub fn sc_address(a: &Address) -> xdr::ScAddress {
++    a.try_into().unwrap()
++}
++
++impl Demo {
++    /// Network id of this host.
++    pub fn network_id(&self) -> [u8; 32] {
++        self.e.ledger().network_id().to_array()
++    }
++
++    /// Records the confirmed events of the root invocation that just ran,
++    /// with a new unique order and the original index of each event.
++    fn record_stream(&self) {
++        let order = self.tx_order.get() + 1;
++        self.tx_order.set(order);
++        let network = self.network_id();
++        let ledger = self.e.ledger().sequence();
++        let mut h = Sha256::new();
++        h.update(network);
++        h.update(ledger.to_be_bytes());
++        h.update(order.to_be_bytes());
++        let tx_hash: [u8; 32] = h.finalize().into();
++        let names = self.names();
++        let rows: std::vec::Vec<RawEvent> = self
++            .events
++            .borrow()
++            .iter()
++            .enumerate()
++            .filter_map(|(i, ev)| {
++                let contract = xdr::ScAddress::Contract(ev.contract_id.clone()?);
++                let emitter = names.iter().find(|(_, x)| sc_address(x) == contract).map(|(n, _)| n.clone()).unwrap_or_else(|| "?".into());
++                let xdr::ContractEventBody::V0(b) = &ev.body;
++                Some(RawEvent {
++                    network,
++                    cursor: Cursor { ledger, tx_order: order, index: i as u32 },
++                    tx_hash,
++                    contract,
++                    type_: ev.type_,
++                    emitter,
++                    name: b.topics.first().and_then(sym).unwrap_or_else(|| "?".into()),
++                    topics: b.topics.to_vec(),
++                    data: b.data.clone(),
++                })
++            })
++            .collect();
++        self.feed.borrow_mut().extend(rows.iter().cloned());
++        *self.last.borrow_mut() = rows;
++    }
++
++    /// Confirmed events of the last `with`, in emission order.
++    pub fn raw_events(&self) -> std::vec::Vec<RawEvent> {
++        self.last.borrow().clone()
++    }
++
++    /// Confirmed events of the last `with` emitted by THIS Demo's Gate (exact
++    /// address, R1-03), strictly decoded. Panics on a schema violation.
++    pub fn gate_events(&self) -> std::vec::Vec<GateEvent> {
++        let gate = sc_address(&self.gate);
++        self.raw_events()
++            .into_iter()
++            .filter(|r| r.contract == gate)
++            .map(|r| r.gate().unwrap_or_else(|e| panic!("evento do Gate fora do esquema: {e}: {r:?}")))
++            .collect()
++    }
++
++    /// Feed length, to delimit what one or more calls confirmed.
++    pub fn feed_len(&self) -> usize {
++        self.feed.borrow().len()
++    }
++}
++
++/// Event source of the tests: pages of the confirmed stream of ALL contracts,
++/// strictly after `after`, `limit` events per page (like a cursor-based event
++/// query). A page boundary may split a transaction.
++pub fn source_page(feed: &[RawEvent], after: Option<Cursor>, limit: usize) -> std::vec::Vec<RawEvent> {
++    feed.iter().filter(|r| after.is_none_or(|c| r.cursor > c)).take(limit).cloned().collect()
++}
++
++/// Identity of an event, for deduplication: (network, exact contract,
++/// transaction hash, original index in the transaction).
++#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
++pub struct EventKey {
++    pub network: [u8; 32],
++    pub contract: std::vec::Vec<u8>,
++    pub tx_hash: [u8; 32],
++    pub index: u32,
++}
++impl EventKey {
++    pub fn of(r: &RawEvent) -> Self {
++        Self { network: r.network, contract: r.contract.to_xdr(xdr::Limits::none()).unwrap(), tx_hash: r.tx_hash, index: r.cursor.index }
++    }
++}
++
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct Row {
++    pub cursor: Cursor,
++    pub key: EventKey,
++    pub event: GateEvent,
++}
++
++/// LABORATORY indexer (R1-02). It validates the semantics a consumer needs
++/// (binding to one network and one Gate address, per-event deduplication,
++/// strict schema, cursor order, checkpoint and resume, reconciliation with the
++/// views), over the local host stream. It is NOT a network indexer: no
++/// persistence, no RPC, no reorg handling or retention policy. Operational
++/// persistence on the network belongs to TASK-007.
++#[derive(Debug, Clone)]
++pub struct Indexer {
++    pub network: [u8; 32],
++    pub gate: xdr::ScAddress,
++    pub rows: std::vec::Vec<Row>,
++    /// Events from this network and Gate rejected by the schema.
++    pub rejected: std::vec::Vec<(Cursor, std::string::String)>,
++    /// Events of other networks or contracts (not indexed).
++    pub ignored: usize,
++    /// Highest cursor processed (resume point).
++    pub checkpoint: Option<Cursor>,
++}
++impl Indexer {
++    pub fn new(network: [u8; 32], gate: &Address) -> Self {
++        Self { network, gate: sc_address(gate), rows: std::vec::Vec::new(), rejected: std::vec::Vec::new(), ignored: 0, checkpoint: None }
++    }
++    /// Ingests one batch (a page). Idempotent per event: the same key with the
++    /// same content is a duplicate; the same key with different content is an
++    /// inconsistency (error). Returns (added, duplicates).
++    pub fn ingest(&mut self, batch: &[RawEvent]) -> Result<(usize, usize), std::string::String> {
++        let (mut added, mut dup) = (0, 0);
++        for r in batch {
++            self.checkpoint = Some(self.checkpoint.map_or(r.cursor, |c| c.max(r.cursor)));
++            if r.network != self.network || r.contract != self.gate || r.type_ != xdr::ContractEventType::Contract {
++                self.ignored += 1;
++                continue;
++            }
++            let event = match r.gate() {
++                Ok(e) => e,
++                Err(e) => {
++                    self.rejected.push((r.cursor, e));
++                    continue;
++                }
++            };
++            let key = EventKey::of(r);
++            if let Some(old) = self.rows.iter().find(|x| x.key == key) {
++                if old.event == event && old.cursor == r.cursor {
++                    dup += 1;
++                    continue;
++                }
++                return Err(format!("duplicata inconsistente em {:?}: {:?} x {:?}", r.cursor, old.event, event));
++            }
++            self.rows.push(Row { cursor: r.cursor, key, event });
++            added += 1;
++        }
++        self.rows.sort_by_key(|x| x.cursor);
++        Ok((added, dup))
++    }
++    /// Pulls the whole source page by page from the checkpoint.
++    pub fn sync(&mut self, feed: &[RawEvent], page: usize) -> Result<usize, std::string::String> {
++        let mut pages = 0;
++        loop {
++            let batch = source_page(feed, self.checkpoint, page);
++            if batch.is_empty() {
++                return Ok(pages);
++            }
++            self.ingest(&batch)?;
++            pages += 1;
++        }
++    }
++    pub fn by_id(&self, id: u32) -> std::vec::Vec<GateEvent> {
++        self.rows.iter().filter(|r| r.event.id() == id).map(|r| r.event.clone()).collect()
++    }
++    pub fn count(&self, name: &str) -> usize {
++        self.rows.iter().filter(|r| r.event.name() == name).count()
++    }
++    /// Reconciliation of one mandate with the views (R1-03), in cursor order:
++    /// exactly one `mandate_issued`, first, with `expires == Grant.expires`;
++    /// then `mandate_executed` with `seq_after` = 1, 2, … without gaps, sum of
++    /// amounts = `State.spent`, last `seq_after` = `State.seq`; at most one
++    /// `mandate_revoked`, with `seq` = executions before it, terminal (nothing
++    /// after it), present if and only if `State.revoked`.
++    pub fn reconcile(&self, id: u32, grant: &Mandate, st: &State) -> Result<(), std::string::String> {
++        reconcile_history(&self.by_id(id), id, grant, st)
++    }
++}
++
++/// Reconciliation rules of `Indexer::reconcile`, on an explicit history.
++pub fn reconcile_history(ev: &[GateEvent], id: u32, grant: &Mandate, st: &State) -> Result<(), std::string::String> {
++    let mut it = ev.iter();
++    match it.next() {
++        Some(GateEvent::Issued { expires, .. }) if *expires == grant.expires => {}
++        Some(GateEvent::Issued { expires, .. }) => return Err(format!("id {id}: expires {expires} != Grant.expires {}", grant.expires)),
++        other => return Err(format!("id {id}: primeiro evento não é mandate_issued: {other:?}")),
++    }
++    let (mut seq, mut spent, mut revoked) = (0u32, 0i128, false);
++    for e in it {
++        if revoked {
++            return Err(format!("id {id}: evento após a revogação terminal: {e:?}"));
++        }
++        match e {
++            GateEvent::Issued { .. } => return Err(format!("id {id}: segundo mandate_issued")),
++            GateEvent::Executed { seq_after, amount, .. } => {
++                if *seq_after != seq + 1 {
++                    return Err(format!("id {id}: seq_after {seq_after} após {seq} (lacuna ou repetição)"));
++                }
++                seq = *seq_after;
++                spent += amount;
++            }
++            GateEvent::Revoked { seq: s, .. } => {
++                if *s != seq {
++                    return Err(format!("id {id}: mandate_revoked com seq {s}, execuções {seq}"));
++                }
++                revoked = true;
++            }
++        }
++    }
++    if (seq, spent, revoked) != (st.seq, st.spent, st.revoked) {
++        return Err(format!("id {id}: eventos (seq {seq}, spent {spent}, revoked {revoked}) != State ({}, {}, {})", st.seq, st.spent, st.revoked));
++    }
++    Ok(())
+ }
+diff -ruN a/integration-tests/tests/abi.rs b/integration-tests/tests/abi.rs
+--- a/integration-tests/tests/abi.rs	2026-12-24 19:06:53
++++ b/integration-tests/tests/abi.rs	2026-12-24 19:22:38
+@@ -116,7 +116,7 @@
+ 
+ /// ABI version of the artifacts under test (MANDATE_WASM_DIR). The reference
+ /// files live in integration-tests/abi/<version>/<contract>.abi.
+-const CURRENT_ABI: &str = "v1";
++const CURRENT_ABI: &str = "v2";
+ 
+ fn expected_dir(version: &str) -> std::path::PathBuf {
+     repo_root().join("integration-tests/abi").join(version)
+@@ -146,4 +146,10 @@
+ #[test]
+ fn wasm_abi_matches_reference_files() {
+     compare_abi(&wasm_dir(), CURRENT_ABI);
++}
++
++/// The frozen v1 package (TASK-004) keeps matching its own reference.
++#[test]
++fn v1_package_abi_matches_v1_reference() {
++    compare_abi(&repo_root().join("dist/mandate-interfaces/v1/wasm"), "v1");
+ }
+diff -ruN a/integration-tests/tests/event_schema.rs b/integration-tests/tests/event_schema.rs
+--- a/integration-tests/tests/event_schema.rs	1969-12-31 21:00:00
++++ b/integration-tests/tests/event_schema.rs	2026-12-25 11:38:22
+@@ -0,0 +1,133 @@
++//! TASK-005 R1-03: the consumer accepts ONLY schema v = 1 from the expected
++//! Gate, with exact topics, keys and types, and rejects inconsistent
++//! histories. The base events are REAL ones (confirmed stream of a deployment,
++//! native and Wasm); the incompatible ones are those real events with one
++//! field changed. The history checks use `reconcile_history` directly.
++use integration_tests::{both, harness::*};
++use mandate_interfaces::*;
++use soroban_sdk::{
++    testutils::Address as _,
++    xdr::{Int128Parts, ScMap, ScMapEntry, ScSymbol, ScVal},
++    Address,
++};
++
++const V: u32 = EVENT_SCHEMA_V;
++
++fn symbol(s: &str) -> ScVal {
++    ScVal::Symbol(ScSymbol(s.try_into().unwrap()))
++}
++fn set_field(r: &mut RawEvent, key: &str, val: Option<ScVal>) {
++    let ScVal::Map(Some(m)) = &r.data else { panic!() };
++    let mut v: Vec<ScMapEntry> = m.to_vec();
++    v.retain(|e| e.key != symbol(key));
++    if let Some(val) = val {
++        v.push(ScMapEntry { key: symbol(key), val });
++        v.sort_by(|a, b| a.key.cmp(&b.key));
++    }
++    r.data = ScVal::Map(Some(ScMap(v.try_into().unwrap())));
++}
++
++both!(sch01_real_events_strict_schema, |k: Kind| {
++    let d = Demo::new(k);
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    assert_eq!(d.exec(&[a], 1, &d.payee, 50), Out::Ok);
++    assert_eq!(d.revoke(2, &d.holder), Out::Ok);
++    let gate = sc_address(&d.gate);
++    let real: Vec<RawEvent> = d.feed.borrow().iter().filter(|r| r.contract == gate).cloned().collect();
++    let by = |n: &str| real.iter().find(|r| r.name == n).cloned().unwrap();
++    // The real events decode, with v = 1, from the exact Gate, as Contract events.
++    for r in &real {
++        assert!(r.gate().is_ok(), "{r:?}");
++        assert_eq!(r.type_, soroban_sdk::xdr::ContractEventType::Contract);
++    }
++    assert_eq!(real.len(), 4, "2 issued (bootstrap) + 1 executed + 1 revoked");
++    let base = by("mandate_executed");
++    let mut cases: Vec<(&str, RawEvent)> = Vec::new();
++    let mut r = base.clone();
++    set_field(&mut r, "v", Some(ScVal::U32(2)));
++    cases.push(("v = 2 (versão não suportada)", r));
++    let mut r = base.clone();
++    set_field(&mut r, "v", Some(ScVal::U64(1)));
++    cases.push(("v com tipo U64", r));
++    let mut r = base.clone();
++    set_field(&mut r, "amount", None);
++    cases.push(("campo amount ausente", r));
++    let mut r = base.clone();
++    set_field(&mut r, "corr", Some(ScVal::U64(7)));
++    cases.push(("campo extra (corr)", r));
++    let mut r = base.clone();
++    set_field(&mut r, "amount", Some(ScVal::U32(50)));
++    cases.push(("amount com tipo U32", r));
++    let mut r = base.clone();
++    set_field(&mut r, "seq_after", Some(ScVal::I128(Int128Parts { hi: 0, lo: 1 })));
++    cases.push(("seq_after com tipo I128", r));
++    let mut r = base.clone();
++    r.topics.push(ScVal::U32(0));
++    cases.push(("três tópicos", r));
++    let mut r = base.clone();
++    r.topics[1] = ScVal::U64(1);
++    cases.push(("id com tipo U64", r));
++    let mut r = base.clone();
++    r.topics[0] = symbol("mandate_moved");
++    cases.push(("nome de evento desconhecido", r));
++    let mut r = by("mandate_issued");
++    r.data = ScVal::U32(1000);
++    cases.push(("dados que não são map", r));
++    let mut r = by("mandate_revoked");
++    set_field(&mut r, "seq", None);
++    set_field(&mut r, "expires", Some(ScVal::U32(1000)));
++    cases.push(("revoked com as chaves de issued", r));
++    for (label, ev) in &cases {
++        let err = ev.gate().expect_err(label);
++        let mut idx = Indexer::new(d.network_id(), &d.gate);
++        idx.ingest(std::slice::from_ref(ev)).unwrap();
++        assert_eq!((idx.rows.len(), idx.rejected.len()), (0, 1), "{label}");
++        println!("EVID | SCH-01    | {:<14} | {label}: rejeitado ({err})", d.label());
++    }
++    row("SCH-01", &d, &format!("{} variantes incompatíveis de eventos reais: todas rejeitadas", cases.len()), &Out::Ok, Out::Ok);
++    // Emitter: the same real bytes from another contract or network are not indexed.
++    let mut foreign = base.clone();
++    foreign.contract = sc_address(&Address::generate(&d.e));
++    let mut other_net = base.clone();
++    other_net.network = [7u8; 32];
++    let mut idx = Indexer::new(d.network_id(), &d.gate);
++    idx.ingest(&[foreign, other_net]).unwrap();
++    assert_eq!((idx.rows.len(), idx.rejected.len(), idx.ignored), (0, 0, 2));
++    row("SCH-02", &d, "mesmo evento vindo de outro contrato ou de outra rede: ignorado", &Out::Ok, Out::Ok);
++});
++
++fn grant(e: &soroban_sdk::Env, expires: u32) -> Mandate {
++    let a = Address::generate(e);
++    Mandate { principal: a.clone(), agent: a.clone(), payee: a, cap: 200, expires }
++}
++
++#[test]
++fn sch03_inconsistent_histories_rejected() {
++    let e = soroban_sdk::Env::default();
++    let g = grant(&e, 1000);
++    let st = |seq, spent, revoked| State { spent, seq, revoked, last_corr: 0 };
++    let iss = GateEvent::Issued { id: 1, v: V, expires: 1000 };
++    let ex = |s, a| GateEvent::Executed { id: 1, v: V, seq_after: s, amount: a };
++    let rv = |s| GateEvent::Revoked { id: 1, v: V, seq: s };
++    // Control: a consistent history passes.
++    reconcile_history(&[iss.clone(), ex(1, 50), ex(2, 30), rv(2)], 1, &g, &st(2, 80, true)).unwrap();
++    let bad: Vec<(&str, Vec<GateEvent>, State, Mandate)> = vec![
++        ("sem mandate_issued", vec![ex(1, 50)], st(1, 50, false), g.clone()),
++        ("expires diferente do Grant", vec![GateEvent::Issued { id: 1, v: V, expires: 999 }], st(0, 0, false), g.clone()),
++        ("dois mandate_issued", vec![iss.clone(), iss.clone()], st(0, 0, false), g.clone()),
++        ("lacuna na sequência (1, 3)", vec![iss.clone(), ex(1, 50), ex(3, 50)], st(3, 100, false), g.clone()),
++        ("sequência repetida (duplicata)", vec![iss.clone(), ex(1, 50), ex(1, 50)], st(1, 50, false), g.clone()),
++        ("sequência incompleta (State.seq = 3)", vec![iss.clone(), ex(1, 50), ex(2, 50)], st(3, 150, false), g.clone()),
++        ("soma diferente de spent", vec![iss.clone(), ex(1, 50)], st(1, 60, false), g.clone()),
++        ("execução após revogação terminal", vec![iss.clone(), ex(1, 50), rv(1), ex(2, 50)], st(2, 100, true), g.clone()),
++        ("revogação com seq errada", vec![iss.clone(), ex(1, 50), rv(0)], st(1, 50, true), g.clone()),
++        ("revogação ausente com State.revoked", vec![iss.clone(), ex(1, 50)], st(1, 50, true), g.clone()),
++        ("revogação sem State.revoked", vec![iss.clone(), rv(0)], st(0, 0, false), g.clone()),
++        ("duas revogações", vec![iss.clone(), rv(0), rv(0)], st(0, 0, true), g.clone()),
++    ];
++    for (label, h, s, gr) in &bad {
++        let err = reconcile_history(h, 1, gr, s).expect_err(label);
++        println!("EVID | SCH-03    | -              | {label}: rejeitado ({err})");
++    }
++    println!("ROW | SCH-03    | -              | {:<66} | Ok", format!("{} históricos inconsistentes rejeitados; controle consistente aceito", bad.len()));
++}
+diff -ruN a/integration-tests/tests/events.rs b/integration-tests/tests/events.rs
+--- a/integration-tests/tests/events.rs	1969-12-31 21:00:00
++++ b/integration-tests/tests/events.rs	2026-12-25 11:39:22
+@@ -0,0 +1,294 @@
++//! TASK-005: Gate events (`mandate_issued`, `mandate_revoked`,
++//! `mandate_executed`), native and Wasm (`<name>::native|wasm`).
++//! Acceptance (TASK-004 review §7): emitter, type, topics, serialization,
++//! order relative to the token Transfer, exactly one event per confirmed
++//! transition and none on negatives, repeated revocations, reverted attempts
++//! or reverted sub-calls; a single confirmed event on retry; two agents;
++//! filters by id; reconciliation with State; pagination and deduplication.
++use integration_tests::{
++    adversary::{Caller, CallerClient},
++    both,
++    harness::*,
++};
++use mandate_interfaces::*;
++use soroban_sdk::{testutils::Address as _, xdr, IntoVal};
++
++fn ev(id: &str, d: &Demo, case: &str, got: &[GateEvent], want: &[GateEvent]) {
++    let shown: Vec<String> = got.iter().map(|e| format!("{e:?}")).collect();
++    println!("EVENT | {id:<6} | {:<14} | {case:<60} | [{}]", d.label(), shown.join(", "));
++    assert_eq!(got, want, "{id} {} {case}", d.label());
++}
++const V: u32 = EVENT_SCHEMA_V;
++
++// ------------------------------------------------------------ EV-01 issue
++both!(ev01_issue_emits_once, |k: Kind| {
++    let d = Demo::new(k);
++    let m = d.mandate(&d.nova, &d.holder, &d.payee, CAP, 2000);
++    row("EV-01", &d, "issue sem emissor (negativa)", &d.issue_by(3, &m, Some(&d.holder), None), auth("issuer"));
++    ev("EV-01", &d, "negativa: nenhum evento confirmado", &d.gate_events(), &[]);
++    row("EV-01", &d, "issue válido do id 3", &d.issue_by(3, &m, Some(&d.holder), Some(&d.issuer)), Out::Ok);
++    ev("EV-01", &d, "um mandate_issued {v, expires}", &d.gate_events(), &[GateEvent::Issued { id: 3, v: V, expires: 2000 }]);
++    let raw: Vec<RawEvent> = d.raw_events().into_iter().filter(|r| r.emitter == "gate").collect();
++    assert_eq!(raw.len(), 1);
++    assert_eq!((raw[0].topics.len(), raw[0].keys()), (2, vec!["expires".to_string(), "v".to_string()]));
++    assert!(!raw[0].has_address(), "sem endereços no evento");
++    row("EV-01", &d, "reemissão do id 3 (AlreadyIssued)", &d.issue_by(3, &m, Some(&d.holder), Some(&d.issuer)), Out::Gate(GateError::AlreadyIssued));
++    ev("EV-01", &d, "reemissão rejeitada: nenhum evento", &d.gate_events(), &[]);
++});
++
++// ------------------------------------------------------------ EV-02 revoke
++both!(ev02_revoke_only_on_transition, |k: Kind| {
++    let d = Demo::new(k);
++    let a = d.agent(&d.ember, 2, 0, &d.payee, 50);
++    assert_eq!(d.exec(&[a], 2, &d.payee, 50), Out::Ok);
++    row("EV-02", &d, "terceiro (emissor) tenta revogar", &d.revoke(2, &d.issuer), auth("holder"));
++    ev("EV-02", &d, "negativa: nenhum evento", &d.gate_events(), &[]);
++    row("EV-02", &d, "titular revoga o id 2 (seq 1)", &d.revoke(2, &d.holder), Out::Ok);
++    ev("EV-02", &d, "um mandate_revoked {v, seq}", &d.gate_events(), &[GateEvent::Revoked { id: 2, v: V, seq: 1 }]);
++    row("EV-02", &d, "revogação repetida (idempotente)", &d.revoke(2, &d.holder), Out::Ok);
++    ev("EV-02", &d, "revogação repetida: nenhum evento", &d.gate_events(), &[]);
++    row("EV-02", &d, "revoke de id ausente", &d.revoke(99, &d.holder), Out::Gate(GateError::UnknownMandate));
++    ev("EV-02", &d, "negativa: nenhum evento", &d.gate_events(), &[]);
++});
++
++// ------------------------------------------------------------ EV-03 execute, order, negatives
++both!(ev03_execute_emits_once_before_transfer, |k: Kind| {
++    let d = Demo::new(k);
++    let wrong = d.agent(&d.ember, 1, 0, &d.payee, 50);
++    for (case, out, entries, amount) in [
++        ("agente incorreto", auth("nova"), vec![wrong], 50i128),
++        ("sem autorização do agente", auth("nova"), vec![], 50),
++    ] {
++        row("EV-03", &d, case, &d.exec(&entries, 1, &d.payee, amount), out);
++        ev("EV-03", &d, &format!("{case}: nenhum evento confirmado"), &d.gate_events(), &[]);
++    }
++    let over = d.agent(&d.nova, 1, 0, &d.payee, 201);
++    row("EV-03", &d, "acima do cap", &d.exec(&[over], 1, &d.payee, 201), Out::Gate(GateError::CapExceeded));
++    ev("EV-03", &d, "acima do cap: nenhum evento", &d.gate_events(), &[]);
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    row("EV-03", &d, "execute válido (Nova, id 1, 50)", &d.exec(&[a], 1, &d.payee, 50), Out::Ok);
++    ev("EV-03", &d, "um mandate_executed {v, seq_after, amount}", &d.gate_events(), &[GateEvent::Executed { id: 1, v: V, seq_after: 1, amount: 50 }]);
++    let order: Vec<(String, String)> = d.raw_events().into_iter().map(|r| (r.emitter, r.name)).collect();
++    println!("EVID | EV-03     | {:<14} | ordem confirmada: {order:?}", d.label());
++    let gi = order.iter().position(|(e, n)| e == "gate" && n == "mandate_executed").unwrap();
++    let ti = order.iter().position(|(e, n)| e == "token" && n == "transfer").expect("Transfer do token");
++    assert!(gi < ti, "mandate_executed antes de Transfer (hook roda antes do evento do token)");
++    assert_eq!(order.iter().filter(|(e, _)| e == "gate").count(), 1);
++    // R1-03: type and emitter checked on the Gate event itself (exact address).
++    let raw: Vec<RawEvent> = d.raw_events().into_iter().filter(|r| r.contract == sc_address(&d.gate)).collect();
++    assert_eq!(raw.len(), 1);
++    assert_eq!(raw[0].type_, xdr::ContractEventType::Contract);
++    assert!(!raw[0].has_address());
++});
++
++// ------------------------------------------------------------ EV-04/05 reverted invocation and sub-call
++both!(ev04_05_reverted_attempts_confirm_nothing, |k: Kind| {
++    let d = Demo::new(k);
++    let c1 = d.e.register(Caller, ());
++    let c2 = d.e.register(Caller, ());
++    d.name("caller1", &c1);
++    d.name("caller2", &c2);
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    let cl = CallerClient::new(&d.e, &c1);
++    let out = d.with(std::slice::from_ref(&a), || cl.try_run_then_fail(&d.exec, &1, &d.holder.id, &d.payee, &50));
++    row("EV-04", &d, "SP-8a: execute conclui, raiz falha depois", &out, Out::Caller(777));
++    ev("EV-04", &d, "SP-8a: nenhum evento confirmado", &d.gate_events(), &[]);
++    assert!(d.failed_events.get() >= 1, "o evento existiu na chamada falha e não foi confirmado");
++    println!("EVID | EV-04     | {:<14} | eventos de contrato em chamadas falhas (não confirmados): {}", d.label(), d.failed_events.get());
++    row("EV-04", &d, "retry com a MESMA entrada", &d.exec(std::slice::from_ref(&a), 1, &d.payee, 50), Out::Ok);
++    ev("EV-04", &d, "retry: exatamente um evento", &d.gate_events(), &[GateEvent::Executed { id: 1, v: V, seq_after: 1, amount: 50 }]);
++    let b = d.agent(&d.ember, 2, 0, &d.payee, 50);
++    // R1-03 note: the root returns a value; it must be exactly `false`.
++    let returned = std::cell::Cell::new(None);
++    let out = d.with(std::slice::from_ref(&b), || {
++        let r = CallerClient::new(&d.e, &c1).try_nested(&c2, &d.exec, &2, &d.holder.id, &d.payee, &50);
++        if let Ok(Ok(v)) = &r {
++            returned.set(Some(*v));
++        }
++        r
++    });
++    assert_eq!(returned.get(), Some(false), "a raiz confirma explicitamente Ok(false)");
++    row("EV-05", &d, "SP-8b: sub-chamada falha, raiz confirma Ok(false)", &out, Out::Ok);
++    ev("EV-05", &d, "SP-8b: nenhum evento do Gate confirmado", &d.gate_events(), &[]);
++    assert!(d.failed_events.get() >= 1);
++    assert_eq!(d.snap().st(2).seq, 0, "a sub-chamada revertida não consumiu a sequência");
++    row("EV-05", &d, "retry com a MESMA entrada", &d.exec(&[b], 2, &d.payee, 50), Out::Ok);
++    ev("EV-05", &d, "retry: exatamente um evento", &d.gate_events(), &[GateEvent::Executed { id: 2, v: V, seq_after: 1, amount: 50 }]);
++});
++
++// ------------------------------------------------------------ EV-06 two agents, real stream, reconciliation
++both!(ev06_two_agents_index_reconcile, |k: Kind| {
++    let d = Demo::deploy(k, Opts { bootstrap: false, ..Opts::default() });
++    for a in [&d.holder.id, &d.payee] {
++        assert_eq!(d.set_eligible(&d.issuer, a, true), Out::Ok);
++    }
++    assert_eq!(d.mint(&d.issuer, &d.holder.id, SUPPLY), Out::Ok);
++    assert_eq!(d.approve(&d.holder, &d.exec, ALLOWANCE, d.allow_until()), Out::Ok);
++    assert_eq!(d.issue(1, &d.nova, &d.payee, CAP, EXPIRES), Out::Ok);
++    assert_eq!(d.issue(2, &d.ember, &d.payee, CAP, EXPIRES), Out::Ok);
++    for (who, id, seq, amt) in [(&d.nova, 1u32, 0u32, 50i128), (&d.ember, 2, 0, 30), (&d.nova, 1, 1, 20), (&d.ember, 2, 1, 70)] {
++        let a = d.agent(who, id, seq, &d.payee, amt);
++        assert_eq!(d.exec(&[a], id, &d.payee, amt), Out::Ok);
++    }
++    assert_eq!(d.revoke(2, &d.holder), Out::Ok);
++    // Everything comes from the confirmed stream (all contracts), paged.
++    let feed = d.feed.borrow().clone();
++    let mut idx = Indexer::new(d.network_id(), &d.gate);
++    idx.sync(&feed, 4).unwrap();
++    assert_eq!((idx.count("mandate_issued"), idx.count("mandate_executed"), idx.count("mandate_revoked"), idx.rejected.len()), (2, 4, 1, 0));
++    assert!(idx.ignored > 0, "eventos do token e da identidade ignorados pelo filtro de contrato");
++    let s = d.snap();
++    for id in [1, 2] {
++        idx.reconcile(id, &d.g().grant(&id).unwrap(), &s.st(id)).unwrap_or_else(|e| panic!("{e}"));
++    }
++    let total: i128 = idx.rows.iter().filter_map(|r| if let GateEvent::Executed { amount, .. } = r.event { Some(amount) } else { None }).sum();
++    assert_eq!((total, s.bal[2], ALLOWANCE - s.allow[0], SUPPLY - s.bal[0]), (170, 170, 170, 170));
++    println!(
++        "EVID | EV-06     | {:<14} | fluxo confirmado: {} eventos de todos os contratos, {} do Gate indexados, {} ignorados; id1 {:?}; id2 {:?}",
++        d.label(),
++        feed.len(),
++        idx.rows.len(),
++        idx.ignored,
++        idx.by_id(1),
++        idx.by_id(2)
++    );
++    row("EV-06", &d, "duas ordens de agentes distintos: filtro por id, reconciliação com Grant e State", &Out::Ok, Out::Ok);
++});
++
++// ------------------------------------------------------------ EV-07 several Gate events in one transaction, page splits
++both!(ev07_multiple_events_per_tx_and_page_splits, |k: Kind| {
++    // Adversarial Executor (test-only) performing two transfers in ONE invocation
++    // (SP-5 control): one transaction with two mandate_executed and two transfers.
++    let d = Demo::deploy(k, Opts { exec: Exec::Adversarial, ..Opts::default() });
++    let a0 = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    let a1 = d.agent(&d.nova, 1, 1, &d.payee, 50);
++    let out = d.with(&[a0, a1], || d.adv().try_x_double(&1, &d.holder.id, &d.payee, &50, &true, &true));
++    row("EV-07", &d, "uma transação com dois mandate_executed (x_double)", &out, Out::Ok);
++    let tx: Vec<(u32, String, String)> = d.raw_events().iter().map(|r| (r.cursor.index, r.emitter.clone(), r.name.clone())).collect();
++    println!("EVID | EV-07     | {:<14} | eventos da transação (índice original): {tx:?}", d.label());
++    assert_eq!(d.gate_events(), vec![GateEvent::Executed { id: 1, v: V, seq_after: 1, amount: 50 }, GateEvent::Executed { id: 1, v: V, seq_after: 2, amount: 50 }]);
++    let idxs: Vec<u32> = d.raw_events().iter().filter(|r| r.contract == sc_address(&d.gate)).map(|r| r.cursor.index).collect();
++    assert_eq!(idxs.len(), 2);
++    assert!(idxs[0] < idxs[1] && idxs[1] - idxs[0] > 1, "índices originais contam também os eventos do token");
++    let b = d.agent(&d.ember, 2, 0, &d.payee, 30);
++    assert_eq!(d.exec(&[b], 2, &d.payee, 30), Out::Ok);
++    let feed = d.feed.borrow().clone();
++    let mut reference = Indexer::new(d.network_id(), &d.gate);
++    reference.ingest(&feed).unwrap();
++    // Every page size, including sizes that split the double transaction.
++    for size in 1..=feed.len() {
++        let mut idx = Indexer::new(d.network_id(), &d.gate);
++        let pages = idx.sync(&feed, size).unwrap();
++        assert_eq!(idx.rows, reference.rows, "páginas de {size}: mesmas linhas");
++        assert!(pages >= 1);
++    }
++    let s = d.snap();
++    for id in [1, 2] {
++        reference.reconcile(id, &d.g().grant(&id).unwrap(), &s.st(id)).unwrap_or_else(|e| panic!("{e}"));
++    }
++    row("EV-07", &d, &format!("páginas de 1 a {} eventos (dividindo a transação): mesmas linhas", feed.len()), &Out::Ok, Out::Ok);
++});
++
++// ------------------------------------------------------------ EV-10 overlap, resume, duplicates, other contracts and networks
++both!(ev10_overlap_resume_duplicates_contracts_networks, |k: Kind| {
++    let d = Demo::new(k);
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    assert_eq!(d.exec(&[a], 1, &d.payee, 50), Out::Ok);
++    // A second Gate instance (same artifact, same network) emitting its own events.
++    let cfg = Config { issuer: d.issuer.id.clone(), token: soroban_sdk::Address::generate(&d.e), executor: soroban_sdk::Address::generate(&d.e) };
++    let g2 = d.create(Code::Gate, "mandate:test:v1:gate-2", (cfg,).into_val(&d.e)).unwrap();
++    let m = d.mandate(&d.nova, &d.holder, &d.payee, CAP, EXPIRES);
++    let args: soroban_sdk::Vec<soroban_sdk::Val> = (7u32, m.clone()).into_val(&d.e);
++    let en = [d.holder.sign(&d.e, &g2, "issue", args.clone(), d.n(), d.exp()), d.issuer.sign(&d.e, &g2, "issue", args, d.n(), d.exp())];
++    assert_eq!(d.with(&en, || GateClient::new(&d.e, &g2).try_issue(&7, &m)), Out::Ok);
++    assert_eq!(d.revoke(2, &d.holder), Out::Ok);
++    let b = d.agent(&d.nova, 1, 1, &d.payee, 20);
++    assert_eq!(d.exec(&[b], 1, &d.payee, 20), Out::Ok);
++    // Another network: an independent deployment with another passphrase.
++    let other = Demo::deploy(k, Opts { network: "Mandate TASK-005 other local network", ..Opts::default() });
++    assert_ne!(other.network_id(), d.network_id());
++    let mut feed = d.feed.borrow().clone();
++    feed.extend(other.feed.borrow().iter().cloned());
++    let mut reference = Indexer::new(d.network_id(), &d.gate);
++    reference.ingest(&d.feed.borrow()).unwrap();
++    // Overlap: pages re-sending already ingested events add nothing.
++    let mut idx = Indexer::new(d.network_id(), &d.gate);
++    let mut dups = 0;
++    let mut start = 0;
++    while start < feed.len() {
++        let end = (start + 4).min(feed.len());
++        let (_, dup) = idx.ingest(&feed[start.saturating_sub(2)..end]).unwrap();
++        dups += dup;
++        start = end;
++    }
++    assert_eq!(idx.rows, reference.rows, "sobreposição de páginas sem duplicatas");
++    assert!(dups > 0, "a sobreposição reenviou eventos já indexados");
++    assert!(idx.rows.iter().all(|r| r.key.network == d.network_id()), "outra rede ignorada");
++    assert!(!idx.rows.iter().any(|r| r.event.id() == 7), "outro Gate ignorado");
++    // Resume: stop after 3 pages, persist (clone) the state, continue from the checkpoint.
++    let mut first = Indexer::new(d.network_id(), &d.gate);
++    for _ in 0..3 {
++        let batch = source_page(&feed, first.checkpoint, 3);
++        first.ingest(&batch).unwrap();
++    }
++    let mut resumed = first.clone();
++    resumed.sync(&feed, 3).unwrap();
++    assert_eq!(resumed.rows, reference.rows, "retomada pelo checkpoint");
++    // Full re-ingestion (replay of the whole source): only duplicates.
++    let (added, dup) = resumed.ingest(&feed).unwrap();
++    assert_eq!(added, 0);
++    assert_eq!(dup, reference.rows.len());
++    // Same key, different content: inconsistency.
++    let mut forged = d.feed.borrow().iter().find(|r| r.contract == sc_address(&d.gate)).cloned().unwrap();
++    if let soroban_sdk::xdr::ScVal::Map(Some(m)) = &mut forged.data {
++        let mut v = m.to_vec();
++        v[0].val = soroban_sdk::xdr::ScVal::U32(1001);
++        *m = v.try_into().unwrap();
++    }
++    assert!(resumed.ingest(&[forged]).is_err(), "duplicata inconsistente rejeitada");
++    let s = d.snap();
++    for id in [1, 2] {
++        resumed.reconcile(id, &d.g().grant(&id).unwrap(), &s.st(id)).unwrap_or_else(|e| panic!("{e}"));
++    }
++    println!(
++        "EVID | EV-10     | {:<14} | fonte com {} eventos (2 Gates, 2 redes): {} indexados; {} ignorados (outros contratos e redes, contando os reenvios da sobreposição); {} duplicatas na sobreposição",
++        d.label(),
++        feed.len(),
++        reference.rows.len(),
++        idx.ignored,
++        dups
++    );
++    row("EV-10", &d, "sobreposição, retomada, reingestão, duplicata inconsistente, outro Gate e outra rede", &Out::Ok, Out::Ok);
++});
++
++// ------------------------------------------------------------ EV-08/09 minimal data, other events kept
++both!(ev08_09_minimal_payload_and_other_events, |k: Kind| {
++    let d = Demo::deploy(k, Opts { bootstrap: false, ..Opts::default() });
++    assert_eq!(d.set_eligible(&d.issuer, &d.holder.id, true), Out::Ok);
++    let names: Vec<(String, String)> = d.raw_events().into_iter().map(|r| (r.emitter, r.name)).collect();
++    assert_eq!(names, vec![("identity".to_string(), "eligibility_changed".to_string())]);
++    assert_eq!(d.set_eligible(&d.issuer, &d.payee, true), Out::Ok);
++    assert_eq!(d.mint(&d.issuer, &d.holder.id, SUPPLY), Out::Ok);
++    let names: Vec<String> = d.raw_events().into_iter().map(|r| format!("{}:{}", r.emitter, r.name)).collect();
++    assert_eq!(names, vec!["token:mint".to_string()], "created não emite evento do Gate");
++    assert_eq!(d.approve(&d.holder, &d.exec, ALLOWANCE, d.allow_until()), Out::Ok);
++    let names: Vec<String> = d.raw_events().into_iter().map(|r| format!("{}:{}", r.emitter, r.name)).collect();
++    assert_eq!(names, vec!["token:approve".to_string()]);
++    row("EV-09", &d, "eventos do token e eligibility_changed preservados; created sem evento", &Out::Ok, Out::Ok);
++    assert_eq!(d.issue(1, &d.nova, &d.payee, CAP, EXPIRES), Out::Ok);
++    let mut all = d.raw_events();
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    assert_eq!(d.exec(&[a], 1, &d.payee, 50), Out::Ok);
++    all.extend(d.raw_events());
++    assert_eq!(d.revoke(1, &d.holder), Out::Ok);
++    all.extend(d.raw_events());
++    let gate: Vec<&RawEvent> = all.iter().filter(|r| r.emitter == "gate").collect();
++    assert_eq!(gate.len(), 3);
++    for r in &gate {
++        assert!(!r.has_address(), "{}: endereço no evento", r.name);
++        assert_eq!(r.topics.len(), 2, "{}: tópicos = [nome, id]", r.name);
++        assert!(r.keys().contains(&"v".to_string()), "{}: versão do esquema", r.name);
++        println!("EVID | EV-08     | {:<14} | {} tópicos=[{}, id] dados={:?}", d.label(), r.name, r.name, r.keys());
++    }
++    row("EV-08", &d, "dados mínimos: sem endereços; tópicos [nome, id]; campo v", &Out::Ok, Out::Ok);
++});
+diff -ruN a/integration-tests/tests/generated_clients.rs b/integration-tests/tests/generated_clients.rs
+--- a/integration-tests/tests/generated_clients.rs	2026-12-24 19:09:10
++++ b/integration-tests/tests/generated_clients.rs	2026-12-24 19:27:19
+@@ -21,6 +21,22 @@
+     }
+ }
+ 
++#[allow(dead_code, clippy::all)]
++mod v2 {
++    pub mod gate {
++        include!("../../dist/mandate-interfaces/v2/spec/mandate_gate.rs");
++    }
++    pub mod executor {
++        include!("../../dist/mandate-interfaces/v2/spec/executor.rs");
++    }
++    pub mod token {
++        include!("../../dist/mandate-interfaces/v2/spec/rwa_token.rs");
++    }
++    pub mod identity {
++        include!("../../dist/mandate-interfaces/v2/spec/demo_identity.rs");
++    }
++}
++
+ macro_rules! exercise {
+     ($v:ident, $dir:expr, $label:expr) => {{
+         let d = Demo::deploy(Kind::Wasm, Opts { wasm_dir: Some($dir), ..Opts::default() });
+@@ -49,6 +65,16 @@
+ }
+ 
+ #[test]
+-fn generated_clients_operate_their_package() {
++fn generated_clients_v1_operate_the_v1_package() {
+     exercise!(v1, "dist/mandate-interfaces/v1/wasm", "v1");
++}
++
++#[test]
++fn generated_clients_v2_operate_the_v2_package() {
++    exercise!(v2, "dist/mandate-interfaces/v2/wasm", "v2");
++    // The generated v2 client exposes the three event types with the
++    // versioned, minimal fields (compile-time check of names and types).
++    let _issued = |id: u32, v: u32, expires: u32| v2::gate::MandateIssued { id, v, expires };
++    let _revoked = |id: u32, v: u32, seq: u32| v2::gate::MandateRevoked { id, v, seq };
++    let _executed = |id: u32, v: u32, seq_after: u32, amount: i128| v2::gate::MandateExecuted { id, v, seq_after, amount };
+ }
+diff -ruN a/integration-tests/tests/independence.rs b/integration-tests/tests/independence.rs
+--- a/integration-tests/tests/independence.rs	1969-12-31 21:00:00
++++ b/integration-tests/tests/independence.rs	2026-12-24 19:25:33
+@@ -0,0 +1,196 @@
++//! TASK-005: independence between the issuer-administered ELIGIBILITY
++//! (Demo Identity, checked by the token on mint and transfer_from) and the
++//! DELEGATED AUTHORIZATION (mandate in the Gate + agent signature + Executor
++//! attestation + holder allowance). Native and Wasm (`<name>::native|wasm`).
++//!
++//! Dimensions: authorization, eligibility, revocation, expiry, cumulative
++//! cap, sequence, TTL, privileged operations, and the policy for direct and
++//! delegated transfers. Every negative also requires zero confirmed Gate
++//! events and the full rollback checked by `with`.
++use integration_tests::{both, harness::*};
++use mandate_gate::Key;
++use mandate_interfaces::*;
++use soroban_sdk::{testutils::Address as _, testutils::Ledger, xdr, Address, IntoVal};
++
++const V: u32 = EVENT_SCHEMA_V;
++fn none(d: &Demo) {
++    assert_eq!(d.gate_events(), vec![], "negativa sem evento do Gate");
++}
++/// live_until of a persistent/instance entry of `contract` with `key`, read from the ledger copy.
++fn ttl_of(d: &Demo, contract: &Address, key: xdr::ScVal) -> Option<u32> {
++    let c: xdr::ScAddress = contract.try_into().unwrap();
++    ledger_entries(&d.e).into_iter().find_map(|(k, _, t)| match k {
++        xdr::LedgerKey::ContractData(kd) if kd.contract == c && kd.key == key => t,
++        _ => None,
++    })
++}
++
++// ------------------------------------------------------------ IND-01/02 eligibility ≠ authorization
++both!(ind01_02_eligibility_does_not_authorize_and_authorization_does_not_override_eligibility, |k: Kind| {
++    let d = Demo::new(k);
++    // Payee and holder eligible; no agent signature: eligibility authorizes nothing.
++    assert!(d.id().is_eligible(&d.payee) && d.id().is_eligible(&d.holder.id));
++    row("IND-01", &d, "partes elegíveis, sem assinatura do agente", &d.exec(&[], 1, &d.payee, 50), auth("nova"));
++    none(&d);
++    let issuer_signs = d.agent(&d.issuer, 1, 0, &d.payee, 50);
++    row("IND-01", &d, "emissor/admin assina a tupla no lugar do agente", &d.exec(&[issuer_signs], 1, &d.payee, 50), auth("nova"));
++    none(&d);
++    // Valid agent signature, payee made ineligible: authorization does not override eligibility.
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    let before = d.snap();
++    assert_eq!(d.set_eligible(&d.issuer, &d.payee, false), Out::Ok);
++    let s = d.snap();
++    assert_eq!((&s.grants, &s.states, s.allow), (&before.grants, &before.states, before.allow), "mudar elegibilidade não altera mandato nem allowance");
++    assert_eq!(d.gate_events(), vec![], "set_eligible não emite evento do Gate");
++    row("IND-02", &d, "assinatura válida, destinatário inelegível", &d.exec(std::slice::from_ref(&a), 1, &d.payee, 50), Out::Identity(1));
++    none(&d);
++    assert_eq!(d.snap().st(1).seq, 0, "a tentativa barrada pela identidade não consome a sequência");
++    assert_eq!(d.set_eligible(&d.issuer, &d.payee, true), Out::Ok);
++    row("IND-02", &d, "elegibilidade restaurada: a MESMA entrada continua válida", &d.exec(&[a], 1, &d.payee, 50), Out::Ok);
++    assert_eq!(d.gate_events(), vec![GateEvent::Executed { id: 1, v: V, seq_after: 1, amount: 50 }]);
++});
++
++// ------------------------------------------------------------ IND-03/04 holder and agent eligibility
++both!(ind03_04_holder_and_agent_eligibility, |k: Kind| {
++    let d = Demo::new(k);
++    assert_eq!(d.set_eligible(&d.issuer, &d.holder.id, false), Out::Ok);
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    row("IND-03", &d, "titular inelegível: transferência delegada barrada", &d.exec(std::slice::from_ref(&a), 1, &d.payee, 50), Out::Identity(1));
++    none(&d);
++    row("IND-03", &d, "titular inelegível ainda revoga o próprio mandato", &d.revoke(2, &d.holder), Out::Ok);
++    assert_eq!(d.gate_events(), vec![GateEvent::Revoked { id: 2, v: V, seq: 0 }]);
++    let m = d.mandate(&d.ember, &d.holder, &d.payee, CAP, EXPIRES);
++    row("IND-03", &d, "titular inelegível ainda emite mandato (titular + emissor)", &d.issue_by(3, &m, Some(&d.holder), Some(&d.issuer)), Out::Ok);
++    assert_eq!(d.gate_events(), vec![GateEvent::Issued { id: 3, v: V, expires: EXPIRES }]);
++    assert_eq!(d.set_eligible(&d.issuer, &d.holder.id, true), Out::Ok);
++    row("IND-03", &d, "elegibilidade do titular restaurada: mesma entrada", &d.exec(&[a], 1, &d.payee, 50), Out::Ok);
++    // The agent is not a token party: its eligibility is irrelevant.
++    assert!(!d.id().is_eligible(&d.nova.id) && !d.id().is_eligible(&d.ember.id), "agentes nunca habilitados");
++    let b = d.agent(&d.ember, 3, 0, &d.payee, 40);
++    row("IND-04", &d, "agente sem registro de elegibilidade executa", &d.exec(&[b], 3, &d.payee, 40), Out::Ok);
++    assert_eq!(d.gate_events(), vec![GateEvent::Executed { id: 3, v: V, seq_after: 1, amount: 40 }]);
++});
++
++// ------------------------------------------------------------ IND-05/06 privileged roles and revocation
++both!(ind05_06_privileged_roles_and_revocation_independence, |k: Kind| {
++    let d = Demo::new(k);
++    row("IND-05", &d, "emissor não revoga mandato do titular", &d.revoke(1, &d.issuer), auth("holder"));
++    none(&d);
++    let m = d.mandate(&d.nova, &d.holder, &d.payee, CAP, EXPIRES);
++    row("IND-05", &d, "emissor sozinho não emite mandato", &d.issue_by(3, &m, None, Some(&d.issuer)), auth("holder"));
++    let x = Address::generate(&d.e);
++    d.name("x", &x);
++    row("IND-05", &d, "emissão de unidades a conta inelegível (privilégio sujeito à identidade)", &d.mint(&d.issuer, &x, 10), Out::Identity(1));
++    // Revocation does not touch eligibility; removing eligibility does not revoke.
++    assert_eq!(d.revoke(1, &d.holder), Out::Ok);
++    assert!(d.id().is_eligible(&d.holder.id) && d.id().is_eligible(&d.payee));
++    assert_eq!(d.set_eligible(&d.issuer, &d.payee, false), Out::Ok);
++    assert!(!d.snap().st(2).revoked, "remover elegibilidade não revoga o mandato 2");
++    assert_eq!(d.set_eligible(&d.issuer, &d.payee, true), Out::Ok);
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    row("IND-06", &d, "revogado + partes elegíveis: Revoked (elegibilidade não reabre)", &d.exec(&[a], 1, &d.payee, 50), Out::Gate(GateError::Revoked));
++    none(&d);
++    let b = d.agent(&d.ember, 2, 0, &d.payee, 50);
++    row("IND-06", &d, "o outro mandato continua", &d.exec(&[b], 2, &d.payee, 50), Out::Ok);
++});
++
++// ------------------------------------------------------------ IND-07/08/09 expiry, cumulative cap, sequence
++both!(ind07_09_expiry_cap_sequence, |k: Kind| {
++    let d = Demo::new(k);
++    let seq0 = d.e.ledger().sequence();
++    assert_eq!(d.issue(3, &d.nova, &d.payee, CAP, seq0 + 5), Out::Ok);
++    let a = d.agent(&d.nova, 3, 0, &d.payee, 10);
++    d.e.ledger().set_sequence_number(seq0 + 6);
++    row("IND-07", &d, "mandato vencido, partes elegíveis", &d.exec(&[a], 3, &d.payee, 10), Out::Gate(GateError::Expired));
++    none(&d);
++    assert!(d.id().is_eligible(&d.payee), "vencimento do mandato não afeta elegibilidade");
++    // Cumulative cap across executions, with an eligibility interruption in between.
++    let a1 = d.agent(&d.nova, 1, 0, &d.payee, 120);
++    row("IND-08", &d, "limite acumulado: 120 de 200", &d.exec(&[a1], 1, &d.payee, 120), Out::Ok);
++    assert_eq!(d.set_eligible(&d.issuer, &d.payee, false), Out::Ok);
++    let a2 = d.agent(&d.nova, 1, 1, &d.payee, 80);
++    row("IND-08", &d, "destinatário inelegível no meio da série", &d.exec(std::slice::from_ref(&a2), 1, &d.payee, 80), Out::Identity(1));
++    assert_eq!((d.snap().st(1).spent, d.snap().st(1).seq), (120, 1), "falha não altera spent nem seq");
++    assert_eq!(d.set_eligible(&d.issuer, &d.payee, true), Out::Ok);
++    row("IND-09", &d, "mesma entrada (seq 1) após restaurar: +80 = cap exato", &d.exec(&[a2], 1, &d.payee, 80), Out::Ok);
++    assert_eq!(d.gate_events(), vec![GateEvent::Executed { id: 1, v: V, seq_after: 2, amount: 80 }]);
++    let a3 = d.agent(&d.nova, 1, 2, &d.payee, 1);
++    row("IND-08", &d, "acima do limite acumulado (+1)", &d.exec(&[a3], 1, &d.payee, 1), Out::Gate(GateError::CapExceeded));
++    none(&d);
++    // Check order in the hook: cap before the agent signature, so an old
++    // sequence on a mandate at its cap reports CapExceeded.
++    let old = d.agent(&d.nova, 1, 1, &d.payee, 1);
++    row("IND-09", &d, "seq antiga no mandato já no cap: o cap é verificado antes", &d.exec(&[old], 1, &d.payee, 1), Out::Gate(GateError::CapExceeded));
++    assert_eq!((d.snap().st(1).spent, d.snap().st(1).seq), (200, 2));
++    let e0 = d.agent(&d.ember, 2, 0, &d.payee, 10);
++    assert_eq!(d.exec(&[e0], 2, &d.payee, 10), Out::Ok);
++    let old = d.agent(&d.ember, 2, 0, &d.payee, 10);
++    row("IND-09", &d, "sequência antiga (seq 0 com State.seq = 1), cap livre", &d.exec(&[old], 2, &d.payee, 10), auth("ember"));
++    none(&d);
++});
++
++// ------------------------------------------------------------ IND-10 TTL
++both!(ind10_ttl_independent_records, |k: Kind| {
++    let d = Demo::new(k);
++    let ttl_state = ttl_of(&d, &d.gate, sc(&d.e, Key::State(1))).expect("State(1)");
++    let ttl_grant = ttl_of(&d, &d.gate, sc(&d.e, Key::Grant(1))).expect("Grant(1)");
++    let ttl_elig = ttl_of(&d, &d.identity, sc(&d.e, demo_identity::IdKey::Eligible(d.payee.clone()))).expect("Eligible(payee)");
++    println!("EVID | IND-10    | {:<14} | live_until: Grant(1)={ttl_grant} State(1)={ttl_state} (mandato, Gate); Eligible(payee)={ttl_elig} (identidade)", d.label());
++    assert_eq!(ttl_grant, ttl_state, "Grant e State nascem com o mesmo TTL");
++    assert_ne!(ttl_state, ttl_elig, "registros independentes, TTLs independentes");
++    // Changing eligibility re-extends only the identity record.
++    assert_eq!(d.set_eligible(&d.issuer, &d.payee, true), Out::Ok);
++    assert_eq!(ttl_of(&d, &d.gate, sc(&d.e, Key::State(1))), Some(ttl_state), "set_eligible não estende o mandato");
++    // LOCAL: past the mandate TTL the records are restored by testutils with
++    // spent, seq and revoked preserved; the eligibility record is still live.
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    assert_eq!(d.exec(&[a], 1, &d.payee, 50), Out::Ok);
++    assert_eq!(d.revoke(2, &d.holder), Out::Ok);
++    let before = d.snap();
++    d.e.ledger().set_sequence_number(ttl_state + 1);
++    let after = d.snap();
++    assert_eq!((after.st(1), after.st(2)), (before.st(1), before.st(2)));
++    assert!(d.id().is_eligible(&d.payee));
++    row("IND-10", &d, "LOCAL: após o TTL do mandato, State preservado e elegibilidade viva", &Out::Ok, Out::Ok);
++});
++
++// ------------------------------------------------------------ IND-11/12 privileged ops and transfer policy
++both!(ind11_12_privileged_operations_and_transfer_policy, |k: Kind| {
++    let d = Demo::new(k);
++    for n in ["forced_transfer", "recover_balance", "burn", "pause", "set_address_frozen", "set_compliance", "set_identity_verifier"] {
++        row("IND-11", &d, &format!("token não exporta a operação privilegiada {n}"), &d.invoke(&d.token, n), missing(k));
++    }
++    for n in ["set_config", "set_executor", "unrevoke", "upgrade"] {
++        row("IND-11", &d, &format!("Gate não exporta {n}"), &d.invoke(&d.gate, n), missing(k));
++    }
++    // Direct transfer: not exported by the token.
++    row("IND-12", &d, "política direta: token não exporta transfer", &d.invoke(&d.token, "transfer"), missing(k));
++    // Delegated through another spender: rejected by the Gate even with allowance and eligibility.
++    let until = d.allow_until();
++    assert_eq!(d.approve(&d.holder, &d.spender2.id, 100, until), Out::Ok);
++    let en = d.spender2.sign(&d.e, &d.token, "transfer_from", (d.spender2.id.clone(), d.holder.id.clone(), d.payee.clone(), 50i128).into_val(&d.e), d.n(), d.exp());
++    let out = d.with(&[en], || d.t().try_transfer_from(&d.spender2.id, &d.holder.id, &d.payee, &50));
++    row("IND-12", &d, "política delegada: outro spender (allowance e partes elegíveis)", &out, Out::Gate(GateError::WrongSpender));
++    none(&d);
++    // Delegated through the Executor: only with mandate + agent.
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    row("IND-12", &d, "política delegada: Executor + mandato + agente", &d.exec(&[a], 1, &d.payee, 50), Out::Ok);
++    assert_eq!(d.gate_events(), vec![GateEvent::Executed { id: 1, v: V, seq_after: 1, amount: 50 }]);
++    // Standard / Forced / Recovery through a fixture token wired to a second Gate (same artifact).
++    let ft = d.e.deployer().with_address(d.deployer.id.clone(), salt(&d.e, "mandate:test:v1:fixture-token")).deployed_address();
++    d.name("fixture-token", &ft);
++    let cfg = Config { issuer: d.issuer.id.clone(), token: ft.clone(), executor: Address::generate(&d.e) };
++    let g2 = d.create(Code::Gate, "mandate:test:v1:gate-2", (cfg,).into_val(&d.e)).unwrap();
++    let new_wallet = Address::generate(&d.e);
++    d.name("holder-new", &new_wallet);
++    let fid = d.e.register(FixtureIdentity, (d.holder.id.clone(), new_wallet.clone()));
++    d.name("fixture-identity", &fid);
++    d.e.register_at(&ft, FixtureToken, (g2, fid));
++    let f = FixtureTokenClient::new(&d.e, &ft);
++    f.seed(&d.holder.id, &100);
++    let en = d.holder.sign(&d.e, &ft, "transfer", (d.holder.id.clone(), d.payee.clone(), 10i128).into_val(&d.e), d.n(), d.exp());
++    row("IND-12", &d, "transferência direta (Standard) num token fixture", &d.with(&[en], || f.try_transfer(&d.holder.id, &d.payee, &10)), Out::Gate(GateError::UnsupportedKind));
++    row("IND-11", &d, "forced_transfer (Forced) num token fixture", &d.with(&[], || f.try_forced(&d.holder.id, &d.payee, &10)), Out::Gate(GateError::UnsupportedKind));
++    row("IND-11", &d, "recover_balance (Recovery) num token fixture", &d.with(&[], || f.try_recover(&d.holder.id, &new_wallet)), Out::Gate(GateError::UnsupportedKind));
++    none(&d);
++});
+diff -ruN a/integration-tests/tests/resources_events.rs b/integration-tests/tests/resources_events.rs
+--- a/integration-tests/tests/resources_events.rs	1969-12-31 21:00:00
++++ b/integration-tests/tests/resources_events.rs	2026-12-24 19:27:19
+@@ -0,0 +1,66 @@
++//! TASK-005: cost of the Gate events, before (v1 = TASK-004 package) and after
++//! (v2 = current artifacts), on the same fixture and sequence, plus the native
++//! build of the current code. Includes the first, second (same expiry) and
++//! third (expiry + 1000) `issue`, to separate initial rent from recurring cost
++//! (TASK-004 review §5). testutils metering, local: not network fees.
++use integration_tests::harness::*;
++
++
++fn sequence(k: Kind, dir: Option<&'static str>) -> Vec<(&'static str, Cost)> {
++    let d = Demo::deploy(k, Opts { bootstrap: false, wasm_dir: dir, ..Opts::default() });
++    let mut out = Vec::new();
++    let mut step = |op: &'static str, o: Out| {
++        assert_eq!(o, Out::Ok, "{op}");
++        out.push((op, d.cost()));
++    };
++    step("set_eligible", d.set_eligible(&d.issuer, &d.holder.id, true));
++    assert_eq!(d.set_eligible(&d.issuer, &d.payee, true), Out::Ok);
++    step("mint", d.mint(&d.issuer, &d.holder.id, SUPPLY));
++    step("approve", d.approve(&d.holder, &d.exec, ALLOWANCE, d.allow_until()));
++    step("issue#1", d.issue(1, &d.nova, &d.payee, CAP, EXPIRES));
++    step("issue#2 same exp", d.issue(2, &d.ember, &d.payee, CAP, EXPIRES));
++    step("issue#3 exp+1000", d.issue(3, &d.nova, &d.payee, CAP, EXPIRES + 1000));
++    let a = d.agent(&d.nova, 1, 0, &d.payee, 50);
++    step("execute", d.exec(&[a], 1, &d.payee, 50));
++    let b = d.agent(&d.ember, 2, 0, &d.payee, 50);
++    step("execute(2nd id)", d.exec(&[b], 2, &d.payee, 50));
++    step("revoke", d.revoke(2, &d.holder));
++    out
++}
++
++fn print(op: &str, label: &str, c: &Cost) {
++    println!(
++        "COST | {op:<16} | {label:<9} | instr={:>9} mem={:>9} write_entries={:>2} write_bytes={:>5} events_bytes={:>4} fee_estimado={}",
++        c.instr, c.mem, c.write_entries, c.write_bytes, c.events_bytes, c.fee
++    );
++}
++
++#[test]
++fn event_costs_v1_vs_v2() {
++    let v1 = sequence(Kind::Wasm, Some("dist/mandate-interfaces/v1/wasm"));
++    let v2 = sequence(Kind::Wasm, None);
++    let n2 = sequence(Kind::Native, None);
++    for (((op, a), (_, b)), (_, n)) in v1.iter().zip(&v2).zip(&n2) {
++        print(op, "v1-wasm", a);
++        print(op, "v2-wasm", b);
++        print(op, "v2-native", n);
++        println!(
++            "DELTA | {op:<16} | v2-v1 wasm | instr={:+} ({:+.2}%) mem={:+} events_bytes={:+} write_bytes={:+} fee={:+}",
++            b.instr - a.instr,
++            100.0 * (b.instr - a.instr) as f64 / a.instr as f64,
++            b.mem - a.mem,
++            b.events_bytes as i64 - a.events_bytes as i64,
++            b.write_bytes as i64 - a.write_bytes as i64,
++            b.fee - a.fee
++        );
++        assert_eq!((a.write_entries, a.write_bytes), (b.write_entries, b.write_bytes), "{op}: eventos não alteram escritas");
++    }
++    let s1 = artifact_in(&repo_root().join("dist/mandate-interfaces/v1/wasm"), "mandate_gate").bytes.len();
++    let s2 = artifact("mandate_gate").bytes.len();
++    println!("SIZE | mandate_gate.wasm | v1={s1} v2={s2} delta={:+} bytes", s2 as i64 - s1 as i64);
++    for n in ["executor", "rwa_token", "demo_identity"] {
++        let (a, b) = (artifact_in(&repo_root().join("dist/mandate-interfaces/v1/wasm"), n), artifact(n));
++        assert_eq!(a.sha256, b.sha256, "{n}: inalterado entre v1 e v2");
++        println!("SIZE | {n}.wasm | v1=v2={} bytes sha256 {}", a.bytes.len(), a.sha256);
++    }
++}
+diff -ruN a/integration-tests/tests/single_holder.rs b/integration-tests/tests/single_holder.rs
+--- a/integration-tests/tests/single_holder.rs	1969-12-31 21:00:00
++++ b/integration-tests/tests/single_holder.rs	2026-12-25 11:37:47
+@@ -0,0 +1,109 @@
++//! TASK-005, scenario S5: ONE holder, total_supply = 1000 MDA, allowance 400
++//! to the Executor, cap 200 per mandate (Nova id 1, Ember id 2). Native and
++//! Wasm (`<name>::native|wasm`).
++//!
++//! R1-01: every event comes from the CONFIRMED stream recorded since the
++//! deployment (`Demo::feed`, bootstrap included), with one unique monotonic
++//! order; nothing is synthesized. The test requires 3 issued, 4 executed and
++//! 1 revoked in that stream, no event in each negative, and reconciles Grant,
++//! State, expires, sequence, revocation, balances, supply and allowance. The
++//! summary line is derived from the values read.
++use integration_tests::{both, harness::*};
++use mandate_interfaces::*;
++
++const V: u32 = EVENT_SCHEMA_V;
++
++/// Runs one call and returns the Gate events it confirmed (from the feed).
++fn step(d: &Demo, id: &str, case: &str, out: Out, expect: Out) -> Vec<GateEvent> {
++    row(id, d, case, &out, expect);
++    d.gate_events()
++}
++
++both!(s5_single_holder_1000_mda_allowance_400_cap_200, |k: Kind| {
++    let d = Demo::deploy(k, Opts { single_holder: true, ..Opts::default() });
++    // ---- bootstrap, from the real stream
++    let s = d.snap();
++    assert_eq!((s.supply, s.bal, s.allow[0], s.allow[1]), (1000, [1000, 0, 0, 0], 400, 0), "um único titular com todo o supply");
++    assert!(!s.eligible[1], "holder2 não participa");
++    let (g1, g2) = (d.g().grant(&1).unwrap(), d.g().grant(&2).unwrap());
++    assert_eq!((g1.cap, g2.cap, g1.principal == g2.principal, g1.agent != g2.agent), (200, 200, true, true));
++    let t = d.t();
++    assert_eq!((t.symbol(), t.decimals()), (soroban_sdk::String::from_str(&d.e, "MDA"), 0));
++    let boot: Vec<GateEvent> = d.feed.borrow().iter().filter(|r| r.contract == sc_address(&d.gate)).map(|r| r.gate().unwrap()).collect();
++    assert_eq!(
++        boot,
++        vec![GateEvent::Issued { id: 1, v: V, expires: g1.expires }, GateEvent::Issued { id: 2, v: V, expires: g2.expires }],
++        "as duas emissões reais do bootstrap"
++    );
++    row("S5-01", &d, "titular único: supply 1000 MDA, allowance 400, cap 200 por mandato; 2 emissões reais", &Out::Ok, Out::Ok);
++
++    // ---- executions and the two limits
++    for (who, id, seq, amt) in [(&d.nova, 1u32, 0u32, 120i128), (&d.ember, 2, 0, 150), (&d.nova, 1, 1, 80)] {
++        let a = d.agent(who, id, seq, &d.payee, amt);
++        let ev = step(&d, "S5-02", &format!("id {id} seq {seq}: move {amt}"), d.exec(&[a], id, &d.payee, amt), Out::Ok);
++        assert_eq!(ev, vec![GateEvent::Executed { id, v: V, seq_after: seq + 1, amount: amt }]);
++    }
++    assert_eq!((d.snap().st(1).spent, d.snap().allow[0]), (200, 50));
++    let n = d.feed_len();
++    let over = d.agent(&d.nova, 1, 2, &d.payee, 1);
++    let ev = step(&d, "S5-03", "Nova +1 acima do cap acumulado (allowance restante 50)", d.exec(&[over], 1, &d.payee, 1), Out::Gate(GateError::CapExceeded));
++    assert!(ev.is_empty() && d.feed_len() == n, "negativa do cap: nenhum evento confirmado");
++    let a = d.agent(&d.ember, 2, 1, &d.payee, 50);
++    let ev = step(&d, "S5-02", "id 2 seq 1: move 50 (esgota cap e allowance)", d.exec(&[a], 2, &d.payee, 50), Out::Ok);
++    assert_eq!(ev, vec![GateEvent::Executed { id: 2, v: V, seq_after: 2, amount: 50 }]);
++    let ev = step(&d, "S5-01", "id 3 (Nova, cap 200) emitido", d.issue(3, &d.nova, &d.payee, CAP, EXPIRES), Out::Ok);
++    assert_eq!(ev, vec![GateEvent::Issued { id: 3, v: V, expires: EXPIRES }]);
++    let n = d.feed_len();
++    let third = d.agent(&d.nova, 3, 0, &d.payee, 10);
++    let ev = step(&d, "S5-03", "terceiro mandato com cap livre: allowance 400 esgotada", d.exec(&[third], 3, &d.payee, 10), Out::Token(101));
++    assert!(ev.is_empty() && d.feed_len() == n, "negativa da allowance: nenhum evento confirmado");
++
++    // ---- revocation, distinguished from lack of capacity
++    let ev = step(&d, "S5-04", "titular revoga o id 2", d.revoke(2, &d.holder), Out::Ok);
++    assert_eq!(ev, vec![GateEvent::Revoked { id: 2, v: V, seq: 2 }]);
++    let ev = step(&d, "S5-04", "titular repõe allowance de 30 ao Executor", d.approve(&d.holder, &d.exec, 30, d.allow_until()), Out::Ok);
++    assert!(ev.is_empty());
++    let n = d.feed_len();
++    let e1 = d.agent(&d.ember, 2, 2, &d.payee, 10);
++    let ev = step(&d, "S5-06", "com allowance: id 2 revogado -> Revoked (não falta de capacidade)", d.exec(&[e1], 2, &d.payee, 10), Out::Gate(GateError::Revoked));
++    assert!(ev.is_empty() && d.feed_len() == n);
++    let n1 = d.agent(&d.nova, 1, 2, &d.payee, 10);
++    let ev = step(&d, "S5-06", "com allowance: id 1 no cap -> CapExceeded", d.exec(&[n1], 1, &d.payee, 10), Out::Gate(GateError::CapExceeded));
++    assert!(ev.is_empty() && d.feed_len() == n);
++
++    // ---- reconciliation from the real stream, read values only
++    let feed = d.feed.borrow().clone();
++    let mut idx = Indexer::new(d.network_id(), &d.gate);
++    idx.sync(&feed, 2).unwrap();
++    let orders: Vec<Cursor> = feed.iter().map(|r| r.cursor).collect();
++    assert!(orders.windows(2).all(|w| w[0] < w[1]), "ordem monotônica única no fluxo");
++    let (issued, executed, revoked) = (idx.count("mandate_issued"), idx.count("mandate_executed"), idx.count("mandate_revoked"));
++    assert_eq!((issued, executed, revoked, idx.rejected.len()), (3, 4, 1, 0), "3 emissões, 4 execuções, 1 revogação, todas reais");
++    let s = d.snap();
++    for id in [1, 2, 3] {
++        idx.reconcile(id, &d.g().grant(&id).unwrap(), &s.st(id)).unwrap_or_else(|e| panic!("{e}"));
++    }
++    let moved: i128 = idx.rows.iter().filter_map(|r| if let GateEvent::Executed { amount, .. } = r.event { Some(amount) } else { None }).sum();
++    let supply0 = 1000;
++    assert_eq!((moved, s.bal[2], supply0 - s.bal[0], s.supply), (400, 400, 400, supply0), "executado = crédito = débito; supply constante");
++    assert_eq!(s.allow[0], 30, "allowance reposta, intocada pelas duas negativas");
++    println!(
++        "JOURNEY | S5 | {:<14} | titular={} destinatário={} allowance={} supply={} spent={}/{}/{} seq={}/{}/{} revogado={:?} expires={}/{}/{} eventos: issued={issued} executed={executed} revoked={revoked} (soma executada {moved})",
++        d.label(),
++        s.bal[0],
++        s.bal[2],
++        s.allow[0],
++        s.supply,
++        s.st(1).spent,
++        s.st(2).spent,
++        s.st(3).spent,
++        s.st(1).seq,
++        s.st(2).seq,
++        s.st(3).seq,
++        [1, 2, 3].iter().filter(|i| s.st(**i).revoked).collect::<Vec<_>>(),
++        d.g().grant(&1).unwrap().expires,
++        d.g().grant(&2).unwrap().expires,
++        d.g().grant(&3).unwrap().expires
++    );
++    row("S5-05", &d, "reconciliação do fluxo real: Grant, State, saldos, supply e allowance", &Out::Ok, Out::Ok);
++});
+diff -ruN a/scripts/build-and-test-task-005.sh b/scripts/build-and-test-task-005.sh
+--- a/scripts/build-and-test-task-005.sh	1969-12-31 21:00:00
++++ b/scripts/build-and-test-task-005.sh	2026-12-26 17:43:30
+@@ -0,0 +1,221 @@
++#!/usr/bin/env bash
++# TASK-005: Gate events + independence between issuer-administered eligibility
++# and delegated authorization. Build, interface package v2, native + Wasm
++# suites, event validation, costs v1 vs v2. All local and offline.
++#
++# Same guarantees as build-and-test-task-004.sh (new build root per run, two
++# Wasm builds in new targets, executables hashed, clean specs, exact counts),
++# plus:
++# - executor, rwa_token and demo_identity must be byte-identical to the v1
++#   package (only the Gate changes in TASK-005);
++# - the TASK-004 sources are rebuilt from the current tree with
++#   `patch -R evidence/task-005-r1/task004-to-task005.diff`, checked against
++#   evidence/task-004-r1/sources.sha256, and compiled again: the result must be
++#   the v1 package Wasm byte for byte (TASK-004 and TASK-005 artifacts are
++#   kept distinct and both reproducible);
++# - the TASK-004 matrix (148 ROW per mode) must give the same results as in
++#   evidence/task-004-r1;
++# - the TASK-002 port may differ from the reference only by the pinned v2
++#   diff (T18 lines + the cost of the events in A3+A9 and A9-H; attestation
++#   deltas unchanged).
++# R1 (review of 25/12/2026): output in evidence/task-005-r1/; the reviewed
++# TASK-005 evidence and the APPROVED v2 package are checked against
++# integration-tests/expected/preserved-task-005.sha256 and never rewritten
++# (the v2 package is regenerated and must be identical); event schema,
++# real-stream S5 and lab-indexer suites added; package READMEs hashed
++# separately (they are outside SHA256SUMS by design).
++# R3: the tree is identified by tree_identity (never by another tree's
++# commit); a file sanitized for distribution is accepted in the preserved
++# manifest only with the exact sanitized SHA-256 mapped from its pinned
++# original (integration-tests/expected/sanitization-r3.map, check_pinned).
++# Output: evidence/task-005-r1/.
++set -euo pipefail
++REPO="$(cd "$(dirname "$0")/.." && pwd)"
++cd "$REPO"
++OUT="evidence/task-005-r1"
++NAMES=(mandate_gate executor rwa_token demo_identity)
++# shellcheck source=lib/evidence.sh
++. scripts/lib/evidence.sh
++mkdir -p "$OUT"
++ev_init
++new_run_root task005
++record_tools
++
++{
++  tree_identity
++  echo "rustc=$(rustc --version)"
++  echo "rustc_host=$(rustc -vV | sed -n 's/^host: //p')"
++  echo "cargo=$(cargo --version)"
++  echo "stellar_cli=$(stellar --version | head -1)"
++  echo "wasm_target=$(rustup target list --installed | grep -x wasm32v1-none)"
++  for p in soroban-sdk soroban-env-host stellar-tokens stellar-contract-utils soroban-spec; do
++    echo "$p=$(grep -A1 "^name = \"$p\"$" Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')"
++  done
++  echo "cargo_lock_sha256=$(shasum -a 256 Cargo.lock | cut -d' ' -f1)"
++} > "$OUT/versions.txt"
++SRC=(Cargo.toml Cargo.lock rust-toolchain.toml contracts crates integration-tests scripts/build-and-test-task-004.sh scripts/build-and-test-task-005.sh scripts/run-task-004-on-reconstructed.sh scripts/lib)
++find "${SRC[@]}" -type f ! -path '*/target/*' ! -path '*/test_snapshots/*' | LC_ALL=C sort | xargs shasum -a 256 > "$OUT/sources.sha256"
++pass "fontes registradas ($(wc -l < "$OUT/sources.sha256" | tr -d ' ') arquivos)"
++( cd evidence/historical && shasum -a 256 -c SHA256SUMS > /dev/null ) || fail "evidence/historical alterado"
++( cd dist/mandate-interfaces/v1 && shasum -a 256 -c SHA256SUMS > "$REPO/$OUT/package-v1.check" 2>&1 ) || fail "pacote v1 (TASK-004) alterado"
++pass "pacote v1 (TASK-004) intacto ($(wc -l < dist/mandate-interfaces/v1/SHA256SUMS | tr -d ' ') arquivos)"
++check_pinned integration-tests/expected/preserved-task-005.sha256 . "" "$OUT/preserved-task-005.r3.sha256" "$OUT/preserved-task-005.check" \
++  || fail "evidência revisada da TASK-005 ou pacote v2 aprovado alterados; ver $OUT/preserved-task-005.check"
++[ "$(shasum -a 256 dist/mandate-interfaces/v2/SHA256SUMS | cut -d' ' -f1)" = 3cd365e5b06815421fd3a67d3a493224a55d2d23a67861450a99c9eccfe9e81c ] || fail "SHA256SUMS da v2 difere do aprovado"
++[ "$(shasum -a 256 dist/mandate-interfaces/v1/SHA256SUMS | cut -d' ' -f1)" = 57e11ff2a0d3336836e22a036cd9b1622b100cc44c00bfd2f54720b9090f7966 ] || fail "SHA256SUMS da v1 difere do revisado"
++pass "evidence/task-005 revisada e pacote v2 aprovado intactos ($(wc -l < integration-tests/expected/preserved-task-005.sha256 | tr -d ' ') arquivos, $(grep -c ': OK$' "$OUT/preserved-task-005.check") OK; $PINNED_TRANSLATED sanitizado(s) pelo mapa R3); digests v1 57e11ff2… e v2 3cd365e5…"
++# R1-04: package READMEs are outside SHA256SUMS; identified here separately.
++shasum -a 256 dist/mandate-interfaces/README.md dist/mandate-interfaces/v1/README.md dist/mandate-interfaces/v2/README.md > "$OUT/package-readmes.sha256"
++
++# 1. Cargo.lock: external packages identical to the TASK-002 lock.
++ext() { awk '/^\[\[package\]\]/{if(n!="")print n" "v" "s" "c; n=v=s=c=""} /^name = /{n=$3} /^version = /{v=$3} /^source = /{s=$3} /^checksum = /{c=$3} END{print n" "v" "s" "c}' "$1" | grep 'registry+' | LC_ALL=C sort; }
++ext reference/task-002-native/Cargo.lock > "$OUT/.lock-ref.txt"; ext Cargo.lock > "$OUT/.lock-cur.txt"
++cmp -s "$OUT/.lock-ref.txt" "$OUT/.lock-cur.txt" || fail "Cargo.lock mudou pacotes externos"
++pass "Cargo.lock: $(wc -l < "$OUT/.lock-cur.txt" | tr -d ' ') pacotes externos idênticos ao lock da TASK-002"
++rm -f "$OUT/.lock-ref.txt" "$OUT/.lock-cur.txt"
++
++# 2. TASK-004 sources reconstruct from the current tree and rebuild the v1 Wasm.
++REC="$RUN/task004-src"
++mkdir -p "$REC"
++tar --exclude=target --exclude=test_snapshots -cf - Cargo.toml Cargo.lock rust-toolchain.toml contracts crates integration-tests scripts | tar -xf - -C "$REC"
++( cd "$REC" && patch -R -E -p1 -s < "$REPO/$OUT/task004-to-task005.diff" ) || fail "patch -R TASK-005 -> TASK-004 falhou"
++( cd "$REC" && shasum -a 256 -c "$REPO/evidence/task-004-r1/sources.sha256" ) > "$OUT/task004-sources.check" 2>&1 \
++  || fail "fontes da TASK-004 não reconstroem; ver $OUT/task004-sources.check"
++n_rec="$(cd "$REC" && find Cargo.toml Cargo.lock rust-toolchain.toml contracts crates integration-tests scripts/build-and-test-task-004.sh scripts/lib -type f | wc -l | tr -d ' ')"
++[ "$n_rec" = "$(wc -l < evidence/task-004-r1/sources.sha256 | tr -d ' ')" ] || fail "reconstrução da TASK-004 com arquivos extras ($n_rec)"
++pass "fontes da TASK-004 reconstruídas: $n_rec arquivos = evidence/task-004-r1/sources.sha256"
++export CARGO_TARGET_DIR="$RUN/wasm-v1"
++mkdir -p "$RUN/out-v1"
++step wasm-build-v1-rebuild "$REC" stellar contract build --locked --out-dir "$RUN/out-v1"
++for n in "${NAMES[@]}"; do
++  cmp -s "$RUN/out-v1/$n.wasm" "dist/mandate-interfaces/v1/wasm/$n.wasm" || fail "v1 recompilado difere do pacote v1: $n.wasm"
++done
++pass "v1 recompilado a partir das fontes reconstruídas = pacote v1, byte a byte"
++
++# 3. Production graphs.
++export CARGO_TARGET_DIR="$RUN/tests"
++for p in mandate-gate executor rwa-token demo-identity mandate-interfaces; do
++  step "tree-$p" . cargo tree --locked -p "$p" -e normal --target wasm32v1-none -f '{p} {f}'
++  if grep -qE 'testutils|ed25519-dalek|rand_core|integration-tests' "$OUT/logs/tree-$p.log"; then fail "$p: dependência de teste no grafo de produção"; fi
++done
++pass "grafos de produção sem testutils, ed25519-dalek, rand_core ou integration-tests"
++
++# 4. Two Wasm builds in NEW targets.
++for b in a b; do
++  export CARGO_TARGET_DIR="$RUN/wasm-$b"
++  mkdir -p "$RUN/out-$b"
++  step "wasm-build-$b" . stellar contract build --locked --out-dir "$RUN/out-$b"
++  for c in mandate-gate executor rwa-token demo-identity; do
++    grep -q "Compiling $c v" "$OUT/logs/wasm-build-$b.log" || fail "build $b não compilou $c"
++  done
++done
++mkdir -p "$OUT/wasm"; rm -f "$OUT/wasm"/*.wasm
++: > "$OUT/artifacts.txt"
++for n in "${NAMES[@]}"; do
++  cmp -s "$RUN/out-a/$n.wasm" "$RUN/out-b/$n.wasm" || fail "build não reprodutível: $n.wasm"
++  cp "$RUN/out-a/$n.wasm" "$OUT/wasm/$n.wasm"
++  printf '%s  %s  %s bytes\n' "$(shasum -a 256 "$OUT/wasm/$n.wasm" | cut -d' ' -f1)" "$n.wasm" "$(wc -c < "$OUT/wasm/$n.wasm" | tr -d ' ')" >> "$OUT/artifacts.txt"
++done
++for n in executor rwa_token demo_identity; do
++  cmp -s "$OUT/wasm/$n.wasm" "dist/mandate-interfaces/v1/wasm/$n.wasm" || fail "$n.wasm mudou na TASK-005 (só o Gate deveria mudar)"
++done
++cmp -s "$OUT/wasm/mandate_gate.wasm" dist/mandate-interfaces/v1/wasm/mandate_gate.wasm && fail "mandate_gate.wasm igual ao v1 (eventos ausentes?)"
++pass "build A = build B; só mandate_gate.wasm difere do v1 (executor, rwa_token e demo_identity idênticos)"
++
++# 5. Interface package v2.
++package_interfaces dist/mandate-interfaces/v2 "$OUT/wasm" integration-tests/abi/v2 v2 TASK-005 "local-only; pending independent review"
++st=0; diff -r integration-tests/abi/v1 integration-tests/abi/v2 > "$OUT/abi-v1-to-v2.diff" || st=$?
++[ "$st" -le 1 ] || fail "diff de ABI falhou"
++[ "$(grep -c '^> event Mandate' "$OUT/abi-v1-to-v2.diff")" = "3" ] && [ "$(grep -c '^[<>]' "$OUT/abi-v1-to-v2.diff")" = "3" ] \
++  || fail "ABI v1 -> v2 deveria acrescentar exatamente os 3 eventos; ver $OUT/abi-v1-to-v2.diff"
++pass "ABI v1 -> v2: exatamente 3 acréscimos (MandateIssued, MandateRevoked, MandateExecuted)"
++for e in MandateIssued MandateRevoked MandateExecuted; do
++  grep -q "^pub struct $e {" dist/mandate-interfaces/v2/spec/mandate_gate.rs || fail "cliente gerado v2 sem $e"
++done
++
++# 6. TASK-002 port (native).
++export CARGO_TARGET_DIR="$RUN/tests"
++export MANDATE_WASM_DIR="$REPO/$OUT/wasm"
++step task002-suite . cargo test --locked -p integration-tests --lib -- --test-threads=1
++expect_count task002-suite 51
++step task002-phase2 . cargo test --locked -p integration-tests --lib phase2:: -- --nocapture --test-threads=1
++expect_count task002-phase2 35
++P='^test [a-z0-9_:]+ \.\.\. '
++extract task002-phase2 "$P" '^(ROW|REGR|COST|DELTA|EVID|DIFF|CALL|AUTH|EXPECT|RAW) ' "$OUT/task002-ported-results.txt"
++st=0; diff evidence/task-002-remediation/results.txt "$OUT/task002-ported-results.txt" > "$OUT/task002-ported-vs-reference.diff" || st=$?
++[ "$st" -le 1 ] || fail "diff da suíte portada falhou ($st)"
++same_file "$OUT/task002-ported-vs-reference.diff" integration-tests/expected/task002-ported-vs-reference.v2.diff \
++  "suíte TASK-002 portada = referência, exceto o diff v2 fixado (T18 + custo dos eventos; deltas da atestação iguais)"
++
++# 7. TASK-004 matrix on the TASK-005 code (regression), then the TASK-005 suites.
++T4=(--test initialization --test authorization --test atomicity --test state --test journeys)
++T5=(--test events --test independence --test single_holder --test event_schema)
++step t004-native . cargo test --locked -p integration-tests "${T4[@]}" -- ::native --nocapture --test-threads=1
++expect_total t004-native 27
++step t004-wasm . cargo test --locked -p integration-tests "${T4[@]}" -- ::wasm --nocapture --test-threads=1
++expect_total t004-wasm 27
++step t005-native . cargo test --locked -p integration-tests "${T5[@]}" -- ::native --nocapture --test-threads=1
++expect_total t005-native 16
++step t005-wasm . cargo test --locked -p integration-tests "${T5[@]}" -- ::wasm --nocapture --test-threads=1
++expect_total t005-wasm 16
++step t005-plain . cargo test --locked -p integration-tests --test event_schema -- sch03 --nocapture --test-threads=1
++expect_count t005-plain 1
++step abi . cargo test --locked -p integration-tests --test abi -- --nocapture --test-threads=1
++expect_count abi 3
++step generated . cargo test --locked -p integration-tests --test generated_clients -- --nocapture --test-threads=1
++expect_count generated 2
++step resources . cargo test --locked -p integration-tests --test resources -- --nocapture --test-threads=1
++expect_count resources 1
++step resources-events . cargo test --locked -p integration-tests --test resources_events -- --nocapture --test-threads=1
++expect_count resources-events 1
++FAM='^(ROW|EVID|EVENT|CALL|AUTH|RAW|JOURNEY|ART|ABI|ABIREF|COST|RATIO|DELTA|SIZE) '
++for x in t004-native t004-wasm t005-native t005-wasm t005-plain abi generated resources resources-events; do
++  extract "$x" "$P" "$FAM" "$OUT/results-$x.txt"
++done
++# TASK-004 matrix: same ROW results as evidence/task-004-r1.
++for m in native wasm; do
++  grep '^ROW ' "evidence/task-004-r1/results-$m.txt" > "$OUT/.r1.txt"; grep '^ROW ' "$OUT/results-t004-$m.txt" > "$OUT/.r2.txt"
++  st=0; diff "$OUT/.r1.txt" "$OUT/.r2.txt" > "$OUT/t004-$m-vs-r1.diff" || st=$?
++  rm -f "$OUT/.r1.txt" "$OUT/.r2.txt"
++  [ "$st" -eq 0 ] || fail "matriz TASK-004 ($m) mudou com a TASK-005; ver $OUT/t004-$m-vs-r1.diff"
++done
++pass "matriz TASK-004: 148 ROW por modo idênticas às de evidence/task-004-r1"
++IDS5=(EV-01 EV-02 EV-03 EV-04 EV-05 EV-06 EV-07 EV-08 EV-09 EV-10 SCH-01 SCH-02 IND-01 IND-02 IND-03 IND-04 IND-05 IND-06 IND-07 IND-08 IND-09 IND-10 IND-11 IND-12 S5-01 S5-02 S5-03 S5-04 S5-05 S5-06)
++required_ids "$OUT/results-t005-native.txt" 'native(\+adv)? *' "${IDS5[@]}"
++required_ids "$OUT/results-t005-wasm.txt" 'wasm(\+adv)? *' "${IDS5[@]}"
++families "$OUT/results-t005-native.txt" ROW=75 EVENT=15 EVID=20 JOURNEY=1
++families "$OUT/results-t005-wasm.txt" ROW=75 EVENT=15 EVID=20 JOURNEY=1
++families "$OUT/results-t005-plain.txt" ROW=1 EVID=12
++families "$OUT/results-abi.txt" ART=4 ABI=41 ABIREF=8 ROW=1
++families "$OUT/results-generated.txt" ROW=2
++families "$OUT/results-resources-events.txt" COST=27 DELTA=9 SIZE=4
++norm() { grep -E '^(ROW|EVENT) ' "$1" | sed -E -e 's/^((ROW|EVENT) \| [^|]+\| )(native|wasm)([^ |]*) +\|/\1KIND\4 |/' -e 's/Error\((Context|WasmVm), MissingValue\)/Error(*, MissingValue)/g'; }
++norm "$OUT/results-t005-native.txt" > "$OUT/.n.txt"; norm "$OUT/results-t005-wasm.txt" > "$OUT/.w.txt"
++st=0; diff "$OUT/.n.txt" "$OUT/.w.txt" > "$OUT/parity-t005.diff" || st=$?
++rm -f "$OUT/.n.txt" "$OUT/.w.txt"
++[ "$st" -eq 0 ] || fail "TASK-005: Wasm diverge do nativo; ver $OUT/parity-t005.diff"
++pass "paridade TASK-005: $(grep -cE '^(ROW|EVENT) ' "$OUT/results-t005-native.txt") linhas ROW/EVENT nativas = Wasm"
++for n in "${NAMES[@]}"; do
++  h="$(grep " $n.wasm " "$OUT/artifacts.txt" | cut -d' ' -f1)"
++  grep -q "$n.wasm instalado no endereço: $h" "$OUT/results-t004-wasm.txt" || fail "$n.wasm: hash instalado difere"
++  grep -q "^$h  wasm/$n.wasm$" dist/mandate-interfaces/v2/SHA256SUMS || fail "$n.wasm: hash do pacote v2 difere"
++done
++pass "testes, pacote v2 e artifacts.txt referem os mesmos 4 artefatos"
++
++# 8. Close.
++shasum -a 256 -c "$OUT/sources.sha256" > "$OUT/sources.check" 2>&1 || fail "fontes mudaram durante a execução"
++finalize_executables
++{
++  echo "sources_sha256_digest=$(shasum -a 256 "$OUT/sources.sha256" | cut -d' ' -f1)"
++  for f in artifacts.txt task002-ported-results.txt executables.sha256 tools.sha256 abi-v1-to-v2.diff; do
++    echo "${f}_sha256=$(shasum -a 256 "$OUT/$f" | cut -d' ' -f1)"
++  done
++  for x in t004-native t004-wasm t005-native t005-wasm t005-plain abi generated resources resources-events; do
++    echo "results-$x.txt_sha256=$(shasum -a 256 "$OUT/results-$x.txt" | cut -d' ' -f1)"
++  done
++  echo "package_v1_sha256sums_sha256=$(shasum -a 256 dist/mandate-interfaces/v1/SHA256SUMS | cut -d' ' -f1)"
++  echo "package_v2_sha256sums_sha256=$(shasum -a 256 dist/mandate-interfaces/v2/SHA256SUMS | cut -d' ' -f1)"
++  echo "package_readmes_sha256=$(shasum -a 256 "$OUT/package-readmes.sha256" | cut -d' ' -f1)"
++} > "$OUT/run-manifest.txt"
++pass "resultados associados a fontes, executáveis, ferramentas e pacotes (run-manifest.txt)"
++echo "OK: todas as verificações passaram" | tee -a "$OUT/summary.txt"
+diff -ruN a/scripts/lib/evidence.sh b/scripts/lib/evidence.sh
+--- a/scripts/lib/evidence.sh	2026-12-24 19:14:49
++++ b/scripts/lib/evidence.sh	2026-12-26 17:42:33
+@@ -22,6 +22,9 @@
+   : > "$OUT/executables.sha256"
+ }
+ sanitize() { sed -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g" "$1" > "$1.tmp" && mv "$1.tmp" "$1"; }
++# record_cmd <line>: appends one command line to commands.txt with the same
++# markers as the logs (TASK-005 R3: no absolute personal path is recorded).
++record_cmd() { printf '%s\n' "$1" | sed -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g" >> "$OUT/commands.txt"; }
+ fail() { echo "FAIL: $*" | tee -a "$OUT/summary.txt"; exit 1; }
+ pass() { echo "PASS: $*" | tee -a "$OUT/summary.txt"; }
+ 
+@@ -49,7 +52,7 @@
+ # step <name> <dir> <command...>: stdout+stderr -> logs/<name>.log
+ step() {
+   local name="$1" dir="$2"; shift 2
+-  printf '%s | %s | CARGO_TARGET_DIR=%s | %s\n' "$name" "$dir" "${CARGO_TARGET_DIR:+${CARGO_TARGET_DIR#"$REPO"/}}" "$*" >> "$OUT/commands.txt"
++  record_cmd "$(printf '%s | %s | CARGO_TARGET_DIR=%s | %s' "$name" "$dir" "${CARGO_TARGET_DIR:+${CARGO_TARGET_DIR#"$REPO"/}}" "$*")"
+   if (cd "$dir" && "$@") > "$OUT/logs/$name.log" 2>&1; then
+     hash_running "$OUT/logs/$name.log" "$REPO/$dir"
+     sanitize "$OUT/logs/$name.log"; pass "$name"
+@@ -61,7 +64,7 @@
+ # step_out <name> <stdout-file> <command...>: stdout -> file (data), stderr -> logs/<name>.stderr.log
+ step_out() {
+   local name="$1" dest="$2"; shift 2
+-  printf '%s | . | stdout=%s | %s\n' "$name" "$dest" "$*" >> "$OUT/commands.txt"
++  record_cmd "$(printf '%s | . | stdout=%s | %s' "$name" "$dest" "$*")"
+   if "$@" > "$dest" 2> "$OUT/logs/$name.stderr.log"; then
+     sanitize "$OUT/logs/$name.stderr.log"; pass "$name (stdout -> $dest)"
+   else
+@@ -110,7 +113,7 @@
+ record_tools() {
+   {
+     for t in rustc cargo; do printf '%s  %s\n' "$(shasum -a 256 "$(rustup which "$t")" | cut -d' ' -f1)" "$t ($(rustup which "$t" | sed "s#$HOME#<home>#"))"; done
+-    printf '%s  %s\n' "$(shasum -a 256 "$(command -v stellar)" | cut -d' ' -f1)" "stellar ($(command -v stellar))"
++    printf '%s  %s\n' "$(shasum -a 256 "$(command -v stellar)" | cut -d' ' -f1)" "stellar ($(command -v stellar | sed "s#$HOME#<home>#"))"
+   } > "$OUT/tools.sha256"
+   pass "ferramentas registradas (tools.sha256)"
+ }
+@@ -154,4 +157,60 @@
+     pass "pacote $ver criado em $dest ($(wc -l < "$tmp/SHA256SUMS" | tr -d ' ') arquivos)"
+   fi
+   rm -rf "$tmp"
++}
++
++# --- TASK-005 R3 -------------------------------------------------------------
++# git_here <args>: Git restricted to THIS tree. An inherited GIT_DIR,
++# GIT_WORK_TREE, GIT_INDEX_FILE or GIT_COMMON_DIR is ignored, and the search
++# never climbs above $REPO (GIT_CEILING_DIRECTORIES), so a copy made inside
++# another checkout is never attributed that checkout's commit.
++git_here() {
++  (cd "$REPO" && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR \
++    GIT_CEILING_DIRECTORIES="$(dirname "$REPO")" GIT_OPTIONAL_LOCKS=0 git "$@")
++}
++# tree_identity: identification lines for versions.txt (review R2 §5.1). Only
++# a Git checkout whose top level IS $REPO is identified by its commit, with
++# the state of its working tree; anything else is identified by content only
++# (sources.sha256), never by another tree's commit.
++tree_identity() {
++  local top
++  top="$(git_here rev-parse --show-toplevel 2>/dev/null || true)"
++  if [ -n "$top" ] && [ "$(cd "$top" && pwd -P)" = "$(cd "$REPO" && pwd -P)" ]; then
++    echo "tree_source=git-checkout"
++    echo "commit_base=$(git_here rev-parse --verify -q HEAD || echo none)"
++    echo "branch=$(git_here rev-parse --abbrev-ref HEAD 2>/dev/null || echo none)"
++    if [ -z "$(git_here status --porcelain --untracked-files=normal 2>/dev/null)" ]; then
++      echo "worktree_state=clean"
++    else
++      echo "worktree_state=modified (uncommitted changes on top of commit_base)"
++    fi
++  else
++    echo "tree_source=not-a-git-checkout"
++    echo "commit_base=none"
++    echo "branch=none"
++    echo "worktree_state=unknown (identified by sources.sha256 only)"
++  fi
++}
++# check_pinned <manifest> <dir> <prefix> <translated> <check-output>
++# Same as `cd <dir> && shasum -a 256 -c <manifest>`, with one exception: a file
++# sanitized in TASK-005 R3 is accepted only with its exact sanitized SHA-256,
++# and only where the manifest pins its ORIGINAL SHA-256. The map
++# ($SANITIZATION_MAP: original, sanitized, repository path = <prefix><path>)
++# is distributed; the private originals are not (scripts/verify-sanitization.sh
++# checks the correspondence offline when they are available). The historical
++# manifest is never rewritten; the translated copy <translated> is kept as
++# evidence. Sets PINNED_TRANSLATED to the number of translated lines.
++SANITIZATION_MAP="integration-tests/expected/sanitization-r3.map"
++check_pinned() {
++  local man="$1" dir="$2" pre="$3" tr="$4" chk="$5" st=0
++  [ -f "$REPO/$SANITIZATION_MAP" ] || fail "mapa de sanitização ausente: $SANITIZATION_MAP"
++  awk -v pre="$pre" '
++    FNR == NR { if ($0 !~ /^#/ && NF == 3) m[$1 " " $3] = $2; next }
++    { h = substr($0, 1, 64); p = substr($0, 67); k = h " " pre p
++      if (k in m) { print m[k] "  " p; n++ } else print }
++    END { print n + 0 > "/dev/stderr" }' "$REPO/$SANITIZATION_MAP" "$man" > "$REPO/$tr" 2> "$REPO/$tr.count" \
++    || fail "tradução de $man pelo mapa de sanitização"
++  PINNED_TRANSLATED="$(cat "$REPO/$tr.count")"; rm -f "$REPO/$tr.count"
++  ( cd "$dir" && shasum -a 256 -c "$REPO/$tr" ) > "$REPO/$chk" 2>&1 || st=$?
++  return "$st"
+ }
+diff -ruN a/scripts/lib/make-task004-to-task005-diff.sh b/scripts/lib/make-task004-to-task005-diff.sh
+--- a/scripts/lib/make-task004-to-task005-diff.sh	1969-12-31 21:00:00
++++ b/scripts/lib/make-task004-to-task005-diff.sh	2026-12-25 11:39:47
+@@ -0,0 +1,19 @@
++#!/usr/bin/env bash
++# Writes evidence/task-005-r1/task004-to-task005.diff: the complete change from
++# the TASK-004 sources (as recorded in evidence/task-004-r1/sources.sha256) to
++# the current tree, for `patch -p1` (and `patch -R -p1` to go back).
++# Usage: scripts/lib/make-task004-to-task005-diff.sh <dir-with-the-TASK-004-sources>
++set -euo pipefail
++REPO="$(cd "$(dirname "$0")/../.." && pwd)"
++OLD="$(cd "$1" && pwd)"
++( cd "$OLD" && shasum -a 256 -c "$REPO/evidence/task-004-r1/sources.sha256" > /dev/null ) || { echo "fonte TASK-004 não confere com evidence/task-004-r1/sources.sha256" >&2; exit 1; }
++TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
++mkdir -p "$TMP/a" "$TMP/b"
++( cd "$OLD" && find Cargo.toml Cargo.lock rust-toolchain.toml contracts crates integration-tests scripts -type f ! -path '*/target/*' ! -path '*/test_snapshots/*' | tar -cf - -T - ) | tar -xf - -C "$TMP/a"
++( cd "$REPO" && find Cargo.toml Cargo.lock rust-toolchain.toml contracts crates integration-tests scripts -type f ! -path '*/target/*' ! -path '*/test_snapshots/*' ! -path 'scripts/reproduce-task-002.sh' | tar -cf - -T - ) | tar -xf - -C "$TMP/b"
++# reproduce-task-002.sh is not part of the TASK-004 build sources; keep the old copy on both sides.
++[ -f "$TMP/a/scripts/reproduce-task-002.sh" ] && cp "$TMP/a/scripts/reproduce-task-002.sh" "$TMP/b/scripts/reproduce-task-002.sh"
++mkdir -p "$REPO/evidence/task-005-r1"
++st=0; ( cd "$TMP" && diff -ruN a b ) > "$REPO/evidence/task-005-r1/task004-to-task005.diff" || st=$?
++[ "$st" -le 1 ] || { echo "diff falhou ($st)" >&2; exit 1; }
++echo "evidence/task-005-r1/task004-to-task005.diff: $(grep -c '^diff -ruN' "$REPO/evidence/task-005-r1/task004-to-task005.diff") arquivos"
+diff -ruN a/scripts/lib/sanitize_apply.py b/scripts/lib/sanitize_apply.py
+--- a/scripts/lib/sanitize_apply.py	1969-12-31 21:00:00
++++ b/scripts/lib/sanitize_apply.py	2026-12-26 17:40:56
+@@ -0,0 +1,40 @@
++"""TASK-005 R3: applies an ordered list of literal replacement rules to a file.
++
++The rules file is NOT distributed. Its "from" literals are exactly the private
++content removed from the distribution (personal paths, local user name, names
++of other projects, private report file names, local session paths). Only the
++rule ids, their categories and the neutral markers ("to") are documented, in
++docs/TASK-005-R3-SANITIZATION.md.
++
++Usage:
++  python3 -I scripts/lib/sanitize_apply.py <rules.json> <src> <dst>
++
++Writes <dst> and prints one line "<rule-id>=<replacements>" per rule that
++matched. Deterministic: rules are applied in file order, each one to the
++output of the previous one, on the UTF-8 text, with no other change (line
++endings and the final newline are kept).
++"""
++import json
++import sys
++
++
++def main():
++    rules_path, src, dst = sys.argv[1:4]
++    with open(rules_path, encoding="utf-8") as f:
++        rules = json.load(f)
++    assert rules.get("version") == 1, "versão de regras não suportada"
++    with open(src, encoding="utf-8", newline="") as f:
++        text = f.read()
++    counts = []
++    for r in rules["rules"]:
++        n = text.count(r["from"])
++        if n:
++            text = text.replace(r["from"], r["to"])
++            counts.append(f'{r["id"]}={n}')
++    with open(dst, "w", encoding="utf-8", newline="") as f:
++        f.write(text)
++    print(" ".join(counts))
++
++
++if __name__ == "__main__":
++    main()
+diff -ruN a/scripts/run-task-004-on-reconstructed.sh b/scripts/run-task-004-on-reconstructed.sh
+--- a/scripts/run-task-004-on-reconstructed.sh	1969-12-31 21:00:00
++++ b/scripts/run-task-004-on-reconstructed.sh	2026-12-26 17:43:45
+@@ -0,0 +1,67 @@
++#!/usr/bin/env bash
++# TASK-005 R1 (review condition "complete the reproduction"): rebuilds the
++# TASK-004 tree from the current one with
++#   patch -R -E -p1 evidence/task-005-r1/task004-to-task005.diff
++# checks it against evidence/task-004-r1/sources.sha256, and runs the COMPLETE
++# scripts/build-and-test-task-004.sh inside that reconstructed tree (new build
++# root, its own targets, offline). Every result file must be byte-identical to
++# the official TASK-004 R1 evidence (evidence/task-004-r1).
++# R3 (review R2 §5.1): the reconstructed tree is NOT a Git checkout of any
++# commit. The TASK-004 script runs with Git confined to that tree (inherited
++# GIT_DIR/GIT_WORK_TREE removed, GIT_CEILING_DIRECTORIES = build root), so its
++# versions.txt carries empty commit_base/branch instead of another tree's
++# commit; tree-identity.txt identifies the reconstruction by content. The inner
++# commands.txt is sanitized with the same markers as the logs.
++# Output: evidence/task-005-r1/task004-reconstructed/.
++set -euo pipefail
++REPO="$(cd "$(dirname "$0")/.." && pwd)"
++cd "$REPO"
++OUT="evidence/task-005-r1/task004-reconstructed"
++# shellcheck source=lib/evidence.sh
++. scripts/lib/evidence.sh
++mkdir -p "$OUT"
++ev_init
++new_run_root task004rec
++COPY="$RUN/tree"
++mkdir -p "$COPY"
++[ -s evidence/task-005-r1/task004-to-task005.diff ] || fail "evidence/task-005-r1/task004-to-task005.diff ausente"
++tar --exclude=target --exclude=test_snapshots -cf - Cargo.toml Cargo.lock rust-toolchain.toml contracts crates integration-tests scripts | tar -xf - -C "$COPY"
++( cd "$COPY" && patch -R -E -p1 -s < "$REPO/evidence/task-005-r1/task004-to-task005.diff" ) || fail "patch -R falhou"
++( cd "$COPY" && shasum -a 256 -c "$REPO/evidence/task-004-r1/sources.sha256" ) > "$OUT/sources.check" 2>&1 || fail "árvore TASK-004 não reconstrói"
++pass "árvore TASK-004 reconstruída: $(grep -c ': OK$' "$OUT/sources.check") arquivos = evidence/task-004-r1/sources.sha256"
++# Inputs the TASK-004 script reads (frozen or historical, never rewritten).
++mkdir -p "$COPY/evidence" "$COPY/dist/mandate-interfaces" "$COPY/reference" "$COPY/evidence/task-002-remediation" "$COPY/evidence/task-004"
++tar --exclude=target --exclude=test_snapshots -cf - reference/task-002-native | tar -xf - -C "$COPY"
++cp -R evidence/historical "$COPY/evidence/"
++cp -R evidence/task-004/wasm "$COPY/evidence/task-004/"
++cp evidence/task-002-remediation/results.txt "$COPY/evidence/task-002-remediation/"
++cp -R dist/mandate-interfaces/v1 "$COPY/dist/mandate-interfaces/"
++{
++  echo "tree_source=reconstructed-task-004-sources (patch -R -E -p1 evidence/task-005-r1/task004-to-task005.diff; not a Git checkout)"
++  echo "task004_sources_sha256_digest=$(shasum -a 256 evidence/task-004-r1/sources.sha256 | cut -d' ' -f1)"
++  echo "task004_to_task005_diff_sha256=$(shasum -a 256 evidence/task-005-r1/task004-to-task005.diff | cut -d' ' -f1)"
++  echo "inner_git=confined (GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE/GIT_COMMON_DIR unset; GIT_CEILING_DIRECTORIES=<build root>)"
++  echo "inner_versions_commit_base=empty by design (no commit is attributed to the reconstructed tree)"
++  tree_identity | sed 's/^/outer_/'
++} > "$OUT/tree-identity.txt"
++record_cmd "$(printf '%s | %s | %s' task004-script "${COPY#"$REPO"/}" "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR GIT_CEILING_DIRECTORIES=<build root> bash scripts/build-and-test-task-004.sh")"
++if ( cd "$COPY" && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR GIT_CEILING_DIRECTORIES="$RUN" \
++     bash scripts/build-and-test-task-004.sh ) > "$OUT/logs/task004-script.log" 2>&1; then
++  pass "scripts/build-and-test-task-004.sh completo na árvore reconstruída: saída 0"
++else
++  st=$?; sanitize "$OUT/logs/task004-script.log"; cp -R "$COPY/evidence/task-004-r1" "$OUT/evidence" 2>/dev/null || true
++  fail "script da TASK-004 falhou na árvore reconstruída (status $st); ver $OUT/logs/task004-script.log"
++fi
++sanitize "$OUT/logs/task004-script.log"
++rm -rf "$OUT/evidence"; cp -R "$COPY/evidence/task-004-r1" "$OUT/evidence"
++# The TASK-004 evidence.sh records commands unsanitized: same markers here
++# (the reconstructed tree is the inner <repo>).
++sed -e "s#$COPY#<repo>#g" "$OUT/evidence/commands.txt" > "$OUT/evidence/commands.txt.tmp" && mv "$OUT/evidence/commands.txt.tmp" "$OUT/evidence/commands.txt"
++sanitize "$OUT/evidence/commands.txt"
++grep -q '^commit_base=$' "$OUT/evidence/versions.txt" || fail "versions.txt interno atribui um commit à árvore reconstruída"
++pass "árvore reconstruída sem commit atribuído (versions.txt interno: commit_base vazio; ver tree-identity.txt)"
++for f in artifacts.txt results-native.txt results-wasm.txt abi.txt generated-clients.txt costs.txt task002-ported-results.txt task002-ported-vs-reference.diff sources.sha256; do
++  same_file "$OUT/evidence/$f" "evidence/task-004-r1/$f" "reconstruída: $f idêntico ao oficial da TASK-004 R1"
++done
++grep -E '^PASS: .*(passed|paridade|pacote v1)' "$OUT/evidence/summary.txt" > "$OUT/inner-summary.txt" || fail "resumo interno vazio"
++echo "OK: todas as verificações passaram" | tee -a "$OUT/summary.txt"
+diff -ruN a/scripts/verify-sanitization.sh b/scripts/verify-sanitization.sh
+--- a/scripts/verify-sanitization.sh	1969-12-31 21:00:00
++++ b/scripts/verify-sanitization.sh	2026-12-26 17:42:52
+@@ -0,0 +1,42 @@
++#!/usr/bin/env bash
++# TASK-005 R3: offline check of the correspondence between the private
++# originals and the sanitized files of this tree.
++#
++# Usage: scripts/verify-sanitization.sh <private-dir>
++#   <private-dir> holds originals/<repository-path> and rules.json. It is kept
++#   outside any repository and is never distributed.
++#
++# For every line of integration-tests/expected/sanitization-r3.map:
++#   1. originals/<path> has the ORIGINAL SHA-256 of the map;
++#   2. scripts/lib/sanitize_apply.py with rules.json turns it into a file with
++#      the SANITIZED SHA-256 of the map;
++#   3. <path> in this tree has that same SANITIZED SHA-256.
++# rules.json must have the SHA-256 recorded in the map header. Nothing is
++# written to the tree; no content of the originals is printed.
++set -euo pipefail
++REPO="$(cd "$(dirname "$0")/.." && pwd)"
++cd "$REPO"
++[ $# -eq 1 ] && [ -d "$1/originals" ] && [ -f "$1/rules.json" ] || { echo "uso: $0 <diretório-privado com originals/ e rules.json>" >&2; exit 2; }
++PRIV="$(cd "$1" && pwd)"
++MAP=integration-tests/expected/sanitization-r3.map
++want="$(sed -n 's/^# rules_sha256=\([0-9a-f]\{64\}\).*/\1/p' "$MAP")"
++[ "$(shasum -a 256 "$PRIV/rules.json" | cut -d' ' -f1)" = "$want" ] || { echo "FAIL: rules.json difere do registrado no mapa" >&2; exit 1; }
++TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
++n=0; bad=0
++while read -r orig san path; do
++  case "$orig" in '#'*|'') continue ;; esac
++  n=$((n + 1))
++  if [ "$(shasum -a 256 "$PRIV/originals/$path" 2>/dev/null | cut -d' ' -f1)" != "$orig" ]; then
++    echo "FAIL: original diverge do mapa: $path"; bad=$((bad + 1)); continue
++  fi
++  python3 -I scripts/lib/sanitize_apply.py "$PRIV/rules.json" "$PRIV/originals/$path" "$TMP/out" > /dev/null
++  if [ "$(shasum -a 256 "$TMP/out" | cut -d' ' -f1)" != "$san" ]; then
++    echo "FAIL: regras não reproduzem o sanitizado: $path"; bad=$((bad + 1)); continue
++  fi
++  if [ "$(shasum -a 256 "$path" 2>/dev/null | cut -d' ' -f1)" != "$san" ]; then
++    echo "FAIL: arquivo da árvore diverge do sanitizado: $path"; bad=$((bad + 1)); continue
++  fi
++  echo "OK: $path"
++done < "$MAP"
++[ "$bad" -eq 0 ] && [ "$n" -gt 0 ] || { echo "FAIL: $bad de $n correspondências"; exit 1; }
++echo "OK: $n de $n arquivos sanitizados correspondem aos originais privados (regras $want)"

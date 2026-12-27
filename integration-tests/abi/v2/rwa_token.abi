@@ -1,0 +1,22 @@
+error FungibleTokenError { InsufficientBalance = 100, InsufficientAllowance = 101, InvalidLiveUntilLedger = 102, LessThanZero = 103, MathOverflow = 104, UnsetMetadata = 105, ExceededCap = 106, InvalidCap = 107, CapNotSet = 108, SACNotSet = 109, SACAddressMismatch = 110, SACMissingFnParam = 111, SACInvalidFnParam = 112, UserNotAllowed = 113, UserBlocked = 114 }
+error PausableError { EnforcedPause = 1000, ExpectedPause = 1001 }
+error RWAError { InsufficientBalance = 300, LessThanZero = 301, AddressFrozen = 302, InsufficientFreeTokens = 303, IdentityVerificationFailed = 304, ComplianceNotSet = 307, OnchainIdNotSet = 308, VersionNotSet = 309, ClaimTopicsAndIssuersNotSet = 310, IdentityRegistryStorageNotSet = 311, IdentityVerifierNotSet = 312, IdentityMismatch = 313, BatchSizeMismatch = 314 }
+error TokenError { InvalidAmount = 4001, InvalidConfig = 4002 }
+event Approve topics [approve] params [owner: Address @topic, spender: Address @topic, amount: i128 @data, live_until_ledger: u32 @data] data map
+event ComplianceSet topics [compliance_set] params [compliance: Address @topic] data map
+event IdentityVerifierSet topics [identity_verifier_set] params [identity_verifier: Address @topic] data map
+event Mint topics [mint] params [to: Address @topic, amount: i128 @data] data map
+event Transfer topics [transfer] params [from: Address @topic, to: Address @topic, amount: i128 @data] data single-value
+fn __constructor(issuer: Address, compliance: Address, identity: Address, decimals: u32, name: String, symbol: String) -> ()
+fn allowance(owner: Address, spender: Address) -> i128
+fn approve(owner: Address, spender: Address, amount: i128, live_until_ledger: u32) -> ()
+fn balance(owner: Address) -> i128
+fn compliance() -> Address
+fn decimals() -> u32
+fn identity_verifier() -> Address
+fn issuer() -> Address
+fn mint(to: Address, amount: i128) -> ()
+fn name() -> String
+fn symbol() -> String
+fn total_supply() -> i128
+fn transfer_from(spender: Address, from: Address, to: Address, amount: i128) -> ()

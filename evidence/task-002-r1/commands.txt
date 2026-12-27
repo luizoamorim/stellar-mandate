@@ -1,0 +1,6 @@
+build | reference/task-002-native | CARGO_TARGET_DIR=target/runs/task002-20261225T145042Z-35933-2719/ref | cargo build --locked --lib
+suite | reference/task-002-native | CARGO_TARGET_DIR=target/runs/task002-20261225T145042Z-35933-2719/ref | cargo test --locked --lib -- --test-threads=1
+original16 | reference/task-002-native | CARGO_TARGET_DIR=target/runs/task002-20261225T145042Z-35933-2719/ref | cargo test --locked --lib -- --test-threads=1 tests:: signed::
+signed6 | reference/task-002-native | CARGO_TARGET_DIR=target/runs/task002-20261225T145042Z-35933-2719/ref | cargo test --locked --lib signed:: -- --nocapture --test-threads=1
+phase2 | reference/task-002-native | CARGO_TARGET_DIR=target/runs/task002-20261225T145042Z-35933-2719/ref | cargo test --locked --lib phase2:: -- --nocapture --test-threads=1
+spike-rerun | spikes/task-002-a9h | CARGO_TARGET_DIR=target/runs/task002-20261225T145042Z-35933-2719/spike | cargo test --locked --lib -- --nocapture --test-threads=1

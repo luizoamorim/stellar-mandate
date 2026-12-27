@@ -1,0 +1,90 @@
+ROW | EV-01     | wasm           | issue sem emissor (negativa)                                       | Auth(issuer)
+EVENT | EV-01  | wasm           | negativa: nenhum evento confirmado                           | []
+ROW | EV-01     | wasm           | issue válido do id 3                                               | Ok
+EVENT | EV-01  | wasm           | um mandate_issued {v, expires}                               | [Issued { id: 3, v: 1, expires: 2000 }]
+ROW | EV-01     | wasm           | reemissão do id 3 (AlreadyIssued)                                  | Gate::AlreadyIssued
+EVENT | EV-01  | wasm           | reemissão rejeitada: nenhum evento                           | []
+ROW | EV-02     | wasm           | terceiro (emissor) tenta revogar                                   | Auth(holder)
+EVENT | EV-02  | wasm           | negativa: nenhum evento                                      | []
+ROW | EV-02     | wasm           | titular revoga o id 2 (seq 1)                                      | Ok
+EVENT | EV-02  | wasm           | um mandate_revoked {v, seq}                                  | [Revoked { id: 2, v: 1, seq: 1 }]
+ROW | EV-02     | wasm           | revogação repetida (idempotente)                                   | Ok
+EVENT | EV-02  | wasm           | revogação repetida: nenhum evento                            | []
+ROW | EV-02     | wasm           | revoke de id ausente                                               | Gate::UnknownMandate
+EVENT | EV-02  | wasm           | negativa: nenhum evento                                      | []
+ROW | EV-03     | wasm           | agente incorreto                                                   | Auth(nova)
+EVENT | EV-03  | wasm           | agente incorreto: nenhum evento confirmado                   | []
+ROW | EV-03     | wasm           | sem autorização do agente                                          | Auth(nova)
+EVENT | EV-03  | wasm           | sem autorização do agente: nenhum evento confirmado          | []
+ROW | EV-03     | wasm           | acima do cap                                                       | Gate::CapExceeded
+EVENT | EV-03  | wasm           | acima do cap: nenhum evento                                  | []
+ROW | EV-03     | wasm           | execute válido (Nova, id 1, 50)                                    | Ok
+EVENT | EV-03  | wasm           | um mandate_executed {v, seq_after, amount}                   | [Executed { id: 1, v: 1, seq_after: 1, amount: 50 }]
+EVID | EV-03     | wasm           | ordem confirmada: [("gate", "mandate_executed"), ("token", "transfer")]
+ROW | EV-04     | wasm           | SP-8a: execute conclui, raiz falha depois                          | Caller(#777)
+EVENT | EV-04  | wasm           | SP-8a: nenhum evento confirmado                              | []
+EVID | EV-04     | wasm           | eventos de contrato em chamadas falhas (não confirmados): 2
+ROW | EV-04     | wasm           | retry com a MESMA entrada                                          | Ok
+EVENT | EV-04  | wasm           | retry: exatamente um evento                                  | [Executed { id: 1, v: 1, seq_after: 1, amount: 50 }]
+ROW | EV-05     | wasm           | SP-8b: sub-chamada falha, raiz confirma Ok(false)                  | Ok
+EVENT | EV-05  | wasm           | SP-8b: nenhum evento do Gate confirmado                      | []
+ROW | EV-05     | wasm           | retry com a MESMA entrada                                          | Ok
+EVENT | EV-05  | wasm           | retry: exatamente um evento                                  | [Executed { id: 2, v: 1, seq_after: 1, amount: 50 }]
+EVID | EV-06     | wasm           | indexador: 7 eventos; id1 [Issued { id: 1, v: 1, expires: 1000 }, Executed { id: 1, v: 1, seq_after: 1, amount: 50 }, Executed { id: 1, v: 1, seq_after: 2, amount: 20 }]; id2 [Issued { id: 2, v: 1, expires: 1000 }, Executed { id: 2, v: 1, seq_after: 1, amount: 30 }, Executed { id: 2, v: 1, seq_after: 2, amount: 70 }, Revoked { id: 2, v: 1, seq: 2 }]; soma executada 170 = saldo do destinatário = consumo da allowance
+ROW | EV-06     | wasm           | duas ordens de agentes distintos: filtro por id e reconciliação com State | Ok
+ROW | EV-07     | wasm           | paginação (3 por página) e deduplicação por transação              | Ok
+ROW | EV-09     | wasm           | eventos do token e eligibility_changed preservados; created sem evento | Ok
+EVID | EV-08     | wasm           | mandate_issued tópicos=[mandate_issued, id] dados=["expires", "v"]
+EVID | EV-08     | wasm           | mandate_executed tópicos=[mandate_executed, id] dados=["amount", "seq_after", "v"]
+EVID | EV-08     | wasm           | mandate_revoked tópicos=[mandate_revoked, id] dados=["seq", "v"]
+ROW | EV-08     | wasm           | dados mínimos: sem endereços; tópicos [nome, id]; campo v          | Ok
+ROW | IND-01    | wasm           | partes elegíveis, sem assinatura do agente                         | Auth(nova)
+ROW | IND-01    | wasm           | emissor/admin assina a tupla no lugar do agente                    | Auth(nova)
+ROW | IND-02    | wasm           | assinatura válida, destinatário inelegível                         | Identity(#1 NotEligible)
+ROW | IND-02    | wasm           | elegibilidade restaurada: a MESMA entrada continua válida          | Ok
+ROW | IND-03    | wasm           | titular inelegível: transferência delegada barrada                 | Identity(#1 NotEligible)
+ROW | IND-03    | wasm           | titular inelegível ainda revoga o próprio mandato                  | Ok
+ROW | IND-03    | wasm           | titular inelegível ainda emite mandato (titular + emissor)         | Ok
+ROW | IND-03    | wasm           | elegibilidade do titular restaurada: mesma entrada                 | Ok
+ROW | IND-04    | wasm           | agente sem registro de elegibilidade executa                       | Ok
+ROW | IND-05    | wasm           | emissor não revoga mandato do titular                              | Auth(holder)
+ROW | IND-05    | wasm           | emissor sozinho não emite mandato                                  | Auth(holder)
+ROW | IND-05    | wasm           | emissão de unidades a conta inelegível (privilégio sujeito à identidade) | Identity(#1 NotEligible)
+ROW | IND-06    | wasm           | revogado + partes elegíveis: Revoked (elegibilidade não reabre)    | Gate::Revoked
+ROW | IND-06    | wasm           | o outro mandato continua                                           | Ok
+ROW | IND-07    | wasm           | mandato vencido, partes elegíveis                                  | Gate::Expired
+ROW | IND-08    | wasm           | limite acumulado: 120 de 200                                       | Ok
+ROW | IND-08    | wasm           | destinatário inelegível no meio da série                           | Identity(#1 NotEligible)
+ROW | IND-09    | wasm           | mesma entrada (seq 1) após restaurar: +80 = cap exato              | Ok
+ROW | IND-08    | wasm           | acima do limite acumulado (+1)                                     | Gate::CapExceeded
+ROW | IND-09    | wasm           | seq antiga no mandato já no cap: o cap é verificado antes          | Gate::CapExceeded
+ROW | IND-09    | wasm           | sequência antiga (seq 0 com State.seq = 1), cap livre              | Auth(ember)
+EVID | IND-10    | wasm           | live_until: Grant(1)=18280 State(1)=18280 (mandato, Gate); Eligible(payee)=535690 (identidade)
+ROW | IND-10    | wasm           | LOCAL: após o TTL do mandato, State preservado e elegibilidade viva | Ok
+ROW | IND-11    | wasm           | token não exporta a operação privilegiada forced_transfer          | Error(WasmVm, MissingValue)
+ROW | IND-11    | wasm           | token não exporta a operação privilegiada recover_balance          | Error(WasmVm, MissingValue)
+ROW | IND-11    | wasm           | token não exporta a operação privilegiada burn                     | Error(WasmVm, MissingValue)
+ROW | IND-11    | wasm           | token não exporta a operação privilegiada pause                    | Error(WasmVm, MissingValue)
+ROW | IND-11    | wasm           | token não exporta a operação privilegiada set_address_frozen       | Error(WasmVm, MissingValue)
+ROW | IND-11    | wasm           | token não exporta a operação privilegiada set_compliance           | Error(WasmVm, MissingValue)
+ROW | IND-11    | wasm           | token não exporta a operação privilegiada set_identity_verifier    | Error(WasmVm, MissingValue)
+ROW | IND-11    | wasm           | Gate não exporta set_config                                        | Error(WasmVm, MissingValue)
+ROW | IND-11    | wasm           | Gate não exporta set_executor                                      | Error(WasmVm, MissingValue)
+ROW | IND-11    | wasm           | Gate não exporta unrevoke                                          | Error(WasmVm, MissingValue)
+ROW | IND-11    | wasm           | Gate não exporta upgrade                                           | Error(WasmVm, MissingValue)
+ROW | IND-12    | wasm           | política direta: token não exporta transfer                        | Error(WasmVm, MissingValue)
+ROW | IND-12    | wasm           | política delegada: outro spender (allowance e partes elegíveis)    | Gate::WrongSpender
+ROW | IND-12    | wasm           | política delegada: Executor + mandato + agente                     | Ok
+ROW | IND-12    | wasm           | transferência direta (Standard) num token fixture                  | Gate::UnsupportedKind
+ROW | IND-11    | wasm           | forced_transfer (Forced) num token fixture                         | Gate::UnsupportedKind
+ROW | IND-11    | wasm           | recover_balance (Recovery) num token fixture                       | Gate::UnsupportedKind
+ROW | S5-01     | wasm           | titular único: supply 1000 MDA, allowance 400, cap 200 por mandato | Ok
+ROW | S5-02     | wasm           | id 1 seq 0: move 120                                               | Ok
+ROW | S5-02     | wasm           | id 2 seq 0: move 150                                               | Ok
+ROW | S5-02     | wasm           | id 1 seq 1: move 80                                                | Ok
+ROW | S5-03     | wasm           | Nova +1 acima do cap acumulado (allowance restante 50)             | Gate::CapExceeded
+ROW | S5-02     | wasm           | id 2 seq 1: move 50 (esgota cap e allowance)                       | Ok
+ROW | S5-03     | wasm           | terceiro mandato com cap livre: allowance 400 esgotada             | Token(#101 InsufficientAllowance)
+ROW | S5-04     | wasm           | titular revoga o id 2 (cap já esgotado)                            | Ok
+JOURNEY | S5 | wasm           | titular=600 destinatário=400 allowance=0 supply=1000 spent=200/200/0 seq=2/2/0 revogado=id2 eventos=8 (soma executada 400)
+ROW | S5-05     | wasm           | reconciliação: eventos = State = saldos = allowance; supply 1000   | Ok
