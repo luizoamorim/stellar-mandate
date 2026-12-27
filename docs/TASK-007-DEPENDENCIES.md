@@ -12,6 +12,14 @@ Fontes: decisões do coordenador na abertura da R1; revisão independente do Cod
 
 Resumo (após a TASK-004): 27 itens. São **5 decididos** (D-01, D-03, D-08, D-10 e A-02, agora entregue), **5 entregues pela TASK-004 em revisão** (A-01, A-03, A-04, A-06 parcial, A-08), **14 recomendados** e **3 pendentes** (A-05, A-07, C-01). A integração acrescentou 6 bloqueios (I-01, I-02, I-03, R-04, E-01 e P2-ONLINE), além do P2-IDENTITIES, que já existia.
 
+## 0000. Remediação I-04 (27/12/2026, branch `fix/task-007-i04-recovery`) · prevalece sobre §000 para I-04
+
+Somente I-04 mudou; o restante de §000 vale como está. Detalhes em [TASK-007-I04-RECOVERY.md](TASK-007-I04-RECOVERY.md).
+
+| ID | Estado | O que a remediação fez | O que ainda depende de quem |
+| --- | --- | --- | --- |
+| I-04 | Aberto, **ainda bloqueio explícito dos uploads**; pendência do Codex B corrigida offline, aguardando revisão | Reconhecimento vinculado à tentativa (run, passo, tentativa, início, hash; `binding: attempt/v1`); uma tentativa nova do mesmo passo nunca herda reconhecimento, e um `RUN_ID` repetido não a cobre (exige token da tentativa); entradas antigas (run, passo) não cobrem nada; avaliação na criação, na retomada **e antes de cada escrita**. Marcador durável `submission` (`not_started` → `started` antes de iniciar a CLI): interrupção antes dele é comprovadamente inofensiva e repetida, depois dele é incerta. `deploy abandon` (o run nunca mais retoma nem escreve, sem resolver nada) e `deploy uncertain` (tokens). Schema aceita a observação `NOT_FOUND` de uma tentativa `unknown` | **Codex B:** revisar. **Coordenação:** decidir se I-04 sai de `blocked_by` dos uploads. **I-04-W (rede):** caminho de submissão que grave a janela de validade antes do envio; sem ele, `not_submitted` continua inalcançável e uma tentativa sem hash ou sem resposta terminal só sai por abandono e novo namespace |
+
 ## 000. Estado após a Fase 2 R3 (26/12/2026) · prevalece sobre §00 e as tabelas abaixo
 
 A R3 alterou somente F-03 (F-03-R2), I-04 (limite de `running` interrompido) e a referência histórica ao R-04 no comentário do plano e do mapa de erros. O restante da tabela é o estado da R2, preservado. Detalhes em [TASK-007-PHASE-2-R3-REPORT.md](TASK-007-PHASE-2-R3-REPORT.md).

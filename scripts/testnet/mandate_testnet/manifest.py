@@ -5,8 +5,12 @@ Step lifecycle:
                        -> failed          (command failed and could not have
                                            submitted: offline/read step, or the
                                            binary never started)
-            running (found on resume) -> unknown   (network write: reconcile)
-                                      -> pending   (offline / read-only: rerun)
+            running (found on resume) -> unknown   (network write whose attempt
+                                                    may have been submitted:
+                                                    reconcile)
+                                      -> pending   (offline / read-only, or a
+                                                    write attempt durably marked
+                                                    submission=not_started: rerun)
     unknown -> succeeded       reconcile: confirmed in a ledger, result success
             -> failed_onchain  reconcile: confirmed in a ledger, result failure
             -> pending         reconcile: provably never submitted
@@ -14,7 +18,12 @@ Step lifecycle:
 
 Every attempt is kept in `attempts_log` (R1, P0 "manifest"): start/finish,
 exit code, transaction hash when the CLI printed one, and how an uncertain
-outcome was resolved.
+outcome was resolved. Write attempts also carry `submission` (not_started ->
+started, persisted before the CLI is spawned; I-04 recovery).
+
+`acknowledged_unknown` (binding attempt/v1) names the exact attempts of OTHER
+runs this run proceeded despite; `abandoned` marks a run that never writes or
+resumes again (it resolves nothing).
 """
 
 from __future__ import annotations
@@ -218,6 +227,12 @@ def validate(
         if status in ("unknown", "failed_onchain") and s.get("network") == "write":
             if not s.get("attempts_log"):
                 problems.append(f"{s['id']}: {status} without an attempt record")
+        for a in s.get("attempts_log") or []:
+            sub = a.get("submission")
+            if sub is not None and (s.get("network") != "write" or sub not in ("not_started", "started")):
+                problems.append(f"{s.get('id')}: attempt {a.get('attempt')} has an invalid submission marker {sub!r}")
+            elif sub == "not_started" and a.get("tx_hash"):
+                problems.append(f"{s.get('id')}: attempt {a.get('attempt')} has a printed hash but submission=not_started")
         if status == "failed_onchain":
             outs = s.get("outputs") or {}
             if not (outs.get("tx_hash") and outs.get("ledger")):
@@ -232,6 +247,13 @@ def validate(
                     problems.append(f"{s['id']}: succeeded but required output {key} missing")
         seen[s.get("id")] = s
 
+    for ack in manifest.get("acknowledged_unknown") or []:
+        if ack.get("run_id") == manifest.get("run_id"):
+            problems.append("acknowledged_unknown names this run itself")
+        if ack.get("binding") is not None:
+            atts = ack.get("attempts") or []
+            if not atts or [a.get("step") for a in atts] != list(ack.get("steps") or []):
+                problems.append(f"acknowledged_unknown {ack.get('run_id')}: steps do not match the bound attempts")
     registry = manifest.get("artifacts")
     if registry and repo_root is not None:
         problems += verify_artifacts(registry, repo_root)

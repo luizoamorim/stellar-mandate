@@ -291,10 +291,36 @@ def cmd_deploy_resume(env: Env, args) -> int:
 def cmd_deploy_status(env: Env, args) -> int:
     m = mf.load(env.run_dir(args.run_id) / "manifest.json")
     print(f"deployer={(m.get('deployer') or {}).get('address')} confirmed={(m.get('deployer') or {}).get('confirmed_at')}")
+    if m.get("abandoned"):
+        print(f"ABANDONED at {m['abandoned']['at']}: never writes or resumes again")
     for s in m["steps"]:
         last = (s.get("attempts_log") or [{}])[-1]
         tx = f" tx={last['tx_hash'][:12]}" if last.get("tx_hash") else ""
-        print(f"  {s['id']:<30} {s['status']:<14} attempts={s['attempts']}{tx}")
+        sub = f" submission={last['submission']}" if last.get("submission") and s["status"] in ("running", "unknown") else ""
+        print(f"  {s['id']:<30} {s['status']:<14} attempts={s['attempts']}{tx}{sub}")
+    return 0
+
+
+def cmd_deploy_abandon(env: Env, args) -> int:
+    m = pl.abandon(env.run_dir(args.run_id) / "manifest.json", args.note)
+    gone = m["abandoned"]
+    print(f"run {args.run_id} abandoned: it never writes or resumes again; nothing is undone")
+    for tok in gone["uncertain_attempts"]:
+        print(f"  still uncertain for every other run: {tok}")
+    return 0
+
+
+def cmd_deploy_uncertain(env: Env, args) -> int:
+    """Offline: uncertain writes of every run on this network (I-04), with the
+    attempt tokens accepted by --acknowledge-unknown."""
+    found = pl.uncertain_runs(env.state_dir, mf.sha256_text(env.cfg.passphrase))
+    out = {}
+    for run, v in found.items():
+        out[run] = {"abandoned": v["abandoned"], "active_pid": v["active_pid"], "in_progress": v["in_progress"],
+                    "attempts": [{"step": s, "condition": "interrupted" if s in v["interrupted"] else "unknown",
+                                  "attempt": i["attempt"], "tx_hash": i["tx_hash"], "token": pl.ack_token(i)}
+                                 for s, i in v["attempts"].items()]}
+    _print_json(out)
     return 0
 
 
@@ -593,17 +619,19 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--salt-namespace", help="salt label namespace (default from the plan: v2; one per scenario and "
                    "repetition, e.g. v2-scn-c, v2-scn-c-r2; v1 is reserved for the package reference instances)")
     s.add_argument("--param", action="append", help="run parameter NAME=VALUE (e.g. live_until_ledger)")
-    s.add_argument("--acknowledge-unknown", action="append", metavar="RUN_ID",
+    s.add_argument("--acknowledge-unknown", action="append", metavar="RUN_ID[/STEP#N[@TX_HASH|@none]]",
                    help="start despite writes of UNKNOWN outcome in RUN_ID (I-04; an interrupted `running` write of a "
-                   "dead run counts); recorded in this run's manifest; abandoning undoes nothing")
+                   "dead run counts); bound to the exact attempts (run, step, attempt, start, hash) and recorded in "
+                   "this run's manifest; never covers a later attempt; authorises no re-send; abandoning undoes nothing")
     s.add_argument("--execute", action="store_true", help="permit network writes (still needs plan + env locks)")
     s.set_defaults(fn=cmd_deploy_run)
     s = d.add_parser("resume")
     s.add_argument("--run-id", required=True)
     s.add_argument("--deployer-address")
-    s.add_argument("--acknowledge-unknown", action="append", metavar="RUN_ID",
-                   help="resume despite NEW writes of UNKNOWN outcome in RUN_ID (I-04 is re-evaluated on resume; "
-                   "acknowledgements already recorded in this run are not asked again)")
+    s.add_argument("--acknowledge-unknown", action="append", metavar="RUN_ID[/STEP#N[@TX_HASH|@none]]",
+                   help="resume despite NEW uncertain attempts in RUN_ID (I-04 is re-evaluated on resume and before "
+                   "every write; an attempt already acknowledged by this run is not asked again, a later attempt of "
+                   "the same step needs its attempt token)")
     s.add_argument("--execute", action="store_true")
     s.add_argument("--retry-failed", action="store_true")
     s.add_argument("--allow-commit-change", action="store_true")
@@ -613,6 +641,12 @@ def build_parser() -> argparse.ArgumentParser:
         s.add_argument("--run-id", required=True)
         s.add_argument("--allow-commit-change", action="store_true")
         s.set_defaults(fn=fn)
+    s = d.add_parser("abandon", help="the run never writes or resumes again; resolves and undoes nothing (I-04)")
+    s.add_argument("--run-id", required=True)
+    s.add_argument("--note", required=True)
+    s.set_defaults(fn=cmd_deploy_abandon)
+    d.add_parser("uncertain", help="offline: uncertain writes of all runs and their attempt tokens (I-04)").set_defaults(
+        fn=cmd_deploy_uncertain)
     s = d.add_parser("reconcile")
     s.add_argument("--run-id", required=True)
     s.add_argument("--step", required=True)
