@@ -1,0 +1,69 @@
+{
+  "enums": {},
+  "errors": {
+    "IdentityError": [
+      [
+        "NotEligible",
+        1
+      ]
+    ]
+  },
+  "events": {
+    "EligibilityChanged": [
+      "account",
+      "eligible"
+    ]
+  },
+  "functions": {
+    "__constructor": {
+      "inputs": [
+        [
+          "admin",
+          "address"
+        ]
+      ],
+      "outputs": []
+    },
+    "admin": {
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    },
+    "is_eligible": {
+      "inputs": [
+        [
+          "account",
+          "address"
+        ]
+      ],
+      "outputs": [
+        "bool"
+      ]
+    },
+    "set_eligible": {
+      "inputs": [
+        [
+          "account",
+          "address"
+        ],
+        [
+          "eligible",
+          "bool"
+        ]
+      ],
+      "outputs": []
+    },
+    "verify_identity": {
+      "inputs": [
+        [
+          "account",
+          "address"
+        ]
+      ],
+      "outputs": []
+    }
+  },
+  "structs": {},
+  "unions": {}
+}

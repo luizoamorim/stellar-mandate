@@ -1,0 +1,26 @@
+{
+  "schema_version": "mandate.testnet.network/v1",
+  "_comment": "Public, committed configuration. Never put credentials here. Private settings, identities and run state live outside every repository/worktree under private_dir (mode 0700); see docs/TASK-007-RUNBOOK.md.",
+  "name": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "rpc_url": "https://soroban-testnet.stellar.org",
+  "allowed_rpc_hosts": ["soroban-testnet.stellar.org"],
+  "friendbot_url": "https://friendbot.stellar.org",
+  "allowed_explorer_hosts": ["stellar.expert"],
+  "explorer": {
+    "tx": "https://stellar.expert/explorer/testnet/tx/{hash}",
+    "contract": "https://stellar.expert/explorer/testnet/contract/{id}",
+    "account": "https://stellar.expert/explorer/testnet/account/{id}"
+  },
+  "private_dir": "$HOME/.config/stellar-mandate/testnet",
+  "_private_dir_comment": "Overridable only through the MT7_PRIVATE_DIR process variable. Must be absolute after expansion, outside any git working tree, not overlapping the global Stellar CLI config; 0700 directories, 0600 files, owned by the current user.",
+  "private_layout": {
+    "stellar_config_dir": "stellar",
+    "env_file": "env",
+    "state_dir": "state",
+    "cli_home": "cli-home"
+  },
+  "identity_alias_prefix": "mt7-",
+  "max_wasm_bytes": 131072,
+  "_max_wasm_bytes_comment": "Advisory only (warning). Confirm the live contract size limit from network settings before deployment."
+}

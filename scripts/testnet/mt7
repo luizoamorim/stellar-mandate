@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Entry point for the TASK-007 Testnet infrastructure. Mac (bash 3.2) and Linux.
+# Requires only python3 >= 3.9 (standard library). Exit codes: `mt7 exit-codes`.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "mt7: python3 (>= 3.9) is required and is not installed automatically" >&2
+  exit 2
+fi
+export PYTHONDONTWRITEBYTECODE=1
+# -I: isolated mode (ignores PYTHONPATH / user site-packages); -B: no .pyc files.
+exec python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); from mandate_testnet.cli import main; sys.exit(main(sys.argv[2:]))' "$here" "$@"

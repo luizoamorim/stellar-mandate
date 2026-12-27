@@ -1,0 +1,394 @@
+{
+  "enums": {},
+  "errors": {
+    "FungibleTokenError": [
+      [
+        "InsufficientBalance",
+        100
+      ],
+      [
+        "InsufficientAllowance",
+        101
+      ],
+      [
+        "InvalidLiveUntilLedger",
+        102
+      ],
+      [
+        "LessThanZero",
+        103
+      ],
+      [
+        "MathOverflow",
+        104
+      ],
+      [
+        "UnsetMetadata",
+        105
+      ],
+      [
+        "ExceededCap",
+        106
+      ],
+      [
+        "InvalidCap",
+        107
+      ],
+      [
+        "CapNotSet",
+        108
+      ],
+      [
+        "SACNotSet",
+        109
+      ],
+      [
+        "SACAddressMismatch",
+        110
+      ],
+      [
+        "SACMissingFnParam",
+        111
+      ],
+      [
+        "SACInvalidFnParam",
+        112
+      ],
+      [
+        "UserNotAllowed",
+        113
+      ],
+      [
+        "UserBlocked",
+        114
+      ]
+    ],
+    "PausableError": [
+      [
+        "EnforcedPause",
+        1000
+      ],
+      [
+        "ExpectedPause",
+        1001
+      ]
+    ],
+    "RWAError": [
+      [
+        "InsufficientBalance",
+        300
+      ],
+      [
+        "LessThanZero",
+        301
+      ],
+      [
+        "AddressFrozen",
+        302
+      ],
+      [
+        "InsufficientFreeTokens",
+        303
+      ],
+      [
+        "IdentityVerificationFailed",
+        304
+      ],
+      [
+        "ComplianceNotSet",
+        307
+      ],
+      [
+        "OnchainIdNotSet",
+        308
+      ],
+      [
+        "VersionNotSet",
+        309
+      ],
+      [
+        "ClaimTopicsAndIssuersNotSet",
+        310
+      ],
+      [
+        "IdentityRegistryStorageNotSet",
+        311
+      ],
+      [
+        "IdentityVerifierNotSet",
+        312
+      ],
+      [
+        "IdentityMismatch",
+        313
+      ],
+      [
+        "BatchSizeMismatch",
+        314
+      ]
+    ],
+    "TokenError": [
+      [
+        "InvalidAmount",
+        4001
+      ],
+      [
+        "InvalidConfig",
+        4002
+      ]
+    ]
+  },
+  "events": {
+    "Approve": {
+      "data_format": "map",
+      "params": [
+        [
+          "owner",
+          "address",
+          "topic_list"
+        ],
+        [
+          "spender",
+          "address",
+          "topic_list"
+        ],
+        [
+          "amount",
+          "i128",
+          "data"
+        ],
+        [
+          "live_until_ledger",
+          "u32",
+          "data"
+        ]
+      ],
+      "prefix_topics": [
+        "approve"
+      ]
+    },
+    "ComplianceSet": {
+      "data_format": "map",
+      "params": [
+        [
+          "compliance",
+          "address",
+          "topic_list"
+        ]
+      ],
+      "prefix_topics": [
+        "compliance_set"
+      ]
+    },
+    "IdentityVerifierSet": {
+      "data_format": "map",
+      "params": [
+        [
+          "identity_verifier",
+          "address",
+          "topic_list"
+        ]
+      ],
+      "prefix_topics": [
+        "identity_verifier_set"
+      ]
+    },
+    "Mint": {
+      "data_format": "map",
+      "params": [
+        [
+          "to",
+          "address",
+          "topic_list"
+        ],
+        [
+          "amount",
+          "i128",
+          "data"
+        ]
+      ],
+      "prefix_topics": [
+        "mint"
+      ]
+    },
+    "Transfer": {
+      "data_format": "single_value",
+      "params": [
+        [
+          "from",
+          "address",
+          "topic_list"
+        ],
+        [
+          "to",
+          "address",
+          "topic_list"
+        ],
+        [
+          "amount",
+          "i128",
+          "data"
+        ]
+      ],
+      "prefix_topics": [
+        "transfer"
+      ]
+    }
+  },
+  "functions": {
+    "__constructor": {
+      "inputs": [
+        [
+          "issuer",
+          "address"
+        ],
+        [
+          "compliance",
+          "address"
+        ],
+        [
+          "identity",
+          "address"
+        ],
+        [
+          "decimals",
+          "u32"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "symbol",
+          "string"
+        ]
+      ],
+      "outputs": []
+    },
+    "allowance": {
+      "inputs": [
+        [
+          "owner",
+          "address"
+        ],
+        [
+          "spender",
+          "address"
+        ]
+      ],
+      "outputs": [
+        "i128"
+      ]
+    },
+    "approve": {
+      "inputs": [
+        [
+          "owner",
+          "address"
+        ],
+        [
+          "spender",
+          "address"
+        ],
+        [
+          "amount",
+          "i128"
+        ],
+        [
+          "live_until_ledger",
+          "u32"
+        ]
+      ],
+      "outputs": []
+    },
+    "balance": {
+      "inputs": [
+        [
+          "owner",
+          "address"
+        ]
+      ],
+      "outputs": [
+        "i128"
+      ]
+    },
+    "compliance": {
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    },
+    "decimals": {
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    },
+    "identity_verifier": {
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    },
+    "issuer": {
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    },
+    "mint": {
+      "inputs": [
+        [
+          "to",
+          "address"
+        ],
+        [
+          "amount",
+          "i128"
+        ]
+      ],
+      "outputs": []
+    },
+    "name": {
+      "inputs": [],
+      "outputs": [
+        "string"
+      ]
+    },
+    "symbol": {
+      "inputs": [],
+      "outputs": [
+        "string"
+      ]
+    },
+    "total_supply": {
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    },
+    "transfer_from": {
+      "inputs": [
+        [
+          "spender",
+          "address"
+        ],
+        [
+          "from",
+          "address"
+        ],
+        [
+          "to",
+          "address"
+        ],
+        [
+          "amount",
+          "i128"
+        ]
+      ],
+      "outputs": []
+    }
+  },
+  "structs": {},
+  "unions": {}
+}

@@ -1,0 +1,359 @@
+{
+  "enums": {},
+  "errors": {
+    "GateError": [
+      [
+        "WrongToken",
+        1
+      ],
+      [
+        "UnsupportedKind",
+        2
+      ],
+      [
+        "WrongSpender",
+        3
+      ],
+      [
+        "NoContext",
+        4
+      ],
+      [
+        "StaleContext",
+        5
+      ],
+      [
+        "ContextMismatch",
+        6
+      ],
+      [
+        "UnknownMandate",
+        7
+      ],
+      [
+        "NoState",
+        8
+      ],
+      [
+        "PairMismatch",
+        9
+      ],
+      [
+        "Revoked",
+        10
+      ],
+      [
+        "Expired",
+        11
+      ],
+      [
+        "CapExceeded",
+        12
+      ],
+      [
+        "InvalidAmount",
+        13
+      ],
+      [
+        "Overflow",
+        14
+      ],
+      [
+        "AlreadyIssued",
+        15
+      ],
+      [
+        "InvalidMandate",
+        16
+      ],
+      [
+        "StateExists",
+        17
+      ],
+      [
+        "InvalidConfig",
+        18
+      ]
+    ]
+  },
+  "events": {},
+  "functions": {
+    "__constructor": {
+      "inputs": [
+        [
+          "cfg",
+          {
+            "udt": "Config"
+          }
+        ]
+      ],
+      "outputs": []
+    },
+    "config": {
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": "Config"
+        }
+      ]
+    },
+    "created": {
+      "inputs": [
+        [
+          "to",
+          {
+            "udt": "AccountSnapshot"
+          }
+        ],
+        [
+          "amount",
+          "i128"
+        ],
+        [
+          "token",
+          "address"
+        ]
+      ],
+      "outputs": []
+    },
+    "ctx": {
+      "inputs": [
+        [
+          "from",
+          "address"
+        ],
+        [
+          "to",
+          "address"
+        ]
+      ],
+      "outputs": [
+        {
+          "option": {
+            "udt": "Ctx"
+          }
+        }
+      ]
+    },
+    "grant": {
+      "inputs": [
+        [
+          "id",
+          "u32"
+        ]
+      ],
+      "outputs": [
+        {
+          "option": {
+            "udt": "Mandate"
+          }
+        }
+      ]
+    },
+    "issue": {
+      "inputs": [
+        [
+          "id",
+          "u32"
+        ],
+        [
+          "m",
+          {
+            "udt": "Mandate"
+          }
+        ]
+      ],
+      "outputs": []
+    },
+    "revoke": {
+      "inputs": [
+        [
+          "id",
+          "u32"
+        ]
+      ],
+      "outputs": []
+    },
+    "stage": {
+      "inputs": [
+        [
+          "id",
+          "u32"
+        ],
+        [
+          "from",
+          "address"
+        ],
+        [
+          "to",
+          "address"
+        ],
+        [
+          "amount",
+          "i128"
+        ],
+        [
+          "corr",
+          "u64"
+        ]
+      ],
+      "outputs": []
+    },
+    "state": {
+      "inputs": [
+        [
+          "id",
+          "u32"
+        ]
+      ],
+      "outputs": [
+        {
+          "option": {
+            "udt": "State"
+          }
+        }
+      ]
+    },
+    "transferred": {
+      "inputs": [
+        [
+          "from",
+          {
+            "udt": "AccountSnapshot"
+          }
+        ],
+        [
+          "to",
+          {
+            "udt": "AccountSnapshot"
+          }
+        ],
+        [
+          "amount",
+          "i128"
+        ],
+        [
+          "kind",
+          {
+            "udt": "TransferKind"
+          }
+        ],
+        [
+          "token",
+          "address"
+        ]
+      ],
+      "outputs": []
+    }
+  },
+  "structs": {
+    "AccountSnapshot": [
+      [
+        "address",
+        "address"
+      ],
+      [
+        "balance",
+        "i128"
+      ],
+      [
+        "frozen",
+        "i128"
+      ]
+    ],
+    "Config": [
+      [
+        "executor",
+        "address"
+      ],
+      [
+        "issuer",
+        "address"
+      ],
+      [
+        "token",
+        "address"
+      ]
+    ],
+    "Ctx": [
+      [
+        "amount",
+        "i128"
+      ],
+      [
+        "corr",
+        "u64"
+      ],
+      [
+        "id",
+        "u32"
+      ],
+      [
+        "ledger",
+        "u32"
+      ]
+    ],
+    "Mandate": [
+      [
+        "agent",
+        "address"
+      ],
+      [
+        "cap",
+        "i128"
+      ],
+      [
+        "expires",
+        "u32"
+      ],
+      [
+        "payee",
+        "address"
+      ],
+      [
+        "principal",
+        "address"
+      ]
+    ],
+    "State": [
+      [
+        "last_corr",
+        "u64"
+      ],
+      [
+        "revoked",
+        "bool"
+      ],
+      [
+        "seq",
+        "u32"
+      ],
+      [
+        "spent",
+        "i128"
+      ]
+    ]
+  },
+  "unions": {
+    "TransferKind": [
+      [
+        "Standard",
+        []
+      ],
+      [
+        "Delegated",
+        [
+          "address"
+        ]
+      ],
+      [
+        "Forced",
+        []
+      ],
+      [
+        "Recovery",
+        []
+      ]
+    ]
+  }
+}

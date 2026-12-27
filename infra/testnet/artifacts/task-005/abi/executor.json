@@ -1,0 +1,52 @@
+{
+  "enums": {},
+  "errors": {
+    "ExecError": [
+      [
+        "NotConsumed",
+        901
+      ],
+      [
+        "WrongWiring",
+        902
+      ]
+    ]
+  },
+  "events": {},
+  "functions": {
+    "__constructor": {
+      "inputs": [
+        [
+          "gate",
+          "address"
+        ]
+      ],
+      "outputs": []
+    },
+    "execute": {
+      "inputs": [
+        [
+          "id",
+          "u32"
+        ],
+        [
+          "from",
+          "address"
+        ],
+        [
+          "to",
+          "address"
+        ],
+        [
+          "amount",
+          "i128"
+        ]
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  "structs": {},
+  "unions": {}
+}

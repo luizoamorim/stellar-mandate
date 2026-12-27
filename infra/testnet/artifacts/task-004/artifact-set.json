@@ -1,0 +1,120 @@
+{
+  "artifacts": {
+    "demo_identity": {
+      "abi": "abi/demo_identity.json",
+      "abi_sha256": "60af54fbe2dacefc6c2a5ce59720ae6fb3f43e2e63c6dfb2bd74b1cb7e728448",
+      "constructor": [
+        [
+          "admin",
+          "address"
+        ]
+      ],
+      "file": "demo_identity.wasm",
+      "meta": {
+        "cliver": "28.1.0#c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd",
+        "rssdk_spec_shaking": "2",
+        "rssdkver": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567",
+        "rsver": "1.100.1"
+      },
+      "package": "demo-identity",
+      "protocol": 28,
+      "sha256": "16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917",
+      "size_bytes": 2202
+    },
+    "executor": {
+      "abi": "abi/executor.json",
+      "abi_sha256": "7d61c2ea7a5f91ffa21952d9a793d96a4928292d65b903f81c671226c4d8faa5",
+      "constructor": [
+        [
+          "gate",
+          "address"
+        ]
+      ],
+      "file": "executor.wasm",
+      "meta": {
+        "cliver": "28.1.0#c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd",
+        "rssdk_spec_shaking": "2",
+        "rssdkver": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567",
+        "rsver": "1.100.1"
+      },
+      "package": "executor",
+      "protocol": 28,
+      "sha256": "ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f",
+      "size_bytes": 3473
+    },
+    "mandate_gate": {
+      "abi": "abi/mandate_gate.json",
+      "abi_sha256": "83eb37ee82c6d6cf678cd73e00bb9f7753e5c53b95e5aa278c877475846a1767",
+      "constructor": [
+        [
+          "cfg",
+          {
+            "udt": "Config"
+          }
+        ]
+      ],
+      "file": "mandate_gate.wasm",
+      "meta": {
+        "cliver": "28.1.0#c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd",
+        "rssdk_spec_shaking": "2",
+        "rssdkver": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567",
+        "rsver": "1.100.1"
+      },
+      "package": "mandate-gate",
+      "protocol": 28,
+      "sha256": "fb237fa9a96dd1567840585e52a6365450e2ad54d13b8480829b71212ea8ed7d",
+      "size_bytes": 13712
+    },
+    "rwa_token": {
+      "abi": "abi/rwa_token.json",
+      "abi_sha256": "dccc907f410768c76f51803a965d891ae5819612a7317a6a58e244bdd06779f4",
+      "constructor": [
+        [
+          "issuer",
+          "address"
+        ],
+        [
+          "compliance",
+          "address"
+        ],
+        [
+          "identity",
+          "address"
+        ],
+        [
+          "decimals",
+          "u32"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "symbol",
+          "string"
+        ]
+      ],
+      "file": "rwa_token.wasm",
+      "meta": {
+        "cliver": "28.1.0#c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd",
+        "rssdk_spec_shaking": "2",
+        "rssdkver": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567",
+        "rsver": "1.100.1"
+      },
+      "package": "rwa-token",
+      "protocol": 28,
+      "sha256": "60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3",
+      "size_bytes": 12218
+    }
+  },
+  "id": "task-004",
+  "imported_at": "2026-12-24T22:04:55Z",
+  "protocol": 28,
+  "schema_version": "mandate.testnet.artifact-set/v1",
+  "source": {
+    "document": "docs/TASK-004-CONTRACT-INTERFACES.md \u00a71 (Claude A, 24/12/2026)",
+    "expected_list": "evidence/task-004/artifacts.txt",
+    "task": "TASK-004"
+  },
+  "status": "candidate"
+}

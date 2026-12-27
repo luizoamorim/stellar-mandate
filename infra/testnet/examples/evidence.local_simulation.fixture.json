@@ -1,0 +1,52 @@
+{
+  "schema_version": "mandate.testnet.evidence/v1",
+  "evidence_id": "FIXTURE-B-1-nova-local",
+  "evidence_class": "local_simulation",
+  "fixture": true,
+  "generated_at": "2026-12-24T00:00:00Z",
+  "provenance": {
+    "producer": "fixtures_gen",
+    "method": "browser-simulator",
+    "git_commit": "0000000000000000000000000000000000000000",
+    "git_dirty": false,
+    "run_id": null
+  },
+  "network": {
+    "name": "local"
+  },
+  "deployment": null,
+  "scenario": {
+    "id": "B",
+    "step": 1,
+    "attempt": 1
+  },
+  "operation": {
+    "kind": "agent_transfer",
+    "actor": "nova",
+    "amount": "50",
+    "recipient": "atlas_fund",
+    "mandate_id": "M-01",
+    "sequence": 0
+  },
+  "outcome": {
+    "result": "accepted",
+    "rejection": null
+  },
+  "links": [],
+  "sanitization": {
+    "applied": true,
+    "version": 1,
+    "redactions": 0
+  },
+  "state": {
+    "observed_via": "browser_simulator",
+    "before": {
+      "holder_balance": "1000",
+      "allowance": "400"
+    },
+    "after": {
+      "holder_balance": "950",
+      "allowance": "350"
+    }
+  }
+}

@@ -1,0 +1,630 @@
+[
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "ctx",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Ctx"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "grant",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Mandate"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "issue",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "m",
+          "type": {
+            "udt": {
+              "name": "Mandate"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "stage",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "corr",
+          "type": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "state",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "State"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Config"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "revoke",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "created",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to",
+          "type": {
+            "udt": {
+              "name": "AccountSnapshot"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "transferred",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type": {
+            "udt": {
+              "name": "AccountSnapshot"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type": {
+            "udt": {
+              "name": "AccountSnapshot"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "kind",
+          "type": {
+            "udt": {
+              "name": "TransferKind"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "cfg",
+          "type": {
+            "udt": {
+              "name": "Config"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Staged context (Gate, temporary key `Ctx(from, to)`).",
+      "lib": "",
+      "name": "Ctx",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "corr",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "ledger",
+          "type": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Mutable per-mandate state (Gate, persistent key `State(id)`, created only by `issue`).\\n\\nThree separate identifiers (G6):\\n- `seq`: the mandate sequence, part of the tuple signed by the agent;\\n- the agent's credential nonce lives in the host (AddressV2), never here;\\n- `last_corr`: correlation nonce of the last consumed context (generated\\nand attested by the Executor, not signed by the agent).",
+      "lib": "",
+      "name": "State",
+      "fields": [
+        {
+          "doc": "",
+          "name": "last_corr",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "revoked",
+          "type": "bool"
+        },
+        {
+          "doc": "",
+          "name": "seq",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "spent",
+          "type": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Immutable Gate configuration, written only by its constructor (G7).\\nThe four roles (issuer, token, Executor, the Gate itself) are distinct.",
+      "lib": "",
+      "name": "Config",
+      "fields": [
+        {
+          "doc": "",
+          "name": "executor",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "issuer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Immutable mandate terms (Gate, persistent key `Grant(id)`).",
+      "lib": "",
+      "name": "Mandate",
+      "fields": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "cap",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "expires",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "payee",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GateError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "WrongToken",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "UnsupportedKind",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "WrongSpender",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "NoContext",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "StaleContext",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "ContextMismatch",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "UnknownMandate",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "NoState",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "PairMismatch",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "Revoked",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "Expired",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "CapExceeded",
+          "value": 12
+        },
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 13
+        },
+        {
+          "doc": "",
+          "name": "Overflow",
+          "value": 14
+        },
+        {
+          "doc": "",
+          "name": "AlreadyIssued",
+          "value": 15
+        },
+        {
+          "doc": "",
+          "name": "InvalidMandate",
+          "value": 16
+        },
+        {
+          "doc": "",
+          "name": "StateExists",
+          "value": 17
+        },
+        {
+          "doc": "",
+          "name": "InvalidConfig",
+          "value": 18
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "After `Grant(id)` and `State(id)` are created and their TTL extended.",
+      "lib": "",
+      "name": "MandateIssued",
+      "prefix_topics": [
+        "mandate_issued"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "v",
+          "type": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "expires",
+          "type": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Only on the transition `revoked: false -> true`; a repeated revoke emits\\nnothing. `seq` is the mandate sequence at revocation.",
+      "lib": "",
+      "name": "MandateRevoked",
+      "prefix_topics": [
+        "mandate_revoked"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "v",
+          "type": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "seq",
+          "type": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "After `State(id)` is written by the transfer hook. `seq_after` is the new\\nsequence (unique per mandate: deduplication key with the id), `amount` the\\nunits moved (sum over a mandate = `State.spent`).",
+      "lib": "",
+      "name": "MandateExecuted",
+      "prefix_topics": [
+        "mandate_executed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "v",
+          "type": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "seq_after",
+          "type": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Describes who initiated a transfer and under what authority, so each\\ncompliance module can decide whether its policy applies.\\n\\nPrivileged operations (`forced_transfer`, `recover_balance`) deliberately\\nbypass investor-facing policy: a sanctions rule should not block a\\ncourt-ordered seizure or an account recovery the admin is consciously\\nexecuting. At the same time, bookkeeping modules must still observe the\\nmovement or their records drift from reality. Passing the kind into the\\nhook makes that decision explicit and per-module: a policy module exempts\\nthe privileged kinds from its checks, while an accounting module updates\\nits books for every kind.\\n\\nThe two privileged kinds differ in what happens to the tokens. A\\n[`TransferKind::Forced`] transfer is a seizure: the tokens leave the\\nholder, so wallet-bound module state (e.g. a lock schedule) is consumed\\nalong with them. A [`TransferKind::Recovery`] transfer is a wallet\\nmigration: the same investor continues on a new wallet, so wallet-bound\\nstate should move to th",
+      "lib": "",
+      "name": "TransferKind",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "The holder moves its own tokens.",
+            "name": "Standard"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "A delegate moves the holder's tokens via `transfer_from`; carries the\\ndelegate (spender) address.",
+            "name": "Delegated",
+            "type": [
+              "address"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "A privileged operation seizes the tokens (`forced_transfer`): the\\ntokens leave the holder for another party. Policy modules should\\ngenerally exempt this kind; bookkeeping must still be applied, and\\nwallet-bound restrictions are consumed with the departing tokens.",
+            "name": "Forced"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "A privileged operation migrates a lost wallet's balance to the same\\ninvestor's new wallet (`recover_balance`). Policy modules should\\ngenerally exempt this kind; bookkeeping must still be applied, and\\nwallet-bound state (e.g. lock schedules) should move to the\\ndestination wallet.",
+            "name": "Recovery"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A point-in-time view of one account, captured as of *before* the operation\\nthat triggered the hook.\\n\\nSoroban forbids reentrancy, and the token contract is still on the call\\nstack while a hook runs, so a module cannot call back into the token to\\nread a balance. The snapshot carries that state into the hook instead, so a\\nmodule can reason about a wallet's holdings without a balance mirror of its\\nown.\\n\\n`balance` and `frozen` are measured at the same instant, before the\\noperation is applied. `balance - frozen` is the wallet's free (movable)\\namount. The hooks run after the operation's state changes, so the snapshot\\nis what gives a module a stable pre-operation view to validate against.",
+      "lib": "",
+      "name": "AccountSnapshot",
+      "fields": [
+        {
+          "doc": "The wallet address this snapshot describes.",
+          "name": "address",
+          "type": "address"
+        },
+        {
+          "doc": "The wallet's total token balance, before the operation.",
+          "name": "balance",
+          "type": "i128"
+        },
+        {
+          "doc": "The partially-frozen portion of `balance`, before the operation.",
+          "name": "frozen",
+          "type": "i128"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,7 @@
+error IdentityError { NotEligible = 1 }
+event EligibilityChanged topics [eligibility_changed] params [account: Address @topic, eligible: bool @data] data map
+fn __constructor(admin: Address) -> ()
+fn admin() -> Address
+fn is_eligible(account: Address) -> bool
+fn set_eligible(account: Address, eligible: bool) -> ()
+fn verify_identity(account: Address) -> ()

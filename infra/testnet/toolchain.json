@@ -1,0 +1,15 @@
+{
+  "schema_version": "mandate.testnet.toolchain/v1",
+  "_comment": "Reference versions for TASK-007. Preflight never installs or upgrades anything.",
+  "rustc": {"exact": "1.100.1"},
+  "cargo": {"exact": "1.100.1"},
+  "stellar_cli": {"min": "28.0.0", "max_exclusive": "29.0.0", "tested": "28.1.0"},
+  "stellar_xdr": {"major": 28},
+  "python": {"min": "3.9"},
+  "wasm_target": "wasm32v1-none",
+  "cargo_lock": {
+    "soroban-sdk": "28.0.0",
+    "soroban-env-host": "28.0.2",
+    "stellar-tokens": "0.8.0"
+  }
+}

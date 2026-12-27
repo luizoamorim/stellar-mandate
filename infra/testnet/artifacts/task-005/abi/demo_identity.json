@@ -1,0 +1,83 @@
+{
+  "enums": {},
+  "errors": {
+    "IdentityError": [
+      [
+        "NotEligible",
+        1
+      ]
+    ]
+  },
+  "events": {
+    "EligibilityChanged": {
+      "data_format": "map",
+      "params": [
+        [
+          "account",
+          "address",
+          "topic_list"
+        ],
+        [
+          "eligible",
+          "bool",
+          "data"
+        ]
+      ],
+      "prefix_topics": [
+        "eligibility_changed"
+      ]
+    }
+  },
+  "functions": {
+    "__constructor": {
+      "inputs": [
+        [
+          "admin",
+          "address"
+        ]
+      ],
+      "outputs": []
+    },
+    "admin": {
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    },
+    "is_eligible": {
+      "inputs": [
+        [
+          "account",
+          "address"
+        ]
+      ],
+      "outputs": [
+        "bool"
+      ]
+    },
+    "set_eligible": {
+      "inputs": [
+        [
+          "account",
+          "address"
+        ],
+        [
+          "eligible",
+          "bool"
+        ]
+      ],
+      "outputs": []
+    },
+    "verify_identity": {
+      "inputs": [
+        [
+          "account",
+          "address"
+        ]
+      ],
+      "outputs": []
+    }
+  },
+  "structs": {},
+  "unions": {}
+}

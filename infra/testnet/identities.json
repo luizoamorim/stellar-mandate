@@ -1,0 +1,103 @@
+{
+  "schema_version": "mandate.testnet.identities/v1",
+  "_comment": "PLAN ONLY. No key is generated in phase 1 / R1. When authorised, every alias is created inside the PRIVATE, out-of-repository CLI config dir ($HOME/.config/stellar-mandate/testnet/stellar, mode 0700) with a fresh key; pre-existing identities are never reused or read. Funding needs are a hypothesis conditioned on A-05 and D-03.",
+  "alias_prefix": "mt7-",
+  "address_kind_default": "classic_account",
+  "identities": [
+    {
+      "role": "deployer",
+      "display_name": "Deployer",
+      "alias": "mt7-deployer",
+      "funding": "required",
+      "tx_source": true,
+      "signs": [
+        "upload",
+        "deploy",
+        "configuration calls whose auth is the deployer"
+      ],
+      "rationale": "Pays fees for WASM upload and contract creation. Its PUBLIC address is the preimage for the precomputed contract IDs (mt7 deploy predict needs only the public address); the isolated identity is confirmed against it before any write."
+    },
+    {
+      "role": "issuer",
+      "display_name": "Issuer",
+      "alias": "mt7-issuer",
+      "funding": "required",
+      "tx_source": "probable",
+      "signs": [
+        "RWA::mint (issuance after deployment)",
+        "Demo Identity administration (proposal: issuer as initial admin)",
+        "co-authorisation of mandate issue (holder AND issuer)"
+      ],
+      "rationale": "Classic-account require_auth is checked against the on-ledger account entry, so a signer must exist on Testnet. Kept separate from the deployer so issuer authority is explicit in evidence. No Executor approval step: the Gate binds the Executor immutably at construction."
+    },
+    {
+      "role": "holder",
+      "display_name": "Holder",
+      "alias": "mt7-holder",
+      "funding": "required",
+      "tx_source": "probable",
+      "signs": [
+        "approve shared allowance (400) for the single Executor",
+        "co-authorisation of mandate issue",
+        "selective revocation"
+      ],
+      "rationale": "Owns the 1000 RWA balance and authorises allowance, grants and revocations; must exist on-ledger to authorise."
+    },
+    {
+      "role": "nova",
+      "display_name": "Nova",
+      "alias": "mt7-nova",
+      "funding": "required",
+      "tx_source": false,
+      "signs": [
+        "agent order authorisation entries (per mandate, per sequence)"
+      ],
+      "rationale": "Signs only its authorisation entry for gate.transferred (move, token, executor, id, seq, from, to, amount); the relayer submits (D-03). A classic G account must exist on-ledger for its non-source authorisation to verify, hence funding (minimal). Hypothesis conditioned on A-05: TASK-004 tests used Ed25519 contract accounts, G accounts not yet validated."
+    },
+    {
+      "role": "ember",
+      "display_name": "Ember",
+      "alias": "mt7-ember",
+      "funding": "required",
+      "tx_source": false,
+      "signs": [
+        "agent order authorisation entries, including the pre-signed order of scenario D"
+      ],
+      "rationale": "Signs only its authorisation entry for gate.transferred (move, token, executor, id, seq, from, to, amount); the relayer submits (D-03). A classic G account must exist on-ledger for its non-source authorisation to verify, hence funding (minimal). Hypothesis conditioned on A-05: TASK-004 tests used Ed25519 contract accounts, G accounts not yet validated."
+    },
+    {
+      "role": "atlas_fund",
+      "display_name": "Atlas Fund",
+      "alias": "mt7-atlas-fund",
+      "funding": "not_required",
+      "tx_source": false,
+      "signs": [],
+      "rationale": "Recipient only (mandate payee). OpenZeppelin RWA balances live in contract storage, so no trustline or account entry is needed to receive. Eligibility is an issuer-side record. Optional funding only for explorer readability (D-04)."
+    },
+    {
+      "role": "vega_fund",
+      "display_name": "Vega Fund",
+      "alias": "mt7-vega-fund",
+      "funding": "not_required",
+      "tx_source": false,
+      "signs": [],
+      "rationale": "Recipient only (eligible but outside the mandate scope in the browser simulator). Same reasoning as Atlas Fund."
+    },
+    {
+      "role": "relayer",
+      "display_name": "Relayer",
+      "alias": "mt7-relayer",
+      "funding": "required",
+      "tx_source": true,
+      "signs": [
+        "transaction envelopes of agent operations (execute) as source and fee payer"
+      ],
+      "rationale": "D-03 (coordinator decision): a disposable Testnet account submits and pays for agent operations. Nova and Ember only sign their authorisation entries (tuple move); the Executor stays the shared spender and the Gate applies the mandate. Shows that the submitter does not determine the agent's authority."
+    }
+  ],
+  "open_questions": [
+    "A-05: TASK-004 validated Ed25519 contract accounts (AddressV2) only; G accounts and real wallets remain to be exercised before funding is final.",
+    "I-02: signing non-source authorisation entries (issue: holder + issuer; execute: agent with the relayer as source) with the CLI flow used by mt7 must be confirmed.",
+    "Funding budget: the local estimate of gate.issue is ~36 M stroops (3.6 XLM) per mandate, dominated by TTL extension; measure by simulation (RR-6)."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "mandate.testnet.feed-pointer/v1",
+  "feed": "feeds/feed.v1.d9f06622f4bcc6a14c724f9811414c3232408bae9d618c0f31482a8ba74ace4b.json",
+  "sha256": "d9f06622f4bcc6a14c724f9811414c3232408bae9d618c0f31482a8ba74ace4b",
+  "bytes": 28595,
+  "feed_kind": "empty",
+  "projection": "public_confirmed",
+  "generated_at": "2026-12-24T00:00:00Z"
+}

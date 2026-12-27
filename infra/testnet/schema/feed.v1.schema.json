@@ -1,0 +1,925 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mandate.invalid/schema/mandate.testnet.feed/v1",
+  "title": "Mandate Testnet public feed for the frontend (v1, stabilised in R1)",
+  "description": "Every derived field (observed, statuses, coverage, expectation, summaries, ordering) is recomputed by evidence.py::validate_feed and must agree. Consumers must never derive outcomes from expected_result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "producer",
+    "feed_kind",
+    "provenance_summary",
+    "network",
+    "deployments",
+    "actors",
+    "parameters",
+    "scenarios"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "mandate.testnet.feed/v1"
+    },
+    "generated_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "producer": {
+      "type": "string"
+    },
+    "feed_kind": {
+      "enum": [
+        "empty",
+        "fixture",
+        "real"
+      ]
+    },
+    "projection": {
+      "enum": [
+        "technical",
+        "public_confirmed"
+      ]
+    },
+    "provenance_summary": {
+      "type": "object",
+      "properties": {
+        "classes_present": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "local_simulation",
+              "network_simulation",
+              "offchain_authorization",
+              "submission_rejected",
+              "pending_or_unknown",
+              "transaction_succeeded",
+              "transaction_failed"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "evidence_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "contains_network_evidence": {
+          "type": "boolean"
+        },
+        "contains_onchain_transactions": {
+          "type": "boolean"
+        },
+        "contains_fixtures": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "classes_present",
+        "evidence_count",
+        "contains_network_evidence",
+        "contains_onchain_transactions",
+        "contains_fixtures"
+      ]
+    },
+    "network": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "const": "testnet"
+        },
+        "passphrase_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "passphrase_sha256"
+      ]
+    },
+    "deployments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,63}$"
+          },
+          "status": {
+            "enum": [
+              "not_deployed",
+              "partial",
+              "deployed_unverified",
+              "verified",
+              "bootstrapped"
+            ]
+          },
+          "manifest_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "salt_namespace": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contracts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "contract_id": {
+                  "type": "string",
+                  "pattern": "^C[A-Z2-7]{55}$"
+                },
+                "wasm_hash": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "explorer_url": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "contract_id",
+                "wasm_hash",
+                "explorer_url"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "run_id",
+          "status",
+          "manifest_sha256",
+          "contracts"
+        ]
+      }
+    },
+    "actors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^G[A-Z2-7]{55}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "funding": {
+            "enum": [
+              "required",
+              "not_required"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "display_name",
+          "address",
+          "funding"
+        ]
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "gated": {
+            "type": "boolean"
+          },
+          "profile": {
+            "enum": [
+              "testnet",
+              "local_only"
+            ]
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isolation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dedicated_run",
+                  "shared_run"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "no_evidence",
+              "incomplete",
+              "pending",
+              "local_only",
+              "network_simulated",
+              "on_chain",
+              "mixed"
+            ]
+          },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "executable_steps": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "executable_with_evidence": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "offchain_steps": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "offchain_with_evidence": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "onchain_steps": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "executable_steps",
+              "executable_with_evidence",
+              "offchain_steps",
+              "offchain_with_evidence",
+              "onchain_steps"
+            ]
+          },
+          "expectation": {
+            "type": "object",
+            "properties": {
+              "matched": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mismatched": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unevaluated": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "matched",
+              "mismatched",
+              "unevaluated"
+            ]
+          },
+          "expected_final": {
+            "type": "object",
+            "properties": {
+              "holder_balance": {
+                "type": "string",
+                "pattern": "^-?[0-9]{1,39}$"
+              },
+              "allowance": {
+                "type": "string",
+                "pattern": "^-?[0-9]{1,39}$"
+              },
+              "recipients": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]{1,39}$"
+                }
+              },
+              "mandates": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "consumed": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]{1,39}$"
+                    },
+                    "sequence": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "revoked": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "consumed",
+                    "sequence",
+                    "revoked"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "holder_balance",
+              "allowance",
+              "recipients"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "operation": {
+                  "enum": [
+                    "agent_transfer",
+                    "presign_order",
+                    "submit_presigned",
+                    "revoke_mandate",
+                    "set_allowance",
+                    "set_eligibility"
+                  ]
+                },
+                "executable": {
+                  "type": "boolean"
+                },
+                "actor": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "amount": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^-?[0-9]{1,39}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "recipient": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "mandate_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sequence": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "order": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "expected_result": {
+                  "enum": [
+                    "accepted",
+                    "rejected",
+                    "signed_offchain"
+                  ]
+                },
+                "expected_reason": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "mandate_revoked",
+                        "recipient_out_of_scope",
+                        "recipient_ineligible",
+                        "cap_exceeded",
+                        "allowance_insufficient",
+                        "balance_insufficient",
+                        "sequence_stale",
+                        "authorization_missing",
+                        "authorization_expired",
+                        "other",
+                        "inconclusive"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "after": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "ordering_verified": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "order_binding_verified": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "observed": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "evidence_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{2,95}$"
+                        },
+                        "evidence_class": {
+                          "enum": [
+                            "local_simulation",
+                            "network_simulation",
+                            "offchain_authorization",
+                            "submission_rejected",
+                            "pending_or_unknown",
+                            "transaction_succeeded",
+                            "transaction_failed"
+                          ]
+                        },
+                        "result": {
+                          "enum": [
+                            "accepted",
+                            "rejected",
+                            "signed_offchain",
+                            "unknown"
+                          ]
+                        },
+                        "rejection_category": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "mandate_revoked",
+                                "recipient_out_of_scope",
+                                "recipient_ineligible",
+                                "cap_exceeded",
+                                "allowance_insufficient",
+                                "balance_insufficient",
+                                "sequence_stale",
+                                "authorization_missing",
+                                "authorization_expired",
+                                "other",
+                                "inconclusive"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "matches_expectation": {
+                          "anyOf": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "evidence_id",
+                        "evidence_class",
+                        "result",
+                        "rejection_category",
+                        "matches_expectation"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "evidence_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{2,95}$"
+                      },
+                      "evidence_class": {
+                        "enum": [
+                          "local_simulation",
+                          "network_simulation",
+                          "offchain_authorization",
+                          "submission_rejected",
+                          "pending_or_unknown",
+                          "transaction_succeeded",
+                          "transaction_failed"
+                        ]
+                      },
+                      "attempt": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "actor": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "mandate_id": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "sequence": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "result": {
+                        "enum": [
+                          "accepted",
+                          "rejected",
+                          "signed_offchain",
+                          "unknown"
+                        ]
+                      },
+                      "rejection_category": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "mandate_revoked",
+                              "recipient_out_of_scope",
+                              "recipient_ineligible",
+                              "cap_exceeded",
+                              "allowance_insufficient",
+                              "balance_insufficient",
+                              "sequence_stale",
+                              "authorization_missing",
+                              "authorization_expired",
+                              "other",
+                              "inconclusive"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "rejection_layer": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "contract",
+                              "authorization",
+                              "host",
+                              "transaction",
+                              "transport",
+                              "model"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "matches_expectation": {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "state_matches_model": {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "tx_hash": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ledger": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "submission_status": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "submitted_unconfirmed",
+                              "submission_uncertain",
+                              "rejected_before_inclusion"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "submission_tx_hash": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "signature_expiration_ledger": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "explorer_url": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "state_after": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "holder_balance": {
+                                "type": "string",
+                                "pattern": "^-?[0-9]{1,39}$"
+                              },
+                              "allowance": {
+                                "type": "string",
+                                "pattern": "^-?[0-9]{1,39}$"
+                              },
+                              "recipients": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "pattern": "^-?[0-9]{1,39}$"
+                                }
+                              },
+                              "mandate": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "consumed": {
+                                    "type": "string",
+                                    "pattern": "^-?[0-9]{1,39}$"
+                                  },
+                                  "cap": {
+                                    "type": "string",
+                                    "pattern": "^-?[0-9]{1,39}$"
+                                  },
+                                  "sequence": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "revoked": {
+                                    "type": "boolean"
+                                  },
+                                  "last_corr": {
+                                    "type": "string",
+                                    "pattern": "^-?[0-9]{1,39}$"
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                  "id"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fixture": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "evidence_id",
+                      "evidence_class",
+                      "attempt",
+                      "actor",
+                      "mandate_id",
+                      "sequence",
+                      "result",
+                      "rejection_category",
+                      "rejection_layer",
+                      "matches_expectation",
+                      "state_matches_model",
+                      "tx_hash",
+                      "ledger",
+                      "submission_status",
+                      "submission_tx_hash",
+                      "signature_expiration_ledger",
+                      "explorer_url",
+                      "state_after",
+                      "fixture"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "n",
+                "operation",
+                "executable",
+                "actor",
+                "amount",
+                "recipient",
+                "mandate_id",
+                "sequence",
+                "order",
+                "expected_result",
+                "expected_reason",
+                "after",
+                "ordering_verified",
+                "order_binding_verified",
+                "observed",
+                "evidence"
+              ]
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "gated",
+          "run_id",
+          "isolation",
+          "status",
+          "coverage",
+          "expectation",
+          "expected_final",
+          "steps"
+        ]
+      }
+    }
+  }
+}
