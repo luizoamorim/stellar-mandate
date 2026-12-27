@@ -4,7 +4,9 @@ Thank you for your interest. Start with the [two payment outcomes](README.md#how
 
 ## Current status of contributions
 
-The project license and contribution terms have not been published yet. Until they are, please limit contributions to issues and feedback. Pull requests cannot be accepted yet.
+The original code and documentation are licensed under the [Apache License, Version 2.0](LICENSE). See the [license section](README.md#license) for the scope of the license and the separate treatment of visual assets.
+
+For now, please limit contributions to issues and feedback. Pull requests are not yet open.
 
 ## Opening an issue
 

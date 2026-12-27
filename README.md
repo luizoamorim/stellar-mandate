@@ -2,6 +2,8 @@
 
 **Two agents share one allowance. Revoke one mandate and keep the other agent running.**
 
+Created by [@luizoamorim](https://github.com/luizoamorim) for Stellar Hacks Full Orbit. [Original repository](https://github.com/luizoamorim/stellar-mandate)
+
 Mandate is a Stellar prototype for token issuers and treasury developers. Four Soroban contracts let a token check delegated authority at settlement. In the demo, Nova and Ember use the same gateway. The holder revokes Ember’s mandate after Ember prepares a payment. The token rejects that payment, and Nova's next payment succeeds.
 
 > **Project status.** Built for Stellar Hacks Full Orbit. Local tests exercise native contracts and compiled Wasm. The browser simulates both agents without signing or submitting transactions. No verified deployment IDs or on-chain transaction receipts are available. IDs and hashes in examples and fixtures may be synthetic. See [what has been verified](#three-levels-of-execution).
@@ -163,4 +165,8 @@ These hashes identify files. They are not contract IDs. The [reproduction guide]
 
 ## License
 
-The project license has not been decided yet. Until it is, no license is granted for the original Mandate code. Third-party components keep their own terms ([notices](THIRD-PARTY-NOTICES.md)).
+The original Mandate code and documentation are licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for project attribution.
+
+The Mandate name and logo identify this project. The license does not grant trademark rights. Section 6 permits customary references to the origin of the work. The logo (`web/mark.svg`), illustration (`web/agents.png`) and portraits (`web/nova.jpg` and `web/ember.jpg`) are excluded from the Apache license.
+
+Third-party components retain their own terms. Manrope is distributed under the [SIL Open Font License 1.1](web/OFL.txt). See [third-party notices](THIRD-PARTY-NOTICES.md).
