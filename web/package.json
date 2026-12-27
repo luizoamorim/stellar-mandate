@@ -1,0 +1,20 @@
+{
+  "name": "mandate-web",
+  "private": true,
+  "description": "Mandate interactive demo. Static site, no build step, no runtime dependencies. playwright-core is a dev dependency for the browser suite only.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080 --bind 127.0.0.1",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:browser": "node tests/browser/run.mjs",
+    "dist": "node tools/build-dist.mjs",
+    "serve:dist": "node tools/serve-dist.mjs",
+    "test:browser:dist": "node tools/build-dist.mjs && node tests/browser/run.mjs --root dist/site"
+  },
+  "devDependencies": {
+    "playwright-core": "1.57.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

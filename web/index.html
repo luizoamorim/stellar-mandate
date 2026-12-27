@@ -3,55 +3,349 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#08080b">
-<title>Mandate · Agent authorization for Stellar</title>
-<meta name="description" content="Explore how an issuer can check two agent mandates through a shared gateway in this interactive Stellar SEP-57 simulation.">
+<meta name="theme-color" content="#07070a">
+<meta name="color-scheme" content="dark">
+<title>Mandate · Independent authority for AI agents on Stellar</title>
+<meta name="description" content="Interactive proof of concept: two agents share one gateway and one allowance, and the issuer verifies each agent’s mandate individually. Local browser simulation.">
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="font" type="font/ttf" crossorigin href="manrope.ttf">
 <link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
 </head>
 <body>
-<header><div class="frame bar">
-<a class="brand" href="#top"><img src="mark.svg" alt="">Mandate</a>
-<nav><a href="#simulator" data-t="Simulator|Simulador"></a><a href="#activity" data-t="Activity log|Histórico"></a><button class="plain" data-how data-t="How it works|Como funciona"></button></nav>
-<div class="tools"><button id="language" class="plain" aria-label="Mudar para português"></button><button class="report" id="report"><i data-i="lab"></i><span data-t="Test report|Testes"></span></button></div>
-</div></header>
-<main id="top" class="frame">
-<section class="hero">
-<div class="art"><img alt="" src="agents.png" fetchpriority="high"></div>
-<div class="copy">
-<div class="eyebrow"><svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 16A10.5 10.5 0 0 1 23 7.9M9 24a10.5 10.5 0 0 0 17-8M1 18 31 3M1 29 31 14"/></svg>Stellar <span>/</span> SEP-57</div>
-<h1><span data-t="Two agents.|Dois agentes."></span><br><em data-t="One gateway.|Um acesso."></em></h1>
-<p data-t="Revoke one AI agent’s access and see how the issuer blocks its transfers while the other agent keeps working.|Revogue o acesso de um agente de IA e veja como o emissor bloqueia suas transferências enquanto o outro continua operando."></p>
-<div class="ctas"><button id="play" class="primary"><i data-i="play"></i><span data-t="Run guided demo|Iniciar demonstração"></span></button><button class="secondary" data-how><i data-i="book"></i><span data-t="How it works|Como funciona"></span></button></div>
-</div>
-</section>
-<section id="simulator">
-<div class="row title"><h2 data-t="Transfer simulator|Simulador de transferências"></h2><span class="badge" data-t="Local simulation|Simulação local"></span><button class="plain end" id="reset"><i data-i="reset"></i><span data-t="Reset|Reiniciar"></span></button></div>
-<div id="tour" hidden></div>
-<div class="console">
-<div class="column">
-<div class="row"><h3 data-t="Select agent|Escolha o agente"></h3><span class="meta end" data-t="Shared gateway|Mesmo intermediário"></span></div>
-<div id="agents"></div>
-<div class="row owner"><i data-i="wallet"></i><span data-t="Holder balance|Saldo do titular"></span><b class="end" id="balance"></b></div>
-</div>
-<div class="column form">
-<div class="row"><h3 data-t="Transfer request|Solicitação de transferência"></h3><i class="end" data-i="flow"></i></div>
-<label for="amount" data-t="Amount|Quantidade"></label>
-<div class="input"><input id="amount" type="number" inputmode="numeric" min="1" max="1000" step="1" value="50"><span><i data-i="token"></i> RWA</span></div>
-<label for="recipient" data-t="Recipient|Destinatário"></label>
-<div class="select"><select id="recipient"><option value="0" data-t="Atlas Fund · Verified|Fundo Atlas · Verificado"></option><option value="1" data-t="Vega Fund · Outside mandate|Fundo Vega · Fora do mandato"></option><option value="2" data-t="Atlas Fund · Eligibility suspended|Fundo Atlas · Elegibilidade suspensa"></option></select><i data-i="down"></i></div>
-<div class="actions"><button id="send" class="primary"><i data-i="bolt"></i><span data-t="Simulate transfer|Simular transferência"></span></button><button id="revoke"></button></div>
-</div>
-<div class="result row" role="status" aria-live="polite" id="result"></div>
-</div>
-</section>
-<section id="activity">
-<div class="row title"><h2 data-t="Activity log|Histórico"></h2><button class="plain end" id="export"><i data-i="download"></i><span data-t="Export JSON|Exportar JSON"></span></button></div>
-<div id="list"></div>
-</section>
+<a class="skip" href="#demo" data-i18n="skip"></a>
+<div class="simbar" role="note"><span class="pulse" aria-hidden="true"></span><span data-i18n="simbar"></span></div>
+
+<header class="top">
+  <div class="frame bar">
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="30" height="26"><span>Mandate</span></a>
+    <span class="chip sim seal" data-i18n="seal"></span>
+    <nav data-i18n-aria="nav.label">
+      <a href="#problem" data-i18n="nav.problem"></a>
+      <a href="#demo" data-i18n="nav.demo"></a>
+      <a href="#inspector" data-i18n="nav.inspector"></a>
+      <a href="#evidence" data-i18n="nav.evidence"></a>
+      <a href="#technical" data-i18n="nav.technical"></a>
+    </nav>
+    <button id="lang" class="lang" type="button"><span data-l="en">EN</span><span data-l="pt">PT</span></button>
+  </div>
+</header>
+
+<noscript><p class="frame noscript" data-i18n="noscript">This simulation needs JavaScript. The recorded test output is available in tests.txt.</p></noscript>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero frame" aria-labelledby="heroTitle">
+    <div class="hero-head">
+      <p class="eyebrow" data-i18n="hero.eyebrow"></p>
+      <h1 id="heroTitle"><span data-i18n="hero.h1a"></span> <span data-i18n="hero.h1b"></span> <span class="accent" data-i18n="hero.h1c"></span></h1>
+    </div>
+    <div class="hero-copy">
+      <p class="lead" data-i18n="hero.lead"></p>
+      <ul class="cast" data-i18n-aria="cast.label">
+        <li class="nova"><img src="nova.jpg" alt="" width="36" height="36"><p class="cast-who"><b>Nova</b> <span data-i18n="cast.nova.meta"></span><em data-i18n="cast.nova.state"></em></p><span class="cast-line" aria-hidden="true"></span></li>
+        <li class="ember"><img src="ember.jpg" alt="" width="36" height="36"><p class="cast-who"><b>Ember</b> <span data-i18n="cast.ember.meta"></span><em data-i18n="cast.ember.state"></em></p><span class="cast-line" aria-hidden="true"><i></i></span></li>
+      </ul>
+      <p class="cast-shared" data-i18n="cast.shared"></p>
+      <div class="ctas">
+        <button id="ctaDemo" class="btn primary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg><span data-i18n="hero.cta"></span></button>
+        <a class="btn ghost" href="#problem"><span data-i18n="hero.secondary"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></a>
+      </div>
+    </div>
+    <figure class="hero-visual" aria-hidden="true">
+      <svg viewBox="0 0 560 420" class="hv">
+        <g class="hv-lines">
+          <path class="base nova" d="M40 110 C140 110 150 210 228 210"/>
+          <path class="base ember" d="M40 310 C140 310 150 210 228 210"/>
+          <path class="base nova" d="M252 207 L320 207 C362 207 360 130 402 130"/>
+          <path class="base ember" d="M252 213 L320 213 C362 213 360 290 402 290"/>
+          <path class="base nova" d="M418 130 C470 130 476 210 516 210"/>
+          <path class="base ember hv-cut" d="M418 290 C470 290 476 210 516 210"/>
+          <path class="flow nova" d="M40 110 C140 110 150 210 228 210"/>
+          <path class="flow ember" d="M40 310 C140 310 150 210 228 210"/>
+          <path class="flow nova" d="M252 207 L320 207 C362 207 360 130 402 130"/>
+          <path class="flow ember hv-stop" d="M252 213 L320 213 C362 213 360 290 402 290"/>
+          <path class="flow nova" d="M418 130 C470 130 476 210 516 210"/>
+          <path class="flow ember hv-cut" d="M418 290 C470 290 476 210 516 210"/>
+        </g>
+        <defs><clipPath id="hvClipN"><circle cx="40" cy="110" r="26"/></clipPath><clipPath id="hvClipE"><circle cx="40" cy="310" r="26"/></clipPath></defs>
+        <image href="nova.jpg" x="14" y="84" width="52" height="52" clip-path="url(#hvClipN)"/>
+        <image href="ember.jpg" x="14" y="284" width="52" height="52" clip-path="url(#hvClipE)"/>
+        <circle cx="40" cy="110" r="27.5" class="hv-ring nova"/>
+        <circle cx="40" cy="310" r="27.5" class="hv-ring ember"/>
+        <text x="40" y="160" class="hv-label" text-anchor="middle">NOVA</text>
+        <text x="40" y="360" class="hv-label" text-anchor="middle">EMBER</text>
+        <rect x="222" y="192" width="36" height="36" rx="4" transform="rotate(45 240 210)" class="hv-gate"/>
+        <text x="240" y="262" class="hv-label" text-anchor="middle" data-i18n="hv.gateway"></text>
+        <line x1="410" y1="96" x2="410" y2="326" class="hv-rule"/>
+        <text x="410" y="80" class="hv-label" text-anchor="middle" data-i18n="hv.compliance"></text>
+        <circle cx="410" cy="130" r="9" class="hv-check ok"/>
+        <path d="M405.5 130.5l3 3 6-6.5" class="hv-tick"/>
+        <circle cx="410" cy="290" r="9" class="hv-check hv-deny"/>
+        <path d="M406 286l8 8m0-8-8 8" class="hv-x"/>
+        <text x="410" y="322" class="hv-label hv-revoked" text-anchor="middle" data-i18n="hv.revoked"></text>
+        <circle cx="522" cy="210" r="7" class="hv-dest"/>
+        <text x="534" y="240" class="hv-label" text-anchor="end" data-i18n="hv.recipient"></text>
+      </svg>
+    </figure>
+    <dl class="facts">
+      <div><dt>16/16</dt><dd data-i18n="hero.f1"></dd></div>
+      <div><dt>6</dt><dd data-i18n="hero.f2"></dd></div>
+      <div><dt>0</dt><dd data-i18n="hero.f3"></dd></div>
+      <div><dt data-i18n="hero.f4n"></dt><dd data-i18n="hero.f4"></dd></div>
+    </dl>
+  </section>
+
+  <!-- 01 PROBLEM -->
+  <section id="problem" class="section frame" aria-labelledby="problemTitle">
+    <header class="sec-head">
+      <p class="kicker"><span class="idx">01</span><span data-i18n="problem.kicker"></span></p>
+      <h2 id="problemTitle" data-i18n="problem.title"></h2>
+      <p class="sec-lead" data-i18n="problem.lead"></p>
+    </header>
+    <div class="problem">
+      <div class="problem-bar">
+        <div class="seg" role="radiogroup" data-i18n-aria="prob.mode.label">
+          <button type="button" role="radio" data-prob-mode="spender" data-i18n="prob.mode.spender"></button>
+          <button type="button" role="radio" data-prob-mode="mandate" data-i18n="prob.mode.mandate"></button>
+        </div>
+        <button id="probRevoke" type="button" class="btn danger small"></button>
+      </div>
+      <div class="ledger" role="table" data-i18n-aria="prob.mode.label">
+        <div class="ledger-head" role="row">
+          <span role="columnheader" data-i18n="prob.col.request"></span>
+          <span role="columnheader" data-i18n="prob.col.spender"></span>
+          <span role="columnheader" data-i18n="prob.col.agent"></span>
+          <span role="columnheader" data-i18n="prob.col.mandate"></span>
+          <span role="columnheader" data-i18n="prob.col.decision"></span>
+        </div>
+        <div id="probRows" role="rowgroup"></div>
+      </div>
+      <p id="probAction" class="prob-action mono" hidden></p>
+      <p id="probVerdict" class="verdict" aria-live="polite"></p>
+      <p class="hint" data-i18n="prob.hint"></p>
+      <p id="probNote" class="note" data-i18n="prob.note"></p>
+    </div>
+  </section>
+
+  <!-- 02 DEMO + LIVE DECISION VISUALIZATION -->
+  <section id="demo" class="section frame" aria-labelledby="demoTitle">
+    <header class="sec-head">
+      <p class="kicker"><span class="idx">02</span><span data-i18n="demo.kicker"></span></p>
+      <h2 id="demoTitle" data-i18n="demo.title"></h2>
+      <p class="sec-lead" data-i18n="demo.lead"></p>
+    </header>
+
+    <div class="demo-bar">
+      <div class="seg" role="radiogroup" data-i18n-aria="demo.mode.label">
+        <button type="button" role="radio" data-mode="guided" data-i18n="demo.mode.guided"></button>
+        <button type="button" role="radio" data-mode="free" data-i18n="demo.mode.free"></button>
+      </div>
+      <div class="seg" role="radiogroup" id="scenarioSeg" data-i18n-aria="demo.scenario.label">
+        <button type="button" role="radio" data-scenario="revocation" data-i18n="demo.scenario.revocation"></button>
+        <button type="button" role="radio" data-scenario="control" data-i18n="demo.scenario.control"></button>
+      </div>
+      <span class="chip sim" data-i18n="demo.badge"></span>
+      <button id="reset" type="button" class="btn text"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 15a9 9 0 1 0 2-9.5L3 11"/></svg><span data-i18n="demo.reset"></span></button>
+    </div>
+
+    <div id="confirmBar" class="confirm" role="alertdialog" aria-labelledby="confirmText" hidden>
+      <p id="confirmText" data-i18n="demo.confirm"></p>
+      <button id="confirmYes" type="button" class="btn primary small" data-i18n="demo.confirm.yes"></button>
+      <button id="confirmNo" type="button" class="btn text small" data-i18n="demo.confirm.no"></button>
+    </div>
+
+    <div class="metrics" id="metrics">
+      <div class="metric"><p class="m-label" data-i18n="metric.holder"></p><p class="m-value"><b id="mHolder">1,000</b><span data-i18n="metric.unit"></span></p><p class="m-sub" id="mHolderSub">&nbsp;</p></div>
+      <div class="metric"><p class="m-label" data-i18n="metric.allowance"></p><p class="m-def" data-i18n="metric.allowance.def"></p><p class="m-value"><b id="mAllowance">400</b><span data-i18n="metric.unit"></span></p><div class="meter"><i id="mAllowanceBar"></i></div><p class="m-sub" id="mAllowanceSub"></p></div>
+      <div class="metric agent nova"><p class="m-label"><img src="nova.jpg" alt="" width="22" height="22">Nova · M-01 <span class="status" id="mNovaStatus"></span></p><p class="m-value"><b id="mNova">0</b><span>/ 200</span></p><div class="meter"><i id="mNovaBar"></i></div><p class="m-sub" id="mNovaSub"></p></div>
+      <div class="metric agent ember"><p class="m-label"><img src="ember.jpg" alt="" width="22" height="22">Ember · M-02 <span class="status" id="mEmberStatus"></span></p><p class="m-value"><b id="mEmber">0</b><span>/ 200</span></p><div class="meter"><i id="mEmberBar"></i></div><p class="m-sub" id="mEmberSub"></p></div>
+    </div>
+
+    <div class="demo-grid">
+      <div class="control-col">
+        <!-- Guided -->
+        <div id="guided" class="panel guided">
+          <div class="panel-head"><h3 data-i18n="guide.title"></h3><span class="mono dim" id="guideProgress"></span></div>
+          <ol id="stepper" class="stepper"></ol>
+          <div class="narration" aria-live="polite">
+            <p class="n-title" id="guideTitle"></p>
+            <p class="n-body" id="guideBody"></p>
+          </div>
+          <div id="guideCtx" class="ctx" aria-live="polite" hidden></div>
+          <div class="guide-actions">
+            <button id="guideNext" type="button" class="btn primary"></button>
+            <button id="guideAuto" type="button" class="btn ghost small" aria-pressed="false"></button>
+          </div>
+          <div id="guideOutcome" class="outcome" tabindex="-1" hidden></div>
+          <div class="guide-done" id="guideDone" hidden>
+            <button type="button" class="btn ghost small" id="doneAlt"></button>
+            <button type="button" class="btn text small" id="doneReplay" data-i18n="guide.btn.replay"></button>
+            <button type="button" class="btn text small" id="doneFree" data-i18n="guide.btn.free"></button>
+          </div>
+        </div>
+
+        <!-- Free -->
+        <div id="free" class="panel free" hidden>
+          <div class="panel-head"><h3 data-i18n="free.title"></h3></div>
+          <p class="field-label" id="agentLabel" data-i18n="free.agent"></p>
+          <div class="agent-pick" role="radiogroup" aria-labelledby="agentLabel">
+            <button type="button" role="radio" data-agent="nova" class="nova"><img src="nova.jpg" alt="" width="28" height="28"><span>Nova</span><small class="status"></small></button>
+            <button type="button" role="radio" data-agent="ember" class="ember"><img src="ember.jpg" alt="" width="28" height="28"><span>Ember</span><small class="status"></small></button>
+          </div>
+          <label class="field amount"><span data-i18n="free.amount"></span><span class="input"><input id="amount" type="number" inputmode="numeric" min="1" max="1000" step="1" value="50"><em>RWA</em></span></label>
+          <p class="field-label" id="recipLabel" data-i18n="free.recipient"></p>
+          <div class="recip-pick" role="radiogroup" aria-labelledby="recipLabel">
+            <button type="button" role="radio" data-to="atlas"><b data-i18n="r.atlas"></b><small data-i18n="free.atlas"></small></button>
+            <button type="button" role="radio" data-to="vega"><b data-i18n="r.vega"></b><small data-i18n="free.vega"></small></button>
+          </div>
+          <div id="freeInflight" class="inflight" role="status" hidden>
+            <p id="freeInflightText"></p>
+            <button type="button" class="btn primary small" data-decide data-i18n="orders.decide"></button>
+          </div>
+          <p id="freeError" class="error" role="alert"></p>
+          <div class="free-actions">
+            <button id="freeTransfer" type="button" class="btn primary" data-i18n="free.transfer"></button>
+            <button id="freePrepare" type="button" class="btn ghost" data-i18n="free.prepare"></button>
+          </div>
+          <div class="authority">
+            <div><p class="field-label" data-i18n="free.holder"></p>
+              <div class="row-btns"><button type="button" class="btn danger small" data-revoke="nova"></button><button type="button" class="btn danger small" data-revoke="ember"></button></div></div>
+            <div><p class="field-label" data-i18n="free.issuer"></p>
+              <label class="switch"><input type="checkbox" id="atlasEligible" role="switch" checked><span class="track" aria-hidden="true"></span><span data-i18n="free.eligibility"></span><b id="atlasEligibleState"></b></label></div>
+          </div>
+          <p class="hint" data-i18n="free.hint"></p>
+        </div>
+
+        <!-- Prepared orders -->
+        <div class="panel orders">
+          <div class="panel-head"><h3 data-i18n="orders.title"></h3></div>
+          <div id="orders"></div>
+          <p class="hint small" data-i18n="orders.note"></p>
+        </div>
+      </div>
+
+      <div class="viz-col panel">
+        <div class="panel-head">
+          <h3 data-i18n="viz.title"></h3>
+          <ul class="legend" aria-hidden="true"><li class="l-path" data-i18n="viz.legend.path"></li><li class="l-ok" data-i18n="viz.legend.ok"></li><li class="l-deny" data-i18n="viz.legend.deny"></li></ul>
+        </div>
+        <div class="flow-wrap"><svg id="flow" class="flow" role="img" aria-labelledby="flowDesc"></svg></div>
+        <p id="flowDesc" class="sr-only" data-i18n="viz.desc"></p>
+        <div class="trace">
+          <div class="panel-head"><h3 data-i18n="trace.title"></h3></div>
+          <div id="decision" class="decision" aria-live="polite" tabindex="-1"></div>
+          <ol id="trace" class="checks"></ol>
+          <p class="hint small trace-note" data-i18n="trace.note"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 INSPECTOR -->
+  <section id="inspector" class="section frame" aria-labelledby="inspTitle">
+    <header class="sec-head">
+      <p class="kicker"><span class="idx">03</span><span data-i18n="inspector.kicker"></span></p>
+      <h2 id="inspTitle" data-i18n="inspector.title"></h2>
+      <p class="sec-lead" data-i18n="inspector.lead"></p>
+    </header>
+    <div class="inspector">
+      <div class="seg" role="tablist" data-i18n-aria="insp.tabs">
+        <button type="button" role="tab" id="tab-nova" aria-controls="inspPanel" data-insp="nova">Nova · M-01</button>
+        <button type="button" role="tab" id="tab-ember" aria-controls="inspPanel" data-insp="ember">Ember · M-02</button>
+      </div>
+      <div id="inspPanel" role="tabpanel" tabindex="0">
+        <dl id="inspFields" class="fields"></dl>
+        <p class="hint small"><span class="chip sim" data-i18n="src.simulation"></span> <span data-i18n="insp.source"></span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 EVIDENCE -->
+  <section id="evidence" class="section frame" aria-labelledby="evTitle">
+    <header class="sec-head">
+      <p class="kicker"><span class="idx">04</span><span data-i18n="evidence.kicker"></span></p>
+      <h2 id="evTitle" data-i18n="evidence.title"></h2>
+      <p class="sec-lead" data-i18n="evidence.lead"></p>
+    </header>
+
+    <div class="ev-grid">
+      <div class="ev-log">
+        <div class="panel-head"><h3 data-i18n="log.title"></h3><span class="chip sim" data-i18n="src.simulation"></span><span class="mono dim" id="logCount"></span>
+          <button id="export" type="button" class="btn ghost small end"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-i18n="log.export"></span></button></div>
+        <ol id="log" class="log"></ol>
+      </div>
+      <aside class="ev-side">
+        <div class="panel-head"><h3 data-i18n="diff.title"></h3><span class="chip sim" data-i18n="src.simulation"></span></div>
+        <table class="table" id="diff"></table>
+      </aside>
+    </div>
+
+    <div class="ev-block">
+      <div class="panel-head"><h3 data-i18n="cmp.title"></h3><span class="chip sim" data-i18n="src.simulation"></span><span class="chip local" data-i18n="src.local"></span></div>
+      <p class="hint" data-i18n="cmp.lead"></p>
+      <div id="cmpOutcome" class="outcome wide"></div>
+      <div class="table-scroll"><table class="table compare" id="compare"></table></div>
+    </div>
+
+    <div class="ev-block">
+      <div class="panel-head"><h3 data-i18n="tests.title"></h3><span class="chip local" data-i18n="src.local"></span><strong class="pass" id="testsSummary"></strong>
+        <a class="btn text small end" href="tests.txt" target="_blank" rel="noopener" data-i18n="tests.raw"></a></div>
+      <p class="hint" id="testsMeta"></p>
+      <details id="testsDetails" class="tests-details">
+        <summary id="testsToggle"></summary>
+        <div class="tests" id="tests"></div>
+      </details>
+    </div>
+
+    <div class="ev-block testnet">
+      <div class="panel-head"><h3 data-i18n="testnet.title"></h3><span class="chip net" data-i18n="src.testnet"></span><span class="mono dim" id="testnetCount"></span></div>
+      <div id="testnet"></div>
+    </div>
+  </section>
+
+  <!-- 05 TECHNICAL -->
+  <section id="technical" class="section frame" aria-labelledby="techTitle">
+    <header class="sec-head">
+      <p class="kicker"><span class="idx">05</span><span data-i18n="tech.kicker"></span></p>
+      <h2 id="techTitle" data-i18n="tech.title"></h2>
+      <p class="sec-lead" data-i18n="tech.lead"></p>
+    </header>
+    <div class="concepts">
+      <article><h3 data-i18n="tech.stellar.t"></h3><p data-i18n="tech.stellar.b"></p></article>
+      <article><h3 data-i18n="tech.soroban.t"></h3><p data-i18n="tech.soroban.b"></p></article>
+      <article><h3 data-i18n="tech.sep57.t"></h3><p data-i18n="tech.sep57.b"></p></article>
+      <article><h3 data-i18n="tech.oz.t"></h3><p data-i18n="tech.oz.b"></p></article>
+      <article class="key"><h3 data-i18n="tech.auth.t"></h3><p data-i18n="tech.auth.b"></p></article>
+      <article class="key"><h3 data-i18n="tech.revoke.t"></h3><p data-i18n="tech.revoke.b"></p></article>
+    </div>
+    <div class="limits">
+      <h3 data-i18n="limits.title"></h3>
+      <ul>
+        <li data-i18n="limits.1"></li><li data-i18n="limits.2"></li><li data-i18n="limits.3"></li>
+        <li data-i18n="limits.4"></li><li data-i18n="limits.5"></li><li data-i18n="limits.6"></li>
+        <li data-i18n="limits.7"></li>
+      </ul>
+    </div>
+    <div class="refs">
+      <h3 data-i18n="refs.title"></h3>
+      <a href="https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization" target="_blank" rel="noopener" data-i18n="refs.auth"></a>
+      <a href="https://developers.stellar.org/docs/build/guides/testing/test-contract-auth" target="_blank" rel="noopener" data-i18n="refs.testing"></a>
+      <a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0057.md" target="_blank" rel="noopener" data-i18n="refs.sep57"></a>
+    </div>
+  </section>
 </main>
-<footer class="frame"><div class="row"><a class="brand" href="#top"><img src="mark.svg" alt="">Mandate</a><span class="end" data-t="Browser simulation · No wallet or real funds|Simulação no navegador · Sem carteira ou fundos reais"></span></div></footer>
-<dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button id="close" class="plain end" aria-label="Close / Fechar"><i data-i="close"></i></button></div><div id="content"></div></dialog>
-<script src="app.js"></script>
-</body></html>
+
+<div class="dock" id="dock" aria-hidden="true" inert>
+  <p class="dock-text"><span class="mono" id="dockStep"></span><span id="dockTitle"></span></p>
+  <button id="dockNext" type="button" class="btn primary small"></button>
+</div>
+
+<footer class="foot">
+  <div class="frame">
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="24" height="21"><span>Mandate</span></a>
+    <p data-i18n="footer.note"></p>
+  </div>
+</footer>
+</body>
+</html>
