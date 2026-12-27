@@ -237,8 +237,13 @@ def manifest_schema() -> Dict:
                            "checked_ledger": nullable(POS), "valid_until_ledger": nullable(POS),
                            "record_sha256": nullable(HEX64)}),
         "valid_from_ledger": nullable(POS), "valid_until_ledger": nullable(POS),
-        "confirmation": obj({"method": {"const": "rpc:getTransaction"}, "status": {"enum": ["SUCCESS", "FAILED"]},
-                             "ledger": POS, "latest_ledger": POS, "response_sha256": nullable(HEX64),
+        "submission": {"enum": ["not_started", "started"]},
+        # NOT_FOUND: the bounded polling observation of an attempt left `unknown`
+        # (ledger null). It proves nothing; strict validation still requires
+        # SUCCESS / FAILED for succeeded / failed_onchain steps.
+        "confirmation": obj({"method": {"const": "rpc:getTransaction"},
+                             "status": {"enum": ["SUCCESS", "FAILED", "NOT_FOUND"]},
+                             "ledger": nullable(POS), "latest_ledger": POS, "response_sha256": nullable(HEX64),
                              "record_sha256": nullable(HEX64), "record": {"type": "object"}},
                             ["method", "status", "ledger"]),
     }, ["attempt", "started_at", "status"])
@@ -275,7 +280,16 @@ def manifest_schema() -> Dict:
             "artifacts": nullable({"type": "object"}),
             "acknowledged_unknown": {"type": "array", "items": obj(
                 {"run_id": RUN_ID, "steps": {"type": "array", "items": {"type": "string"}}, "at": TIME,
+                 "binding": {"const": "attempt/v1"},
+                 "attempts": {"type": "array", "items": obj(
+                     {"step": {"type": "string"}, "attempt": nullable(POS), "started_at": nullable(TIME),
+                      "tx_hash": nullable(HEX64), "condition": {"enum": ["unknown", "interrupted"]}},
+                     ["step", "attempt", "started_at", "tx_hash", "condition"])},
                  "note": {"const": "abandoning a run does not undo its possible effects"}}, ["run_id", "steps", "at", "note"])},
+            "abandoned": obj({"at": TIME, "note": {"type": "string"},
+                              "effect": {"const": "abandoned: never writes again; possible effects of its writes are not undone"},
+                              "uncertain_attempts": {"type": "array", "items": {"type": "string"}}},
+                             ["at", "note", "effect", "uncertain_attempts"]),
             "contracts": {"type": "object", "additionalProperties": obj(
                 {"contract_id": CONTRACT_ID, "wasm_hash": HEX64, "expected_contract_id": CONTRACT_ID,
                  "salt": HEX64, "salt_label": {"type": "string"}})},

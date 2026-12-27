@@ -22,8 +22,16 @@ EVERY write, including on resume (WriteGuard):
   5. the git tree is clean and still at the commit that started the run;
   6. the plan is complete (no blocked step, no pending marker);
   7. the deployer identity was confirmed against the predicted address;
-  8. the artifacts still hash to the registry and the manifest is consistent.
+  8. the artifacts still hash to the registry and the manifest is consistent;
+  9. the run is not abandoned, and every uncertain write attempt of another
+     run on this network is acknowledged by THIS run for that exact attempt
+     (I-04: run, step, attempt, start, hash), or no such attempt exists.
 Phase 1 ships with (1) false and the plan blocked.
+
+I-04 recovery policy (docs/TASK-007-I04-RECOVERY.md): an interruption before
+the durable submission marker is provably harmless and the write is repeated;
+after it, the attempt is uncertain until a terminal getTransaction answer is
+reconciled. Acknowledging or abandoning resolves, re-sends and undoes nothing.
 """
 
 from __future__ import annotations
@@ -73,6 +81,21 @@ RECONCILE_OUTCOMES = ("succeeded", "failed_onchain", "not_submitted")
 # hash does not prove that nothing was signed or submitted.
 NOT_SUBMITTED_BASES = ("tx_expired_not_found",)
 ABI_DECIDED = "decided"
+# I-04 recovery (Codex B R3 §3 / post-commit §4): an acknowledgement covers
+# ONE attempt, identified by run, step, attempt number, start time and the
+# printed hash (null when none was printed). Entries without this binding
+# (written before it existed) cover nothing.
+ACK_BINDING = "attempt/v1"
+ACK_NOTE = "abandoning a run does not undo its possible effects"
+ACK_TOKEN_RE = re.compile(r"^(?P<run>[A-Za-z0-9][A-Za-z0-9_.\-]{0,63})"
+                          r"(?:/(?P<step>[a-z0-9_.\-]+)#(?P<attempt>[1-9][0-9]{0,5})(?:@(?P<hash>[0-9a-f]{64}|none))?)?$")
+ABANDON_NOTE = "abandoned: never writes again; possible effects of its writes are not undone"
+# Write attempt `submission` marker, persisted durably before it changes:
+#   not_started  attempt recorded, no process that can sign or submit spawned
+#   started      recorded immediately BEFORE the Stellar CLI is spawned
+# Only `not_started` proves non-submission. A write attempt without the marker
+# (older manifest) is treated as `started`.
+SUBMISSION_STATES = ("not_started", "started")
 
 
 # plan validation -------------------------------------------------------------
@@ -345,15 +368,61 @@ def run_active(run_dir: Path) -> Optional[int]:
     return pid if pid > 0 and mf._pid_alive(pid) else None
 
 
+def submission_not_started(step_state: dict) -> bool:
+    """True only when the last attempt of a WRITE step durably recorded that no
+    process able to sign or submit was spawned (submission=not_started)."""
+    log = step_state.get("attempts_log") or []
+    return bool(log) and log[-1].get("submission") == "not_started"
+
+
+def attempt_identity(run_id: str, step_state: dict) -> dict:
+    """The uncertain attempt of a step: always its LAST attempt (the one that
+    reconcile resolves and that resume relabels). `attempt` is None for a
+    `running` step without any attempt record (hand-edited or legacy state):
+    still uncertain, and never equal to a real attempt."""
+    log = step_state.get("attempts_log") or []
+    last = log[-1] if log else {}
+    return {"run_id": run_id, "step": step_state.get("id"), "attempt": last.get("attempt"),
+            "started_at": last.get("started_at"), "tx_hash": last.get("tx_hash")}
+
+
+def identity_key(ident: dict) -> tuple:
+    return (ident.get("run_id"), ident.get("step"), ident.get("attempt"), ident.get("started_at"), ident.get("tx_hash"))
+
+
+def ack_token(ident: dict) -> str:
+    """Operator token naming exactly one attempt: RUN/STEP#N@HASH (or @none).
+    A `running` step without any attempt record has no attempt to name: only
+    the run-wide form (RUN_ID) can acknowledge it."""
+    if ident.get("attempt") is None:
+        return ident["run_id"]
+    return f"{ident['run_id']}/{ident['step']}#{ident['attempt']}@{ident.get('tx_hash') or 'none'}"
+
+
+def _token_names(token: tuple, ident: dict) -> bool:
+    """An exact token (raw, run, step, attempt, hash|None) names this attempt:
+    same run, step and attempt number, and the same printed hash when given."""
+    _, run, step, attempt, tx = token
+    return (run == ident.get("run_id") and step == ident.get("step") and attempt == ident.get("attempt")
+            and (tx is None or tx == (ident.get("tx_hash") or "none")))
+
+
 def uncertain_runs(state_dir: Path, passphrase_sha256: Optional[str]) -> Dict[str, dict]:
     """Runs on this network whose writes have an UNCERTAIN outcome (I-04).
 
     * `unknown`: status unknown (no terminal response bound to the hash);
     * `interrupted`: a WRITE step left `running` by a run that holds no live
-      lock (orphaned: the process died mid-write). It is exactly as uncertain
-      as `unknown`, even though only resuming that run would relabel it;
+      lock (orphaned: the process died mid-write) whose attempt may have been
+      submitted. It is exactly as uncertain as `unknown`, even though only
+      resuming that run would relabel it;
     * `in_progress`: a write step `running` in a run whose lock is held by a
       live process (`active_pid`): not unknown, not acknowledgeable; wait.
+
+    A dead run's write left `running` with submission=not_started is NOT
+    uncertain: nothing able to sign was spawned (resume repeats it).
+    `attempts` gives, per uncertain step, the identity of the attempt
+    (attempt_identity) that an acknowledgement must name; `abandoned` tells
+    whether the run was abandoned (which resolves nothing).
 
     Such a write may still be (or already be) included: abandoning its run
     undoes nothing."""
@@ -368,13 +437,19 @@ def uncertain_runs(state_dir: Path, passphrase_sha256: Optional[str]) -> Dict[st
         if passphrase_sha256 is not None and net not in (None, passphrase_sha256):
             continue
         steps = m.get("steps", [])
-        unknown = [s["id"] for s in steps if s.get("status") == "unknown"]
-        running = [s["id"] for s in steps if s.get("status") == "running" and s.get("network") == "write"]
+        unknown = [s for s in steps if s.get("status") == "unknown"]
+        running = [s for s in steps if s.get("status") == "running" and s.get("network") == "write"]
         if not (unknown or running):
             continue
         pid = run_active(path.parent) if running else None
-        out[path.parent.name] = {"unknown": unknown, "interrupted": [] if pid else running,
-                                 "in_progress": running if pid else [], "active_pid": pid}
+        interrupted = [] if pid else [s for s in running if not submission_not_started(s)]
+        if not (unknown or interrupted or pid):
+            continue  # only dead writes that provably never started submitting
+        run_id = path.parent.name
+        out[run_id] = {"unknown": [s["id"] for s in unknown], "interrupted": [s["id"] for s in interrupted],
+                       "in_progress": [s["id"] for s in running] if pid else [], "active_pid": pid,
+                       "abandoned": bool(m.get("abandoned")),
+                       "attempts": {s["id"]: attempt_identity(run_id, s) for s in unknown + interrupted}}
     return out
 
 
@@ -940,6 +1015,11 @@ class Pipeline:
     def _open(self, resume: bool, allow_commit_change: bool) -> None:
         if resume:
             self.manifest = mf.load(self.manifest_path)
+            gone = self.manifest.get("abandoned")
+            if gone:
+                raise ManifestError(f"run {self.run_dir.name} was abandoned at {gone.get('at')}: it never writes or resumes "
+                                    "again (I-04); its namespace stays occupied and its possible effects are not undone; "
+                                    "reconcile its attempts if a terminal answer exists, otherwise start a new run")
             mf.require_valid(
                 self.manifest,
                 plan=self.plan,
@@ -962,7 +1042,8 @@ class Pipeline:
             acks = self._other_runs_guard(self.manifest.get("acknowledged_unknown") or [])
             if acks:
                 self.manifest.setdefault("acknowledged_unknown", []).extend(acks)
-                self.event("acknowledged_unknown", runs=[a["run_id"] for a in acks])
+                self.event("acknowledged_unknown", runs=[a["run_id"] for a in acks],
+                           attempts=[ack_token({"run_id": a["run_id"], **i}) for a in acks for i in a["attempts"]])
                 self.save()
             if self.parameters and self.parameters != (self.manifest.get("parameters") or {}):
                 raise ManifestError("run parameters cannot change on resume; start a new run")
@@ -989,46 +1070,115 @@ class Pipeline:
             )
             if acks:
                 self.manifest["acknowledged_unknown"] = acks
+                self.event("acknowledged_unknown", runs=[a["run_id"] for a in acks],
+                           attempts=[ack_token({"run_id": a["run_id"], **i}) for a in acks for i in a["attempts"]])
             self.save()
         for sub in ("wasm", "fetched", "specs", "logs"):
             (self.run_dir / sub).mkdir(mode=0o700, exist_ok=True)
 
-    def _other_runs_guard(self, recorded: List[dict]) -> List[dict]:
-        """I-04, on creation AND on resume: other runs of this network with
-        uncertain writes must be acknowledged explicitly (once; `recorded` are
-        the acknowledgements this run already holds). A run actively writing
-        (live lock) is refused outright. Returns the new acknowledgements."""
+    def _ack_tokens(self):
+        """--acknowledge-unknown values: RUN_ID (every uncertain attempt of
+        that run, as it is now) or RUN_ID/STEP#N[@HASH|@none] (exactly one)."""
+        whole, exact = set(), []
+        for tok in self.acknowledge_unknown:
+            m = ACK_TOKEN_RE.match(str(tok))
+            if not m:
+                raise ConfigError(f"--acknowledge-unknown {tok!r}: expected RUN_ID or RUN_ID/STEP#ATTEMPT[@TX_HASH|@none]")
+            if m.group("step") is None:
+                whole.add(m.group("run"))
+            else:
+                exact.append((tok, m.group("run"), m.group("step"), int(m.group("attempt")), m.group("hash")))
+        return whole, exact
+
+    def _other_runs_guard(self, recorded: List[dict], *, consume: bool = True) -> List[dict]:
+        """I-04, on creation, on resume AND before every write (consume=False):
+        each uncertain attempt of another run on this network must be
+        acknowledged explicitly. `recorded` are the acknowledgements this run
+        already holds; one covers only the attempt it names (run, step,
+        attempt, start, hash), never a later attempt of the same step. A run
+        actively writing (live lock) is refused outright. Returns the new
+        acknowledgements (consume=True)."""
         found = {r: v for r, v in uncertain_runs(self.state_dir, mf.sha256_text(self.cfg.passphrase)).items()
                  if r != self.run_dir.name}
         active = sorted(r for r, v in found.items() if v["in_progress"])
+        refuse = ManifestError if consume else NetworkWriteRefused
         if active:
-            raise ManifestError(
+            raise refuse(
                 "run(s) " + ", ".join(f"{r} (pid {found[r]['active_pid']}: {', '.join(found[r]['in_progress'])})"
                                       for r in active) + " are writing right now (live run lock); a write in flight "
                 "is neither unknown nor acknowledgeable: wait for it to end, then re-evaluate (I-04)")
-        held: Dict[str, set] = {}
+        held = set()
+        held_steps = set()
         for a in recorded:
-            held.setdefault(a.get("run_id"), set()).update(a.get("steps") or [])
-        pending = {}
+            if a.get("binding") != ACK_BINDING:
+                continue  # legacy (run, step) acknowledgement: binds no attempt, covers nothing
+            for ident in a.get("attempts") or []:
+                held.add(identity_key({"run_id": a.get("run_id"), **ident}))
+                held_steps.add((a.get("run_id"), ident.get("step")))
+        pending: Dict[str, List[tuple]] = {}
         for r, v in found.items():
-            steps = [s for s in v["unknown"] + v["interrupted"] if s not in held.get(r, set())]
-            if steps:
-                pending[r] = (steps, v)
-        missing = sorted(set(pending) - set(self.acknowledge_unknown))
-        if missing:
-            def label(r):
-                steps, v = pending[r]
-                return f"{r} ({', '.join(f'{s} interrupted' if s in v['interrupted'] else s for s in steps)})"
+            items = [(s, v["attempts"][s], "interrupted" if s in v["interrupted"] else "unknown")
+                     for s in v["unknown"] + v["interrupted"]]
+            items = [it for it in items if identity_key(it[1]) not in held]
+            if items:
+                pending[r] = items
+
+        def label(r, items):
+            parts = []
+            for s, ident, cond in items:
+                tx = (ident.get("tx_hash") or "")[:12] or "no hash"
+                parts.append(f"{s} interrupted" if cond == "interrupted" else s)
+                parts[-1] += f" [attempt {ident.get('attempt')}, {tx}; token {ack_token(ident)}]"
+            return f"{r}{' (abandoned)' if found[r]['abandoned'] else ''} ({', '.join(parts)})"
+
+        if not consume:
+            if pending:
+                raise NetworkWriteRefused(
+                    "network write refused: new uncertain write(s) appeared in run(s) "
+                    + ", ".join(label(r, pending[r]) for r in sorted(pending))
+                    + " after this run was opened (I-04); resume to re-evaluate and acknowledge them explicitly")
+            return []
+        whole, exact = self._ack_tokens()
+        covered: Dict[str, List[tuple]] = {}
+        refused_whole = []
+        used = set()
+        for r, items in pending.items():
+            for it in items:
+                s, ident, _ = it
+                named = [e for e in exact if _token_names(e, ident)]
+                used.update(e[0] for e in named)
+                if named:
+                    covered.setdefault(r, []).append(it)
+                elif r in whole:
+                    if (r, s) in held_steps:
+                        refused_whole.append(ident)  # a NEW attempt of a step already acknowledged
+                    else:
+                        covered.setdefault(r, []).append(it)
+        if refused_whole:
             raise ManifestError(
-                "run(s) " + ", ".join(label(r) for r in missing) + " have writes of UNKNOWN outcome on this network "
+                "a new uncertain attempt of a step already acknowledged by this run needs the attempt-specific "
+                "token, a bare RUN_ID is not enough (I-04): " + ", ".join(
+                    f"--acknowledge-unknown {ack_token(i)}" for i in refused_whole))
+        unmatched = [e[0] for e in exact if e[0] not in used]
+        if unmatched:
+            raise ConfigError("--acknowledge-unknown names no unacknowledged uncertain attempt: " + ", ".join(unmatched)
+                              + " (an earlier attempt cannot be acknowledged for a later one)")
+        missing = sorted(r for r in pending if len(covered.get(r, [])) != len(pending[r]))
+        if missing:
+            raise ManifestError(
+                "run(s) " + ", ".join(label(r, [it for it in pending[r] if it not in covered.get(r, [])]) for r in missing)
+                + " have writes of UNKNOWN outcome on this network "
                 "(I-04; an interrupted `running` write of a dead run counts as unknown). Abandoning a run does not undo "
                 "them: reconcile with a terminal response, or acknowledge explicitly with --acknowledge-unknown RUN_ID "
-                "(recorded in this run's manifest)")
-        stray = sorted(set(self.acknowledge_unknown) - set(pending))
+                "or the attempt token (recorded in this run's manifest, bound to that attempt only)")
+        stray = sorted(set(whole) - set(pending))
         if stray:
             raise ConfigError(f"--acknowledge-unknown names run(s) without unknown writes: {', '.join(stray)}")
-        return [{"run_id": r, "steps": pending[r][0], "at": mf.now(),
-                 "note": "abandoning a run does not undo its possible effects"} for r in sorted(pending)]
+        stamp = mf.now()
+        return [{"run_id": r, "steps": [s for s, _, _ in covered[r]],
+                 "attempts": [{"step": s, "attempt": i.get("attempt"), "started_at": i.get("started_at"),
+                               "tx_hash": i.get("tx_hash"), "condition": c} for s, i, c in covered[r]],
+                 "binding": ACK_BINDING, "at": stamp, "note": ACK_NOTE} for r in sorted(covered)]
 
     def _recheck_succeeded(self) -> None:
         """On resume, re-apply every expectation of already succeeded steps."""
@@ -1085,6 +1235,11 @@ class Pipeline:
                                strict=True)
         if problems:
             raise NetworkWriteRefused(f"network write refused for step {spec['id']}: manifest inconsistent: " + "; ".join(problems))
+        if self.manifest.get("abandoned"):
+            raise NetworkWriteRefused(f"network write refused for step {spec['id']}: this run was abandoned (I-04)")
+        # I-04 again right before EVERY write: an uncertain attempt that appeared
+        # in another run after this one was opened is never covered silently.
+        self._other_runs_guard(self.manifest.get("acknowledged_unknown") or [], consume=False)
         self.guard.check(spec["id"])
 
     def _run_step(self, spec: dict, retry_failed: bool) -> None:
@@ -1100,9 +1255,17 @@ class Pipeline:
             self.save()
             raise Blocked(f"step {spec['id']} blocked by: {', '.join(spec.get('blocked_by', []))}")
         if status == "running":
+            presubmit = spec.get("network") == "write" and submission_not_started(state)
             if state["attempts_log"]:
                 state["attempts_log"][-1].update(status="interrupted", finished_at=mf.now())
-            if spec.get("network") == "write":
+            if presubmit:
+                # Interrupted BEFORE any process able to sign was spawned (durable
+                # marker): provably not submitted, so the write is repeated like
+                # an offline step, through every pre-write check again.
+                state["status"] = "pending"
+                self.event("rerun_after_presubmission_interrupt", step=spec["id"], attempt=state["attempts"])
+                self.save()
+            elif spec.get("network") == "write":
                 state["status"] = "unknown"
                 self.event("interrupted_write", step=spec["id"])
                 self.save()
@@ -1110,8 +1273,10 @@ class Pipeline:
                     f"step {spec['id']} was interrupted during a network write; verify with getTransaction / the "
                     "explorer and run `mt7 deploy reconcile` before resuming"
                 )
-            state["status"] = "pending"  # offline/read-only: safe to repeat
-            self.event("rerun_after_interrupt", step=spec["id"])
+            else:
+                state["status"] = "pending"  # offline/read-only: safe to repeat
+                self.event("rerun_after_interrupt", step=spec["id"])
+            status = "pending"
         if status == "unknown":
             raise ReconcileRequired(f"step {spec['id']} has unknown outcome; run `mt7 deploy reconcile`")
         if status == "pending" and state.get("requires_explicit_retry"):
@@ -1140,6 +1305,8 @@ class Pipeline:
         state["error"] = None
         attempt = {"attempt": state["attempts"], "started_at": state["started_at"], "finished_at": None,
                    "status": "running", "returncode": None, "tx_hash": None}
+        if spec.get("network") == "write":
+            attempt["submission"] = "not_started"
         state["attempts_log"].append(attempt)
         self.save()  # persisted BEFORE side effects: resume can detect interruption
         try:
@@ -1239,6 +1406,10 @@ class Pipeline:
         state["command"] = _relativize(argv, self.cfg, self.run_dir)
         log_path = self.run_dir / "logs" / f"{spec['id']}.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        if spec.get("network") == "write":
+            # Durable BEFORE the spawn: from here on an interruption is uncertain.
+            attempt["submission"] = "started"
+            self.save()
         self._side_effect_started = True
         try:
             result = self.cli.run(args, timeout=int(spec.get("timeout_s", 600)))
@@ -1396,5 +1567,32 @@ def reconcile(manifest_path: Path, plan: dict, cfg: NetworkConfig, identities: D
             state["requires_explicit_retry"] = True
         attempt["resolution"] = resolution
         manifest.setdefault("history", []).append({"event": "reconciled", "step": step_id, **resolution})
+        mf.save(manifest_path, manifest)
+        return manifest
+
+
+def abandon(manifest_path: Path, note: str) -> dict:
+    """Operator decision (I-04): the run never writes or resumes again.
+
+    Abandonment resolves NOTHING: its uncertain attempts stay uncertain for
+    every other run on the network (they keep needing a terminal answer or an
+    attempt-bound acknowledgement), its namespace stays occupied (same
+    deployer + namespace = same contract ids) and a possible inclusion is not
+    undone. Reconciling its attempts later stays allowed: it only records facts.
+    Refused while a live process holds the run lock."""
+    if not note or not note.strip():
+        raise ConfigError("an abandonment note is required")
+    run_dir = Path(manifest_path).parent
+    with mf.run_lock(run_dir):
+        manifest = mf.load(manifest_path)
+        if manifest.get("abandoned"):
+            raise ManifestError(f"run {run_dir.name} was already abandoned at {manifest['abandoned'].get('at')}")
+        uncertain = [attempt_identity(run_dir.name, s) for s in manifest.get("steps", [])
+                     if s.get("network") == "write" and (s.get("status") == "unknown" or
+                                                         (s.get("status") == "running" and not submission_not_started(s)))]
+        record = {"at": mf.now(), "note": sanitize_text(note)[0], "effect": ABANDON_NOTE,
+                  "uncertain_attempts": [ack_token(i) for i in uncertain]}
+        manifest["abandoned"] = record
+        manifest.setdefault("history", []).append({"event": "abandoned", **record})
         mf.save(manifest_path, manifest)
         return manifest
