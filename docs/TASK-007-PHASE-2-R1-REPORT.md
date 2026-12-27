@@ -4,8 +4,8 @@ Data: 25/12/2026. Branch `feat/task-007-testnet-infrastructure`, base `97a9c6a`,
 
 Esta rodada responde a dois pareceres:
 
-- Codex B, `Mandate-TASK-007-Fase-2-Codex-B.md` (`PASS_OFFLINE_WITH_CONDITIONS`);
-- Codex A, `Mandate-TASK-004-R1-TASK-005-Codex-A.md` (V2_PACKAGE_APPROVAL `PASS`).
+- Codex B, parecer da Fase 2 (interno, não distribuído; `PASS_OFFLINE_WITH_CONDITIONS`);
+- Codex A, parecer da TASK-004 R1 e do pacote v2 da TASK-005 (interno, não distribuído; V2_PACKAGE_APPROVAL `PASS`).
 
 Decisão da coordenação: adotar a v2 como candidata oficial para integração local.
 
@@ -115,7 +115,7 @@ A tabela completa está em TASK-007-DEPENDENCIES §00.
 
 ## 6.1 Bloqueio da TASK-010 relatado pelo Codex C (TASK-009 R3)
 
-Relatório: `~/Downloads/Mandate-TASK-009-R3-TASK-010-Codex-C.md`, achados HIGH e MEDIUM.
+Relatório: parecer do Codex C sobre a TASK-009 R3 e a TASK-010 (interno, não distribuído), achados HIGH e MEDIUM.
 
 1. **Reprodução no produtor Python.** Feito em cópia da fixture técnica, completando C com C.2 e C.6 confirmados e mantendo C.3 como autorização prévia:
    - a visão técnica valida (`on_chain`);

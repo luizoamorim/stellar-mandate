@@ -1,116 +1,166 @@
-# Mandate | Four-contract Soroban implementation (local)
+# Mandate
 
-This repository holds the Mandate contracts. They are built to Wasm and tested on the local Soroban host. Nothing is deployed, and there is no Testnet evidence. The browser simulator in `web/` is unchanged.
+**Two agents share one allowance. Revoke one mandate and keep the other agent running.**
 
-Project history:
-- **TASK-001** (commit `97a9c6a`) added signed authorization entries.
-- **TASK-002** replaced the fixed router and its global pending slot with the A9-H design: an issuer-controlled Executor and a Gate that checks the Executor's attestation. The review remediation is in `docs/TASK-002-REMEDIATION.md`.
-- **TASK-004** splits A9-H into four independent Wasm contracts. The review remediation (W-01 to W-05) is in `docs/TASK-004-REMEDIATION.md`.
-- **TASK-005** adds versioned Gate events (`mandate_issued`, `mandate_revoked`, `mandate_executed`). It shows that issuer-administered eligibility and delegated authorization are independent (`docs/TASK-005-IMPLEMENTATION.md`).
+Mandate is a Stellar prototype for token issuers and treasury developers. Four Soroban contracts let a token check delegated authority at settlement. In the demo, Nova and Ember use the same gateway. The holder revokes Ember’s mandate after Ember prepares a payment. The token rejects that payment, and Nova's next payment succeeds.
 
-## Reproduce
+> **Project status.** Built for Stellar Hacks Full Orbit. Local tests exercise native contracts and compiled Wasm. The browser simulates both agents without signing or submitting transactions. No verified deployment IDs or on-chain transaction receipts are available. IDs and hashes in examples and fixtures may be synthetic. See [what has been verified](#three-levels-of-execution).
 
-Run these from the repository root. You need:
-- Rust 1.100.1 with the `wasm32v1-none` target;
-- stellar-cli 28.1.0;
-- a Cargo cache containing the locked dependencies.
+## The problem
 
-You do not need an account, a network profile, a wallet, a seed or a fee.
+The holder needs to stop an earlier order without interrupting other payments.
 
-    ./scripts/reproduce-task-002.sh       # frozen TASK-002 native reference: 51 tests
-    ./scripts/build-and-test-task-005.sh  # current tree: Wasm build, packages, native and Wasm suites, TASK-004 rebuild
-    ./scripts/run-task-004-on-reconstructed.sh  # complete TASK-004 script on the TASK-004 sources rebuilt by patch -R
+A token allowance cannot express that decision. Both agents act through the same spender, so the token sees a single allowance. Setting it to zero stops Nova too. Giving each agent its own spender works, but the holder then manages several allowances and approvals instead of one.
 
-The scripts need no Git history: a copy of the tree without `.git` reproduces too. A Git checkout is
-identified by its own commit and working-tree state; any other copy is identified by content only.
+Mandate keeps the single spender and the single allowance. It adds a per-agent policy that the token enforces on every delegated transfer:
 
-These scripts:
-- compile in a new build root on every run, offline;
-- run each command without a pipe and check its exit status;
-- hash every test executable invoked;
-- check exact evidence counts;
-- tie the results to SHA-256 manifests of the sources, executables and tools.
+- **Mandate.** Each ID names one agent and one payee, with a spending cap, an expiry ledger and a sequence number. The holder and the issuer authorize it together. The holder alone can revoke it, and revocation is permanent.
+- **Agent authorization.** The agent authorizes the exact operation: token, spender, mandate ID, sequence, sender, recipient and amount. A changed field, a reused sequence or a revoked mandate makes the transfer fail.
+- **Eligibility, kept separate.** An administrator decides which accounts may hold the token. This is independent of delegation. Revoking a mandate changes nobody's eligibility, and changing eligibility revokes no mandate.
 
-`scripts/build-and-test-task-004.sh` applies to the TASK-004 sources. Those sources can be rebuilt from the current tree with `patch -R` (see `docs/TASK-004-REMEDIATION.md`).
+## How to run
 
-Some documents and evidence files were sanitized for distribution: local paths, names outside the
-project and private review file names were replaced by neutral markers. Pinned manifests are kept as
-reviewed; a sanitized file is accepted only with the exact SHA-256 that
-`integration-tests/expected/sanitization-r3.map` maps from its pinned original. See
-`docs/TASK-005-R3-SANITIZATION.md`.
+Use Node.js 24 and a modern browser. The browser simulation needs no package installation, wallet, credentials, RPC endpoint or funds. Run this command from the repository root.
 
-Any failure ends a script with a non-zero status.
+```sh
+node web/tools/build-dist.mjs && node web/tools/serve-dist.mjs
+```
 
-Wasm contracts are built only with `stellar contract build --locked`. Useful commands:
+Open <http://127.0.0.1:8090/> (Portuguese: <http://127.0.0.1:8090/?lang=pt>). The server listens on loopback only. Stop it with Ctrl+C.
 
-    stellar contract build --locked
-    cargo test --locked -p integration-tests --lib                  # TASK-002 suite against the extracted contracts (51)
-    cargo test --locked -p integration-tests --tests -- ::native    # TASK-004 (27) + TASK-005 (16) = 43 scenarios, native
-    cargo test --locked -p integration-tests --tests -- ::wasm      # the same 43 scenarios on the real Wasm artifacts
-    cargo test --locked -p integration-tests --test event_schema -- sch03  # separate history test (no mode)
+1. Click **Run interactive demo**. The seven-step journey plays: Nova and Ember each pay 50 RWA, Ember prepares another 50 RWA order, and the holder revokes Ember's mandate. The prepared order is rejected, and Nova's next payment settles.
+2. After the first result, select **Export JSON**. Select **Run the control scenario**.
+3. When the first payment finishes, select **Autoplay** or advance the remaining six steps manually. Export again after step 7. Compare the two exports.
 
-## Layout
+The interface labels illustrative units as RWA. The contracts use the demo token MDA with zero decimal places. Both use the same integer amounts.
 
-| Path | What it is |
-| --- | --- |
-| `contracts/mandate-gate` | MandateGate. Holds the mandate policy and the RWA compliance hooks (`transferred`, `created`). |
-| `contracts/executor` | Executor. It is the only spender and exports only `__constructor(gate)` and `execute`. |
-| `contracts/rwa-token` | Token over OpenZeppelin `RWA` and `Base`: issuer mint, owner approve, delegated `transfer_from` only. |
-| `contracts/demo-identity` | Demo eligibility set by an administrator. It does no KYC. |
-| `crates/mandate-interfaces` | Shared ABI: types, errors, signed-argument encodings, salts and declared clients. |
-| `integration-tests` | Harness, native and Wasm scenarios (`tests/`), and the TASK-002 suite ported to the extracted contracts (`src/`). |
-| `reference/task-002-native` | The reviewed TASK-002 implementation, frozen before extraction. Standalone crate with `MANIFEST.sha256`. |
-| `reference/base-97a9c6a` | Pinned copy of `src/lib.rs` at the base commit, so the TASK-002 script needs no Git history. |
-| `spikes/task-002-a9h` | Phase 1C spike, unchanged. |
-| `dist/mandate-interfaces/` | Versioned interface packages: `v1` (TASK-004, frozen) and `v2` (TASK-005, current). Each holds Wasm, clean specs, generated clients, canonical ABI, `manifest.json` and `SHA256SUMS`. |
-| `evidence/` | Logs, results, artifacts as tested and run manifests, one directory per task or run (`task-002-r1`, `task-004-r1`, `task-005`, `task-005-r1`, `task-005-r3`). Historical evidence is kept as reviewed, apart from the documented sanitization. |
-| `docs/` | Design documents and reports. Current: `TASK-005-IMPLEMENTATION.md`, `TASK-005-CONTRACT-INTERFACES.md` and `TASK-005-R3-COMMIT-CANDIDATE.md`. |
+Both runs start from the same state: the holder has 1,000 RWA, the gateway has a 400 RWA allowance, and each agent has a 200 RWA mandate to pay Atlas Fund.
 
-## How a transfer is authorized
+| Scenario | Ember's prepared order | Nova's next order | Holder | Atlas Fund | Allowance left | Ember spent / sequence |
+|---|---|---|---:|---:|---:|---:|
+| Holder revokes M-02 | Rejected | Settles | 850 | 150 | 250 | 50 / 1 |
+| No revocation (control) | Settles | Settles | 800 | 200 | 200 | 100 / 2 |
 
-`Executor.execute(id, from, to, amount)` runs these steps:
+The 50 RWA difference is exactly the one rejected payment. Nova's mandate ends at 100 spent and sequence 2 in both runs. The local Soroban tests assert the same seven values on the real contracts ([`integration-tests/tests/journeys.rs`](integration-tests/tests/journeys.rs)).
 
-1. It stages a context in the Gate.
-2. It attests that exact context with `authorize_as_current_contract`. The attestation is valid only for the Executor's next sub-call.
-3. It calls the token's `transfer_from`.
-4. It requires that the Gate's hook consumed the context.
+The agents in the demo are scripted, not live AI. A prepared order is a browser stand-in for a signed authorization entry: no key or signature exists in the page.
 
-Inside the hook, the Gate checks, in this order:
-- the token;
-- the spender;
-- the staged context (same ledger, same amount);
-- the Executor's attestation;
-- the mandate;
-- the agent's own signature over the TASK-001 tuple `(move, token, spender, id, seq, from, to, amount)`.
+## How it works
 
-There are no `try_` calls, so any failure reverts the whole invocation.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as Submitter (anyone)
+    participant X as Executor (sole spender)
+    participant G as Mandate Gate
+    participant T as RWA Token
+    participant I as Demo Identity
+    S->>X: execute(id, from, to, amount)
+    X->>G: stage(id, from, to, amount, corr)
+    Note over X: attests (id, from, to, amount, corr)<br/>for its next call only
+    X->>T: transfer_from(Executor, from, to, amount)
+    T->>I: verify both parties
+    Note over T: spends allowance and updates balances
+    T->>G: transferred(...) compliance hook
+    Note over G: token, spender, staged context, Executor attestation,<br/>then mandate: payee, not revoked, not expired, within cap,<br/>then the agent's authorization of the exact tuple
+    G-->>T: ok: record spending, advance sequence, emit mandate_executed
+    X->>G: ctx(from, to) must be empty
+```
 
-## Deployment order (computed, not executed)
+The contracts make no `try_` calls. Any failure stops the whole invocation and reverts every change: balances, allowance, staged context, spending and sequence. The tests check this ([atomicity tests](integration-tests/tests/atomicity.rs)).
 
-All four addresses are precomputed from the deployer address, a 32-byte salt per contract (SHA-256 of `mandate:testnet:v1:<name>`) and the network id. The order is Identity → Gate → Executor → Token. The Gate must exist before the Executor: the Executor's constructor reads `Gate.config()` and fails with `WrongWiring` unless the Gate names it.
+| Contract | Role |
+|---|---|
+| [Mandate Gate](contracts/mandate-gate/src/lib.rs) | Stores mandates and their state. Issuance requires the holder and the issuer. Revocation requires the holder. As the token's compliance hook, it enforces the mandate on every delegated transfer and emits `mandate_issued`, `mandate_revoked` and `mandate_executed` events (schema v1). |
+| [Executor](contracts/executor/src/lib.rs) | The only spender. It exports only its constructor and `execute`. It stages the transfer context, attests to it for exactly the next call, triggers `transfer_from` and checks that the hook consumed the context. Its constructor refuses a Gate whose configuration names a different Executor. |
+| [RWA Token](contracts/rwa-token/src/lib.rs) | Built on OpenZeppelin `stellar-tokens` 0.8.0: issuer minting, holder approval and delegated `transfer_from`. Direct, forced and recovery transfers are intentionally absent, so every movement passes through the Gate. |
+| [Demo Identity](contracts/demo-identity/src/lib.rs) | An administrator-maintained eligibility list. The token checks both parties on every transfer. It is a stand-in for real identity checks and performs no KYC. |
 
-## TASK-001 main experiment (same results on the Wasm artifacts)
+The shared types and encodings are in [`crates/mandate-interfaces`](crates/mandate-interfaces/src/lib.rs). The versioned interface package, with Wasm, specs, ABI and checksums, is in [`dist/mandate-interfaces/v2`](dist/mandate-interfaces/v2/). The full specification is in [docs/TASK-005-CONTRACT-INTERFACES.md](docs/TASK-005-CONTRACT-INTERFACES.md).
 
-| Branch | Ember's pending order | Nova's new order | Final balance | Remaining allowance |
-| --- | --- | --- | ---: | ---: |
-| Control | Accepted | Accepted | 800 | 200 |
-| Holder revoked Ember | Rejected | Accepted | 850 | 250 |
+**Deployment order (planned, not executed).** All four addresses are computed in advance from the deployer address, one salt per contract and the network ID. The order is Identity → Gate → Executor → Token. The Gate must exist before the Executor, because the Executor's constructor reads the Gate's configuration and fails with `WrongWiring` unless the Gate names it.
 
-## Try the simulator
+## What is different here
 
-Run `python3 -m http.server 8080 --bind 127.0.0.1 --directory web` from the repository root, then open http://127.0.0.1:8080. The simulator replays a recorded Rust run. It does not execute contracts and does not produce signed orders.
+- **Selective revocation with a shared spender.** In this demo each agent has one mandate. Revoking M-02 blocks pending and future orders under that ID. Other valid mandates remain active, including any other mandate held by the same agent. The Executor stays authorized, and the allowance is not reset. The control scenario shows the counterfactual.
+- **Policy on the token's transfer path.** The mandate is enforced inside the token's compliance hook. It does not depend on the client or wallet that submits the transfer.
+- **Delegation and eligibility as independent controls.** The holder administers mandates. A separate administrator controls who may hold the token. Tests show that each control works without the other ([independence tests](integration-tests/tests/independence.rs)).
+- **Exact, single-use authorization.** The agent signs the full tuple, including the mandate sequence. A prepared order cannot be replayed, redirected, resized or reused after revocation.
 
-## Limits
+We do not claim that the pattern is new to the ecosystem, and we do not claim regulatory compliance or customer adoption.
 
-- **Local only.** Tests run on the soroban-sdk 28.0.0 testutils with soroban-env-host 28.0.2. That covers both the native contracts and the real Wasm artifacts. Nothing was tested on Testnet: no RPC, no simulation, no fees, no restore, and no real wallets or G-accounts.
-- **Executor trust.** A malicious contract at the Executor's address could re-attest a leftover context in the same ledger. It would still need the agent's valid signature to move funds. The Executor is minimal and has no upgrade path, but its code hash must be checked at its address after any deployment.
-- **Transfer kinds.** The token has no direct, forced or recovery transfer. The Gate rejects every transfer kind other than delegated, and no claim of full SEP-41 or SEP-57 conformance is made.
-- **Costs** are relative testutils measurements, not network fees.
+## Three levels of execution
 
-`results.txt` at the root holds the TASK-001 output at `97a9c6a`. It is kept as historical evidence. No private key is saved anywhere: all signing keys are generated in memory and discarded.
+The table distinguishes two local environments from the planned Testnet demonstration.
 
-Public references:
+| Level | What actually runs | Signatures | Status |
+|---|---|---|---|
+| **Browser simulation** (`web/`) | A JavaScript model of the two journeys, with the same values as the contracts | None. Prepared orders are simulated. | 93 unit tests, 284 browser checks on the source and 278 on the built site, all passing |
+| **Local Soroban host** (`integration-tests/`) | The four contracts, natively and as compiled Wasm, on `soroban-env-host` 28.0.2 | Real Ed25519 signatures with test keys generated for each run | Full contract suites passing in both modes (below) |
+| **Stellar Testnet** (`scripts/testnet/`, `infra/testnet/`) | Nothing deployed yet. The tooling runs offline only, and network writes are locked in the plan. | None | No verified deployment IDs or on-chain transaction receipts. See the [evidence register](docs/TESTNET-EVIDENCE.md). |
 
-- https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization
-- https://developers.stellar.org/docs/build/guides/testing/test-contract-auth
-- https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0057.md
+**Results on the local host.** Measured on the integration commit `5eeecf8`. These counts describe that revision.
+
+- Every Wasm file builds identically twice from the locked sources. Only the Gate changes between interface packages v1 and v2.
+- The contract matrix passes natively and as Wasm. The earlier regression suite has 27 tests per mode. The event and independence suites have 16 tests per mode, and native and Wasm produce the same 90 result lines. The ported reference suite has 51 tests. The ABI, generated-client and resource tests also pass.
+- The offline Testnet tooling passes 334 tests on Python 3.14 and on Python 3.9. The 22 shared feed-delivery cases give 44 out of 44 correct decisions.
+
+| Wasm (v2 package) | Bytes | SHA-256 |
+|---|---:|---|
+| `mandate_gate.wasm` | 15,174 | `f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84` |
+| `executor.wasm` | 3,473 | `ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f` |
+| `rwa_token.wasm` | 12,218 | `60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3` |
+| `demo_identity.wasm` | 2,202 | `16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917` |
+
+These hashes identify files. They are not contract IDs. The [reproduction guide](docs/REPRODUCE.md) explains how to rerun every check.
+
+## Trust model
+
+| Actor | Can | Cannot |
+|---|---|---|
+| Holder (principal) | Approve the Executor's allowance, co-authorize mandates, revoke a mandate at any time | Undo a revocation. Revocation is terminal. |
+| Issuer | Co-authorize mandates, mint, choose the Gate, Executor and identity contract at deployment | Move holder funds or change the Gate's configuration afterwards. The Gate has no setter. |
+| Eligibility administrator | Add or remove accounts from the eligibility list | Issue, revoke or execute mandates |
+| Agent | Authorize one exact transfer within its mandate | Exceed the cap, pay another payee, act after expiry or revocation, or replay a sequence |
+| Submitter or relayer | Submit `Executor.execute` and choose the moment within the authorization's validity window | Change any field of the authorized tuple |
+| Executor | Act as the single spender, in a fixed sequence: stage, attest, `transfer_from`, check | Be reconfigured or upgraded. It has no setter and no upgrade function. |
+
+**Assumptions and boundaries.**
+
+- **The Executor is a trust boundary.** The Gate verifies that the configured Executor attested the exact transfer. It cannot prove that the context was staged in the same call frame, so it relies on the Executor's minimal code and on its fixed address in the Gate configuration. A malicious contract at that address could re-attest a leftover context in the same ledger. It would still need the agent's valid authorization to move funds. Verify the deployed code hash and the wiring before relying on a deployment.
+- **A revoked order fails before the agent's signature is checked.** The Gate checks payee, revocation, expiry and cap first. It checks the agent's authorization last. A rejection caused by revocation therefore does not show that the prepared order carried a valid signature. That requires a separate check.
+- **No contract exposes an upgrade function.** A fix means a new deployment.
+- **Local resource measurements do not predict network fees.** Archived eligibility records must be restored before use, because the TTL is about 31 days.
+
+## Limitations
+
+- **Not deployed.** There is no Testnet or Mainnet evidence yet. The [evidence register](docs/TESTNET-EVIDENCE.md) lists exactly what a deployment must record. Its entries stay pending until observed on the network.
+- **Prototype scope.** The token supports delegated transfers only. Full SEP-41, SEP-57 or T-REX conformance is not claimed. Demo Identity performs no KYC. There is no production audit and no real asset backing.
+- **The browser model is didactic.** It shows the order of checks for explanation. It does not model nonces, authorization expiry, host rollback or real signatures. It has been tested on Chrome and Chromium only. Safari, Firefox, physical devices and screen readers have not been tested.
+- **The feed reader is not active.** The site ships with public evidence display disabled. The C-01 delivery reader is tested offline and excluded from the distribution.
+- **Reviews were internal.** Development used AI-assisted implementation and AI-assisted reviews. These are not an external security audit. See [docs/README.md](docs/README.md).
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `contracts/` | The four Soroban contracts |
+| `crates/mandate-interfaces/` | Shared types, errors, events and authorization encodings |
+| `integration-tests/` | Native and Wasm test harness, journeys, atomicity, authorization, events and resources |
+| `dist/mandate-interfaces/` | Versioned interface packages v1 and v2: Wasm, specs, ABI and checksums |
+| `web/` | Browser demo, static packaging (`web/tools/`) and test suites |
+| `scripts/testnet/`, `infra/testnet/`, `tests/testnet/` | Offline Testnet tooling (`mt7`), deployment plan, schemas and synthetic fixtures |
+| `scripts/*.sh`, `scripts/lib/` | Reproducible build and test scripts for the contracts |
+| `reference/`, `spikes/`, `evidence/`, `results.txt` | Frozen reference implementation, the design spike and hash-pinned historical evidence |
+| `docs/` | [Documentation index](docs/README.md), interface specifications and engineering reports |
+
+## More
+
+- [Reproduce the results](docs/REPRODUCE.md)
+- [Testnet evidence register](docs/TESTNET-EVIDENCE.md)
+- [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+- Stellar documentation: [authorization](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization), [testing contract authorization](https://developers.stellar.org/docs/build/guides/testing/test-contract-auth), [SEP-57](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0057.md)
+
+## License
+
+The project license has not been decided yet. Until it is, no license is granted for the original Mandate code. Third-party components keep their own terms ([notices](THIRD-PARTY-NOTICES.md)).

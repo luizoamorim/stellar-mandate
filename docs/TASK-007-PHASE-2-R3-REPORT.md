@@ -2,7 +2,7 @@
 
 Data: 26/12/2026. Branch `feat/task-007-testnet-infrastructure`, base `97a9c6a`, sem `git add`, commit, merge ou push.
 
-Esta rodada responde ao parecer do Codex B `Mandate-TASK-007-R2-Commit-Codex-B.md`. Ele aprovou N-01, a integração v2 offline, o produtor C-01, a seleção Git e a privacidade, e reteve o commit por um único impedimento técnico: **F-03-R2**, perda de progresso já persistido no store de eventos. As aprovações foram preservadas: nada em namespace, contratos, artefatos, contrato de dados C-01 ou fixtures compartilhadas mudou.
+Esta rodada responde ao parecer de commit da R2 do Codex B (interno, não distribuído). Ele aprovou N-01, a integração v2 offline, o produtor C-01, a seleção Git e a privacidade, e reteve o commit por um único impedimento técnico: **F-03-R2**, perda de progresso já persistido no store de eventos. As aprovações foram preservadas: nada em namespace, contratos, artefatos, contrato de dados C-01 ou fixtures compartilhadas mudou.
 
 **Entrada:** 164 arquivos, captura `0156b250…`, idêntica à revisada pelo Codex B.
 

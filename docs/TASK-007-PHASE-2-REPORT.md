@@ -4,7 +4,7 @@
 
 Data: 24/12/2026. Branch `feat/task-007-testnet-infrastructure`, base `97a9c6a`, sem commit.
 
-Responde ao parecer do Codex B `~/Downloads/Mandate-TASK-007-R1-Codex-B.md` (`PASS_OFFLINE_WITH_CONDITIONS`), seguindo a sequência da §10.
+Responde ao parecer R1 do Codex B (interno, não distribuído; `PASS_OFFLINE_WITH_CONDITIONS`), seguindo a sequência da §10.
 
 Tudo foi offline:
 

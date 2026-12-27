@@ -2,7 +2,7 @@
 
 > **Registro histórico da R1.** Prevalecem [TASK-007-PHASE-2-R2-REPORT.md](TASK-007-PHASE-2-R2-REPORT.md) e [TASK-007-DEPENDENCIES.md](TASK-007-DEPENDENCIES.md) §000: namespace padrão `v2` (`v1` reservado), `never_signed` removido, R-04 encerrado, I-04 aberto.
 
-Branch `feat/task-007-testnet-infrastructure`, base `97a9c6a`. Responde à revisão independente do Codex B (`~/Downloads/TASK-007-INDEPENDENT-REVIEW.md`, veredito `PASS_OFFLINE_WITH_CONDITIONS`).
+Branch `feat/task-007-testnet-infrastructure`, base `97a9c6a`. Responde à revisão independente do Codex B (parecer interno, não distribuído; veredito `PASS_OFFLINE_WITH_CONDITIONS`).
 
 Toda a remediação foi offline:
 

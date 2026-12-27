@@ -4,14 +4,14 @@ Data: 26/12/2026. Branch `feat/task-007-testnet-infrastructure`, base `97a9c6a`,
 
 Esta rodada responde a dois pareceres:
 
-- Codex B, `Mandate-TASK-007-R1-Final-Codex-B.md` (TASK-007_PHASE_2_R1 `PASS_OFFLINE_WITH_CONDITIONS`; V2_INTEGRATION_FINAL e EVENT_INGESTION_READINESS `BLOCKED`; INFRA_COMMIT_READINESS `HOLD`);
-- Codex C, `Mandate-TASK-009-R4-TASK-010-R1-Final-Codex-C.md` (C-01 e C-05).
+- Codex B, parecer final da Fase 2 R1 (interno, não distribuído; TASK-007_PHASE_2_R1 `PASS_OFFLINE_WITH_CONDITIONS`; V2_INTEGRATION_FINAL e EVENT_INGESTION_READINESS `BLOCKED`; INFRA_COMMIT_READINESS `HOLD`);
+- Codex C, parecer final da TASK-009 R4 e da TASK-010 R1 (interno, não distribuído; C-01 e C-05).
 
 Decisões da coordenação aplicadas: contratos v2 aprovados para integração local, eventos v1, feed `mandate.testnet.feed/v1`, namespace padrão `v2`, design do frontend congelado, C-01 aprovado e escritas bloqueadas.
 
 **Entrada:** 117 arquivos, captura `f0bb34d0…`, idêntica à revisada pelo Codex B.
 
-> **Errata da Fase 2 R3** (Codex B, `Mandate-TASK-007-R2-Commit-Codex-B.md` §§1, 4 e 7). Duas afirmações do §2 abaixo estavam erradas e foram corrigidas no próprio texto:
+> **Errata da Fase 2 R3** (Codex B, parecer de commit da R2, interno, §§1, 4 e 7). Duas afirmações do §2 abaixo estavam erradas e foram corrigidas no próprio texto:
 >
 > - a falha de armazenamento **depois** da troca do arquivo (por exemplo no fsync do diretório) deixava o estado novo no disco e o antigo na memória, e a instância podia ser reutilizada e regredir o histórico (F-03-R2). Também faltava conferir, sob o lock, a base efetivamente persistida. A correção e as regressões estão em [TASK-007-PHASE-2-R3-REPORT.md](TASK-007-PHASE-2-R3-REPORT.md);
 > - `EventStoreF03` tem **10** testes, não 11. Os 27 da R2 são 6 de namespace, 10 de eventos, 2 de durabilidade, 1 de status, 1 de I-04 e 7 de entrega.
