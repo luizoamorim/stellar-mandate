@@ -15,7 +15,7 @@
 //
 // Output (no timestamps, no absolute paths, sorted, so two builds of the same
 // sources are byte-identical):
-//   <out>/site/...                 the 19 files, byte-identical to the sources
+//   <out>/site/...                 the 21 files, byte-identical to the sources
 //   <out>/SHA256SUMS               "sha256  path" per file (shasum -a 256 -c, run in site/)
 //   <out>/inventory.json           path, role, bytes and SHA-256 of every file
 //   <out>/mandate-site.tar         ustar archive, mtime 0, uid/gid 0, mode 0644

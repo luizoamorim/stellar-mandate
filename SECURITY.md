@@ -1,6 +1,6 @@
 # Security policy
 
-Mandate is an experimental prototype. It has not been audited and is not deployed. Use only synthetic data and disposable local environments, and never entrust it with real funds or identity documents. The historical prototypes and evidence snapshots in this repository are kept for comparison. They are not maintained releases.
+Mandate is an experimental prototype. It has not been audited. It runs only on Stellar Testnet, as listed in [the receipts](docs/TESTNET-RECEIPTS.md), and is not deployed on Mainnet. Use only synthetic data and disposable local environments, and never entrust it with real funds or identity documents. The historical prototypes and evidence snapshots in this repository are kept for comparison. They are not maintained releases.
 
 ## Reporting a vulnerability
 

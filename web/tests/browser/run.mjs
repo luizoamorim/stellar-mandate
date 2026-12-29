@@ -300,7 +300,8 @@ await run('guided', async () => {
   check('full 16-test report is under an expandable element, collapsed', (await page.locator('#testsDetails #tests li').count()) === 16 && !(await page.getAttribute('#testsDetails', 'open')) && /16 \/ 16 passed/.test(await txt(page, '#testsSummary')));
   await page.click('#testsDetails summary');
   check('test report expands', (await page.getAttribute('#testsDetails', 'open')) !== null && (await page.isVisible('#tests li >> nth=15')));
-  check('Testnet slot says not available', /Not available/.test(await txt(page, '#testnet')));
+  { const slot = await txt(page, '#testnet');
+    check('Testnet slot: not available, or the reviewer-confirmed receipts index only', /Not available/.test(slot) || (/Stellar Testnet only/.test(slot) && /stellar\.expert\/explorer\/testnet|Ledger/.test(slot + (await page.innerHTML('#testnet'))) && !/browser-simulation/.test(slot))); }
   await page.locator('#evidence').scrollIntoViewIfNeeded();
   await shot(page, '09-desktop-evidence', '#evidence');
   const json = await download(page);
@@ -1076,7 +1077,9 @@ await run('r3', async () => {
   // TASK-010 offline: with no configured feed the evidence section is unchanged.
   const s = await open(REDUCED);
   const { page } = s;
-  check('Testnet section unchanged with no feed: "Not available", no records', /Not available/.test(await txt(page, '#testnet')) && (await page.locator('#testnet table').count()) === 0);
+  // The feed adapter stays off; the panel shows "Not available" or, once generated, only the static receipts index.
+  const slot = await txt(page, '#testnet');
+  check('Testnet section with no feed: "Not available" or the static receipts index, never feed records', (/Not available/.test(slot) || /Stellar Testnet only/.test(slot)) && (await page.locator('#testnet table').count()) === 0);
   clean('r3 evidence', s);
   await s.ctx.close();
 });

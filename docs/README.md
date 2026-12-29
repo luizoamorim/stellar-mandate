@@ -7,7 +7,7 @@ Start with the [project README](../README.md). This directory holds the public g
 | Document | Purpose |
 |---|---|
 | [REPRODUCE.md](REPRODUCE.md) | Run the demo, the browser and infrastructure tests, the package checks and the contract builds |
-| [TESTNET-EVIDENCE.md](TESTNET-EVIDENCE.md) | The register for future network evidence. It is currently empty. |
+| [TESTNET-EVIDENCE.md](TESTNET-EVIDENCE.md) | The register for network evidence. Confirmed receipts are in [TESTNET-RECEIPTS.md](TESTNET-RECEIPTS.md). |
 | [TASK-009-demo-experience.md](TASK-009-demo-experience.md) | The browser demo: journeys, controls, limitations and test suites |
 | [TASK-010-delivery-reader.md](TASK-010-delivery-reader.md), [TASK-010-evidence-adapter.md](TASK-010-evidence-adapter.md) | The inactive feed reader and evidence adapter, tested offline |
 | [TASK-011-web-distribution.md](TASK-011-web-distribution.md) | The reproducible 19-file static distribution of the site |

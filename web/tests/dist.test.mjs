@@ -16,12 +16,14 @@ const made = [];
 const tmp = label => { const d = mkdtempSync(join(tmpdir(), `mandate-${label}-`)); made.push(d); return d; };
 after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }); });
 
-// The 19 files admitted by the final review ("Distribuição e commit").
+// The 21 files admitted by the final review ("Distribuição e commit").
 const APPROVED = [
   'index.html', 'style.css', 'mark.svg', 'manrope.ttf', 'OFL.txt', 'nova.jpg', 'ember.jpg', 'tests.txt',
   'js/app.js', 'js/engine.js', 'js/evidence.js', 'js/flow.js', 'js/i18n.js',
   'js/adapters/external.js', 'js/adapters/feed-v1.js', 'js/adapters/schema-lite.js', 'js/adapters/testnet-format.js',
   'data/local-tests.js', 'data/testnet-evidence.js',
+  // Static Testnet receipts panel.
+  'js/receipts.js', 'data/testnet-receipts.js',
 ].sort();
 
 function untar(buf) {
@@ -41,13 +43,13 @@ function untar(buf) {
   return out;
 }
 
-test('the include list is exactly the 19 approved files, and the source tree passes every rule', () => {
+test('the include list is exactly the 21 approved files, and the source tree passes every rule', () => {
   const { entries, errors } = parseIncludeList(LIST);
   assert.deepEqual(errors, []);
   assert.deepEqual(entries.map(e => e.path).sort(), APPROVED);
   const r = inspect();
   assert.deepEqual(r.errors, []);
-  assert.equal(r.files.size, 19);
+  assert.equal(r.files.size, 21);
 });
 
 test('two builds are byte-identical; the artifact holds exactly the listed files, unchanged', () => {
@@ -58,11 +60,11 @@ test('two builds are byte-identical; the artifact holds exactly the listed files
   assert.deepEqual(listTree(a.out), [...APPROVED.map(p => 'site/' + p), 'SHA256SUMS', 'inventory.json', 'mandate-site.tar', 'mandate-site.tar.sha256'].sort());
   const inv = JSON.parse(readFileSync(join(a.out, 'inventory.json'), 'utf8'));
   assert.equal(inv.format, FORMAT);
-  assert.equal(inv.file_count, 19);
+  assert.equal(inv.file_count, 21);
   assert.equal(inv.include_list_sha256, sha(Buffer.from(LIST)));
   const sums = readFileSync(join(a.out, 'SHA256SUMS'), 'utf8');
   assert.equal(inv.sha256sums_sha256, sha(Buffer.from(sums)));
-  assert.equal(sums.trim().split('\n').length, 19);
+  assert.equal(sums.trim().split('\n').length, 21);
   for (const f of inv.files) {
     const src = readFileSync(join(WEB_ROOT, f.path));
     const out = readFileSync(join(a.out, 'site', f.path));
@@ -77,7 +79,7 @@ test('two builds are byte-identical; the artifact holds exactly the listed files
   assert.doesNotMatch(readFileSync(join(a.out, 'inventory.json'), 'utf8'), /20\d\d-\d\d-\d\dT/);
 });
 
-test('the archive is a plain ustar of the same 19 files with fixed metadata', () => {
+test('the archive is a plain ustar of the same 21 files with fixed metadata', () => {
   const { out, inventory } = build({ out: join(tmp('t'), 'dist') });
   const archive = readFileSync(join(out, 'mandate-site.tar'));
   assert.equal(sha(archive), inventory.archive.sha256);
@@ -112,7 +114,7 @@ test('nothing from development, tests, fixtures, docs or private areas reaches t
   for (const f of files.filter(p => /\.(html|css|js|svg|txt)$/.test(p))) assert.deepEqual(privacyHits(readFileSync(join(out, 'site', f), 'utf8')), [], f);
 });
 
-test('served on loopback as a plain static host: the 19 files answer, everything else is 404', async () => {
+test('served on loopback as a plain static host: the 21 files answer, everything else is 404', async () => {
   const { out } = build({ out: join(tmp('s'), 'dist') });
   const s = await serveDist({ root: join(out, 'site') });
   try {

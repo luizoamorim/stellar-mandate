@@ -4,10 +4,14 @@ import { apply, initialState, snapshot, runScript, stateVector, openOrder, SCRIP
 import { makeT } from './i18n.js';
 import { createFlow } from './flow.js';
 import { localTests, testnetEvidence, externalEvidence } from './evidence.js';
+import { TESTNET_RECEIPTS } from '../data/testnet-receipts.js';
+import { confirmedReceipts, receiptsMarkup } from './receipts.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Static, reviewer-confirmed Testnet receipts, or null. Never simulation data.
+const receipts = confirmedReceipts(TESTNET_RECEIPTS);
 const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => motionQuery.matches;
 const store = {
@@ -99,10 +103,19 @@ function applyStatic() {
   document.title = t('meta.title');
   $('meta[name=description]').setAttribute('content', t('meta.description'));
   $$('[data-i18n]').forEach(n => (n.textContent = t(n.dataset.i18n)));
+  if (receipts) applyReceiptClaims();
+  $('#testnetJump').hidden = !receipts;
   $$('[data-i18n-aria]').forEach(n => n.setAttribute('aria-label', t(n.dataset.i18nAria)));
   const btn = $('#lang');
   btn.setAttribute('aria-label', t('lang.switch'));
   $$('[data-l]', btn).forEach(s => s.classList.toggle('on', s.dataset.l === lang));
+}
+
+// Replaces the "nothing on Testnet" statements once receipts exist.
+function applyReceiptClaims() {
+  const instances = receipts.contracts.length;
+  const keys = ['evidence.lead', 'limits.3', 'footer.note', ...(instances ? ['hero.f4n', 'hero.f4'] : [])];
+  for (const key of keys) $$(`[data-i18n="${key}"]`).forEach(n => (n.textContent = t(key + '.live', { n: instances })));
 }
 
 function setLang(next) {
@@ -868,7 +881,7 @@ function renderTests() {
   const run = localTests();
   $('#testsSummary').textContent = t('tests.summary', { passed: run.passed, total: run.total });
   const date = new Intl.DateTimeFormat(locale(), { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(run.recordedOn + 'T12:00:00Z'));
-  $('#testsMeta').innerHTML = esc(t('tests.meta', { date, cmd: '\u0000', deps: run.dependencies.join(' · ') + ' · ' + run.toolchain })).replace('\u0000', `<code>${esc(run.command)}</code>`);
+  $('#testsMeta').innerHTML = esc(t(receipts ? 'tests.meta.live' : 'tests.meta', { date, cmd: '\u0000', deps: run.dependencies.join(' · ') + ' · ' + run.toolchain })).replace('\u0000', `<code>${esc(run.command)}</code>`);
   const group = (auth, title) => {
     const items = run.tests.filter(x => x.auth === auth);
     return `<div class="test-group"><p class="field-label">${esc(t(title))} <span class="mono dim">${items.length}</span></p><ul>${items
@@ -883,6 +896,11 @@ function renderTests() {
 }
 
 function renderTestnet() {
+  if (receipts) {
+    $('#testnetCount').textContent = '';
+    $('#testnet').innerHTML = receiptsMarkup(receipts, t, esc);
+    return;
+  }
   const ev = testnetEvidence();
   $('#testnetCount').textContent = ev.records.length ? t('testnet.count', { n: ev.records.length }) : '';
   if (!ev.records.length) {
@@ -962,7 +980,7 @@ function exportJSON() {
     log: state.log,
     evidence: {
       localTests: { source: run.source, recordedOn: run.recordedOn, command: run.command, passed: run.passed, total: run.total, journey: run.journey },
-      testnet: testnetEvidence(),
+      testnet: receipts ? { source: 'stellar-testnet', status: 'static-receipts-index', records: [], index: receipts } : testnetEvidence(),
       external: externalEvidence(),
     },
   };

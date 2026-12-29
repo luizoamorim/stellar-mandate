@@ -20,9 +20,11 @@ js/engine.js                    module
 js/evidence.js                  module
 js/flow.js                      module
 js/i18n.js                      module
+js/receipts.js                  module
 js/adapters/external.js         module
 js/adapters/feed-v1.js          module
 js/adapters/schema-lite.js      module
 js/adapters/testnet-format.js   module
 data/local-tests.js             module
 data/testnet-evidence.js        module
+data/testnet-receipts.js        module

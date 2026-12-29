@@ -6,7 +6,7 @@ Created by [@luizoamorim](https://github.com/luizoamorim) for Stellar Hacks Full
 
 Mandate is a Stellar prototype for token issuers and treasury developers. Four Soroban contracts let a token check delegated authority at settlement. In the demo, Nova and Ember use the same gateway. The holder revokes Ember’s mandate after Ember prepares a payment. The token rejects that payment, and Nova's next payment succeeds.
 
-> **Project status.** Built for Stellar Hacks Full Orbit. Local tests exercise native contracts and compiled Wasm. The browser simulates both agents without signing or submitting transactions. No verified deployment IDs or on-chain transaction receipts are available. IDs and hashes in examples and fixtures may be synthetic. See [what has been verified](#three-levels-of-execution).
+> **Project status.** Built for Stellar Hacks Full Orbit. Local tests exercise native contracts and compiled Wasm. The browser simulates both agents without signing or submitting transactions. On Stellar Testnet: 4 of 4 contract Wasm modules uploaded (Demo Identity, Mandate Gate, Executor and RWA Token), 4 contract instances created and 11 included transactions in the selective revocation scenario. According to the demo run record, Ember's earlier order was refused in a simulation against the live Testnet state; it was never submitted and is not a transaction. The control scenario was not run on Testnet; it is a local simulation only. Every hash and ID is listed in [docs/TESTNET-RECEIPTS.md](docs/TESTNET-RECEIPTS.md), confirmed by an internal reviewer (Codex-A), not an external audit. IDs and hashes in examples and fixtures may be synthetic. See [what has been verified](#three-levels-of-execution).
 
 ## The problem
 
@@ -80,7 +80,7 @@ The contracts make no `try_` calls. Any failure stops the whole invocation and r
 
 The shared types and encodings are in [`crates/mandate-interfaces`](crates/mandate-interfaces/src/lib.rs). The versioned interface package, with Wasm, specs, ABI and checksums, is in [`dist/mandate-interfaces/v2`](dist/mandate-interfaces/v2/). The full specification is in [docs/TASK-005-CONTRACT-INTERFACES.md](docs/TASK-005-CONTRACT-INTERFACES.md).
 
-**Deployment order (planned, not executed).** All four addresses are computed in advance from the deployer address, one salt per contract and the network ID. The order is Identity → Gate → Executor → Token. The Gate must exist before the Executor, because the Executor's constructor reads the Gate's configuration and fails with `WrongWiring` unless the Gate names it.
+**Deployment order** (the Testnet instances are listed in [the receipts](docs/TESTNET-RECEIPTS.md)). All four addresses are computed in advance from the deployer address, one salt per contract and the network ID. The order is Identity → Gate → Executor → Token. The Gate must exist before the Executor, because the Executor's constructor reads the Gate's configuration and fails with `WrongWiring` unless the Gate names it.
 
 ## What is different here
 
@@ -93,13 +93,13 @@ We do not claim that the pattern is new to the ecosystem, and we do not claim re
 
 ## Three levels of execution
 
-The table distinguishes two local environments from the planned Testnet demonstration.
+The table distinguishes two local environments from the Testnet receipts.
 
 | Level | What actually runs | Signatures | Status |
 |---|---|---|---|
 | **Browser simulation** (`web/`) | A JavaScript model of the two journeys, with the same values as the contracts | None. Prepared orders are simulated. | 93 unit tests, 284 browser checks on the source and 278 on the built site, all passing |
 | **Local Soroban host** (`integration-tests/`) | The four contracts, natively and as compiled Wasm, on `soroban-env-host` 28.0.2 | Real Ed25519 signatures with test keys generated for each run | Full contract suites passing in both modes (below) |
-| **Stellar Testnet** (`scripts/testnet/`, `infra/testnet/`) | The deployment workflow has been tested offline. The plan blocks network writes. Read-only network checks do not demonstrate contract execution. | None | No verified deployment IDs or on-chain transaction receipts. See the [evidence register](docs/TESTNET-EVIDENCE.md). |
+| **Stellar Testnet** (`scripts/testnet/`, `infra/testnet/`) | Only the transactions listed in the receipts. Steps without a receipt were not run on Testnet. | Testnet accounts, no real assets | On Stellar Testnet: 4 of 4 contract Wasm modules uploaded (Demo Identity, Mandate Gate, Executor and RWA Token), 4 contract instances created and 11 included transactions in the selective revocation scenario. According to the demo run record, Ember's earlier order was refused in a simulation against the live Testnet state; it was never submitted and is not a transaction. The control scenario was not run on Testnet; it is a local simulation only. See the [receipts](docs/TESTNET-RECEIPTS.md). |
 
 **Results on the local host.** Measured on the integration commit `5eeecf8`, except where noted. The contracts and the web demo have not changed since that revision.
 
@@ -136,7 +136,7 @@ These hashes identify files. They are not contract IDs. The [reproduction guide]
 
 ## Limitations
 
-- **Not deployed.** There is no Testnet or Mainnet evidence yet. The [evidence register](docs/TESTNET-EVIDENCE.md) lists exactly what a deployment must record. Its entries stay pending until observed on the network.
+- **Testnet only.** On Stellar Testnet: 4 of 4 contract Wasm modules uploaded (Demo Identity, Mandate Gate, Executor and RWA Token), 4 contract instances created and 11 included transactions in the selective revocation scenario. According to the demo run record, Ember's earlier order was refused in a simulation against the live Testnet state; it was never submitted and is not a transaction. The control scenario was not run on Testnet; it is a local simulation only. There is no Mainnet deployment. Anything not listed in the [receipts](docs/TESTNET-RECEIPTS.md) stays pending in the [evidence register](docs/TESTNET-EVIDENCE.md).
 - **Prototype scope.** The token supports delegated transfers only. Full SEP-41, SEP-57 or T-REX conformance is not claimed. Demo Identity performs no KYC. There is no production audit and no real asset backing.
 - **The browser model is didactic.** It shows the order of checks for explanation. It does not model nonces, authorization expiry, host rollback or real signatures. It has been tested on Chrome and Chromium only. Safari, Firefox, physical devices and screen readers have not been tested.
 - **The feed reader is not active.** The site ships with public evidence display disabled. The C-01 delivery reader is tested offline and excluded from the distribution.
@@ -159,7 +159,7 @@ These hashes identify files. They are not contract IDs. The [reproduction guide]
 ## More
 
 - [Reproduce the results](docs/REPRODUCE.md)
-- [Testnet evidence register](docs/TESTNET-EVIDENCE.md)
+- [Testnet receipts](docs/TESTNET-RECEIPTS.md) and [evidence register](docs/TESTNET-EVIDENCE.md)
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Third-party notices](THIRD-PARTY-NOTICES.md)
 - Stellar documentation: [authorization](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization), [testing contract authorization](https://developers.stellar.org/docs/build/guides/testing/test-contract-auth), [SEP-57](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0057.md)
 
