@@ -88,5 +88,5 @@ test('no external network requests from the page', () => {
   // Only outbound reference links (anchors) are allowed; no scripts, styles or fonts from the network.
   assert.doesNotMatch(html, /<script[^>]+src="https?:/);
   assert.doesNotMatch(html, /<link[^>]+href="https?:/);
-  for (const u of srcs) assert.match(u, /^https:\/\/(developers\.stellar\.org|github\.com\/stellar)\//);
+  for (const u of srcs) assert.match(u, /^https:\/\/(developers\.stellar\.org\/|github\.com\/stellar\/|github\.com\/luizoamorim\/stellar-mandate$)/);
 });

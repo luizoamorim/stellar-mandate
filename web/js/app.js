@@ -5,7 +5,7 @@ import { makeT } from './i18n.js';
 import { createFlow } from './flow.js';
 import { localTests, testnetEvidence, externalEvidence } from './evidence.js';
 import { TESTNET_RECEIPTS } from '../data/testnet-receipts.js';
-import { confirmedReceipts, receiptsMarkup } from './receipts.js';
+import { confirmedReceipts, receiptsMarkup, contractUrl, commitUrl, CONTRACTS } from './receipts.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -105,6 +105,16 @@ function applyStatic() {
   $$('[data-i18n]').forEach(n => (n.textContent = t(n.dataset.i18n)));
   if (receipts) applyReceiptClaims();
   $('#testnetJump').hidden = !receipts;
+  // Evidence links that also work on phones, where the top jump link is hidden.
+  $('#footReceipts').hidden = !receipts;
+  $('#techTestnetRun').hidden = !receipts;
+  const commit = $('#footCommit');
+  commit.hidden = !receipts;
+  if (receipts) {
+    commit.href = commitUrl(receipts.sourceCommit);
+    commit.textContent = t('foot.commit', { c: receipts.sourceCommit.slice(0, 7) });
+  }
+  renderTechContracts();
   $$('[data-i18n-aria]').forEach(n => n.setAttribute('aria-label', t(n.dataset.i18nAria)));
   const btn = $('#lang');
   btn.setAttribute('aria-label', t('lang.switch'));
@@ -608,6 +618,21 @@ function flowSpec(e) {
   return { hops: [] };
 }
 
+// In manual guided mode, keep Next under the pointer when content above it
+// (the order summary, the narration) changes height between steps.
+function holdGuideNext(origin, render) {
+  const btn = $('#guideNext');
+  const box = btn && !btn.hidden ? btn.getBoundingClientRect() : null;
+  // Only a manual step taken while Next is on screen; never during autoplay or follow mode,
+  // so a visitor who scrolled away is never pulled back.
+  const watch = origin === 'guided' && !ui.follow && !ui.autoplay && box && box.top >= 0 && box.bottom <= innerHeight;
+  const before = watch ? box.top : 0;
+  render();
+  if (!watch || btn.hidden) return;
+  const delta = btn.getBoundingClientRect().top - before;
+  if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' });
+}
+
 // ---------- run an action ----------
 async function run(action) {
   if (ui.busy) return { error: 'busy' };
@@ -627,15 +652,19 @@ async function run(action) {
   state = r.state;
   ui.last = r.entry;
   ui.flowEntries.push(r.entry);
-  renderGuide();
-  renderFree();
-  renderOrders();
-  keepStage();
-  await flow.play(flowSpec(r.entry));
+  holdGuideNext(origin, () => {
+    renderGuide();
+    renderFree();
+    renderOrders();
+    keepStage();
+  });
+  await flow.play({ ...flowSpec(r.entry), relabel: () => flowSpec(r.entry).label });
   if (mine !== session) return r; // reset meanwhile: the new session already rendered
   setBusy(false);
-  renderAll();
-  keepStage();
+  holdGuideNext(origin, () => {
+    renderAll();
+    keepStage();
+  });
   keepFocus(focused, origin, byAutoplay);
   return r;
 }
@@ -895,6 +924,12 @@ function renderTests() {
   $('#testsToggle').textContent = t('tests.expand', { n: run.total });
 }
 
+// The four contracts with their role; Testnet IDs only from the confirmed receipts.
+function renderTechContracts() {
+  const ids = Object.fromEntries((receipts?.contracts ?? []).map(c => [c.name, c.contractId]));
+  $('#techContracts').innerHTML = CONTRACTS.map(n => `<li>${esc(t('tech.c.' + n))}${ids[n] ? ` <span class="mono">${esc(t('tech.c.onTestnet'))}: <a href="${esc(contractUrl(ids[n]))}" target="_blank" rel="noopener">${esc(ids[n])}</a></span>` : ''}</li>`).join('');
+}
+
 function renderTestnet() {
   if (receipts) {
     $('#testnetCount').textContent = '';
@@ -1114,7 +1149,11 @@ function bind() {
   const links = new Map($$('nav a').map(a => [a.getAttribute('href').slice(1), a]));
   const io = new IntersectionObserver(
     entries => entries.forEach(en => {
-      if (!en.isIntersecting) return;
+      if (!en.isIntersecting) {
+        // Back on the hero, which has no link: clear the highlight left on Problem.
+        if (en.target.id === 'problem' && en.boundingClientRect.top >= en.rootBounds.bottom) links.forEach(a => a.removeAttribute('aria-current'));
+        return;
+      }
       links.forEach((a, id) => (id === en.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
       // On phones the section links form a scrollable strip: keep the current one in view.
       const nav = $('header nav');

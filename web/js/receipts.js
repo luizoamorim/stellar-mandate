@@ -127,6 +127,7 @@ export const confirmedReceipts = x => (x && receiptProblems(x).length === 0 ? x 
 const EXPLORER = 'https://stellar.expert/explorer/testnet/';
 export const txUrl = h => `${EXPLORER}tx/${h}`;
 export const contractUrl = id => `${EXPLORER}contract/${id}`;
+export const commitUrl = c => `https://github.com/luizoamorim/stellar-mandate/tree/${c}`;
 
 // `t` translates, `esc` escapes. Every value was validated above.
 export function receiptsMarkup(x, t, esc) {
@@ -140,7 +141,7 @@ export function receiptsMarkup(x, t, esc) {
 
   const meta = [
     `${esc(t('rc.network'))}: ${esc(x.passphrase)}`,
-    `${esc(t('rc.source'))}: ${esc(x.sourceCommit)}`,
+    `${esc(t('rc.source'))}: ${link(commitUrl(x.sourceCommit), x.sourceCommit)}`,
     `${esc(t('rc.confirmed'))}: ${when(x.confirmedAt)}`,
   ];
   let html = `<p class="hint">${esc(t('rc.lead'))}</p><div class="rc-meta">${meta.map(m => `<p class="mono rc-line">${m}</p>`).join('')}`;
@@ -177,7 +178,7 @@ export function receiptsMarkup(x, t, esc) {
       [VALUES.map(k => `${esc(t('rc.v.' + k))} <b>${s[k] === null ? esc(t('rc.unobserved')) : esc(s[k])}</b>`).join(' · '), at(s.ledger, s.observedAt)].filter(Boolean),
     )));
   }
-  if (x.operations.some(o => o.step === 'C5')) html += `<p class="hint">${esc(t('rc.prior.' + x.priorAuthorizationCheck))}</p>`;
+  if (x.operations.some(o => o.step === 'C5')) html += `<p class="hint">${esc(t('rc.c3'))}</p><p class="hint">${esc(t('rc.prior.' + x.priorAuthorizationCheck))}</p>`;
   // A scenario with no Testnet row at all is named as local simulation, never left implicit.
   for (const s of localOnly(x)) html += `<p class="hint">${esc(t('rc.local.' + s))}</p>`;
   return html;

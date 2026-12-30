@@ -215,7 +215,9 @@ export function createFlow(svg, opts) {
     if (spec.extra) for (const [id, cls] of spec.extra) refs.nodes[id]?.classList.add(cls);
     if (spec.at) {
       refs.nodes[spec.at]?.classList.add(spec.outcome);
-      if (spec.label) callout(spec.at, spec.label, spec.outcome);
+      // relabel re-translates the chip when the language changes after the step played.
+      const label = spec.relabel ? spec.relabel() : spec.label;
+      if (label) callout(spec.at, label, spec.outcome);
     }
   }
 
@@ -277,8 +279,9 @@ export function createFlow(svg, opts) {
       refs.nodes[b]?.classList.add('lit');
     }
     refs.gPacket.setAttribute('opacity', 0);
-    applied.push(spec);
-    finish(spec);
+    // Redraw the final frame on the current SVG: a language change during the
+    // animation rebuilds it, and marks made on the old nodes would be lost.
+    applyInstant(spec);
   }
 
   function setLayout(name) {
