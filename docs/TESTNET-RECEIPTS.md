@@ -1,7 +1,7 @@
 # Stellar Testnet receipts
 
 Testnet only (`Test SDF Network ; September 2015`), no real assets. Source commit `100e0336304fc1ee1431415609e0c0b16aef6bb2`. Confirmed by an internal reviewer (Codex-A), not an external audit, at 2026-12-29T04:15:11Z.
-No reproduction guide is published yet.
+[How to reproduce](https://github.com/luizoamorim/stellar-mandate/blob/main/docs/TESTNET-REPRODUCTION.md).
 
 | Scenario | Contract | Contract ID | Creation transaction | Ledger |
 |---|---|---|---|---|

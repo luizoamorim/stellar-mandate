@@ -1,0 +1,514 @@
+{
+  "schema": "mandate.run/v1",
+  "mode": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "started": "2026-12-29T03:55:55.979Z",
+  "wasm_sha256": {
+    "demo_identity": "16d7c3a9a53c54ee44bb32eda3a2e9f93a2e53133e4001de6a3aa988f2360917",
+    "mandate_gate": "f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84",
+    "executor": "ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f",
+    "rwa_token": "60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3"
+  },
+  "scenarios": [
+    {
+      "name": "revocation",
+      "namespace": "run-33dd87d8-revocation",
+      "identities": {
+        "deployer": "GABJPOX2534W5IWZU447QMWEO4GMWMVBJRL7QAAH4H2T7ORZLQ2XLNQG",
+        "issuer": "GAPVEMTN2N4F2ZLEQALBKMNFT27C7IR2SCS4F5ZU3SOU2H4R4MOVXRXX",
+        "holder": "GDPJFCBS4M4ZT7OPIST452KL4CAZGH32YL7QQBEMPLELOBNMZ5VCHMQE",
+        "nova": "GD4MY252PCM647QNAISQA3ZOBHHD6LPJOOAU7JJQ5AE4HZ4BDJEX7FZQ",
+        "ember": "GBI3NLMUCNPX5BNFQOLRZDKMB6B7PILLNYE2HUPUBMQ2ERRZH5USEVXR",
+        "relayer": "GD6HANGNI5QFHDZ3EN7M34UJVUOCI5QAECNGUISFLQYMMQMONKTCQTFE",
+        "atlas": "GDAHAC6LGS62WLOTSZWCJN76IGEQFD642XUL7YS7KNGKO4JEGXX34OKB",
+        "vega": "GCF3N5SKKTNMQPQJOHPZAEQRQZ3WUQKHE2B7INEFC7RDCJWGLD2TLEQI"
+      },
+      "contracts": {
+        "demo_identity": "CBPSGFSYFFXCIMVTNMWVZ4P2RBGWB7YH5V4HGJGIQL7FVHL2E77FJB3J",
+        "mandate_gate": "CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665",
+        "executor": "CBNG6PFAJCZU7UQOC2FXIND4B5ARA2EGA637DRRR3OXLMBIGOSOHARB7",
+        "rwa_token": "CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA"
+      },
+      "transactions": [
+        {
+          "step": "revocation:upload_mandate_gate",
+          "hash": "c69c6428a2d6de9cb39b4b8db1ee2ab819515a409957ec79b9d8e5280c94bde6",
+          "status": "SUCCESS",
+          "ledger": 6498587,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/c69c6428a2d6de9cb39b4b8db1ee2ab819515a409957ec79b9d8e5280c94bde6",
+          "returnValue": {
+            "bytes": "f7871d1a4aff5d311c15eb68a58d6007edd34c2ad5df06249691784fe2fc7b84"
+          },
+          "events": []
+        },
+        {
+          "step": "revocation:upload_executor",
+          "hash": "186ccac591f559866306228822e820a096a295e31681918e6970fb3bb9da2017",
+          "status": "SUCCESS",
+          "ledger": 6498589,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/186ccac591f559866306228822e820a096a295e31681918e6970fb3bb9da2017",
+          "returnValue": {
+            "bytes": "ceee19607dcf6bfaefb21149cbe3338a25409b59a875e017d2e5c33b0c476c1f"
+          },
+          "events": []
+        },
+        {
+          "step": "revocation:upload_rwa_token",
+          "hash": "a6e8a8a221459047f3d8895cc6e0cd073663c16c4036d7c4556b886522aa5d13",
+          "status": "SUCCESS",
+          "ledger": 6498591,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/a6e8a8a221459047f3d8895cc6e0cd073663c16c4036d7c4556b886522aa5d13",
+          "returnValue": {
+            "bytes": "60b45ce3cdda1ddec334c0a81ffffb5c8ad82b3c57f4e47d270fe50ea2e7edc3"
+          },
+          "events": []
+        },
+        {
+          "step": "revocation:deploy_demo_identity",
+          "hash": "a09072ffb2f6bce1c4333505249bdddfeb376efd48e7a164199afa6155e1cd01",
+          "status": "SUCCESS",
+          "ledger": 6498592,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/a09072ffb2f6bce1c4333505249bdddfeb376efd48e7a164199afa6155e1cd01",
+          "returnValue": {
+            "address": "CBPSGFSYFFXCIMVTNMWVZ4P2RBGWB7YH5V4HGJGIQL7FVHL2E77FJB3J"
+          },
+          "events": []
+        },
+        {
+          "step": "revocation:deploy_mandate_gate",
+          "hash": "d43d315c6b233a07fe1bcde436506024700b046ad8f277f5780961dded229ac4",
+          "status": "SUCCESS",
+          "ledger": 6498594,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/d43d315c6b233a07fe1bcde436506024700b046ad8f277f5780961dded229ac4",
+          "returnValue": {
+            "address": "CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665"
+          },
+          "events": []
+        },
+        {
+          "step": "revocation:deploy_executor",
+          "hash": "87deef1c21fbf961eeeb48396cc1f07274533110cccdd81b83b30b162791d569",
+          "status": "SUCCESS",
+          "ledger": 6498596,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/87deef1c21fbf961eeeb48396cc1f07274533110cccdd81b83b30b162791d569",
+          "returnValue": {
+            "address": "CBNG6PFAJCZU7UQOC2FXIND4B5ARA2EGA637DRRR3OXLMBIGOSOHARB7"
+          },
+          "events": []
+        },
+        {
+          "step": "revocation:deploy_rwa_token",
+          "hash": "5ae1d97495a719fc5e2153b650773f3ff0dbcbe87d31bfe9a02b3456b4dda097",
+          "status": "SUCCESS",
+          "ledger": 6498598,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/5ae1d97495a719fc5e2153b650773f3ff0dbcbe87d31bfe9a02b3456b4dda097",
+          "returnValue": {
+            "address": "CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA"
+          },
+          "events": [
+            {
+              "contract": "CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA",
+              "topics": [
+                "compliance_set",
+                "CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665"
+              ],
+              "data": {}
+            },
+            {
+              "contract": "CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA",
+              "topics": [
+                "identity_verifier_set",
+                "CBPSGFSYFFXCIMVTNMWVZ4P2RBGWB7YH5V4HGJGIQL7FVHL2E77FJB3J"
+              ],
+              "data": {}
+            }
+          ]
+        },
+        {
+          "step": "revocation:set_eligible_holder",
+          "hash": "b641f5542cfb467cd827b4514610cb516acf7a8bf73e610ec67d561674df3661",
+          "status": "SUCCESS",
+          "ledger": 6498600,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/b641f5542cfb467cd827b4514610cb516acf7a8bf73e610ec67d561674df3661",
+          "returnValue": "void",
+          "events": [
+            {
+              "contract": "CBPSGFSYFFXCIMVTNMWVZ4P2RBGWB7YH5V4HGJGIQL7FVHL2E77FJB3J",
+              "topics": [
+                "eligibility_changed",
+                "GDPJFCBS4M4ZT7OPIST452KL4CAZGH32YL7QQBEMPLELOBNMZ5VCHMQE"
+              ],
+              "data": {
+                "eligible": true
+              }
+            }
+          ]
+        },
+        {
+          "step": "revocation:set_eligible_atlas",
+          "hash": "e1b53d81f9b9475b4b7540e5def56cfb00630c38f11ed1b2107c8c2ee72cae64",
+          "status": "SUCCESS",
+          "ledger": 6498602,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/e1b53d81f9b9475b4b7540e5def56cfb00630c38f11ed1b2107c8c2ee72cae64",
+          "returnValue": "void",
+          "events": [
+            {
+              "contract": "CBPSGFSYFFXCIMVTNMWVZ4P2RBGWB7YH5V4HGJGIQL7FVHL2E77FJB3J",
+              "topics": [
+                "eligibility_changed",
+                "GDAHAC6LGS62WLOTSZWCJN76IGEQFD642XUL7YS7KNGKO4JEGXX34OKB"
+              ],
+              "data": {
+                "eligible": true
+              }
+            }
+          ]
+        },
+        {
+          "step": "revocation:set_eligible_vega",
+          "hash": "578710d0399647bb3d2a45db2fb9221407ba0e86d62c1f080cae9036097c99a0",
+          "status": "SUCCESS",
+          "ledger": 6498604,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/578710d0399647bb3d2a45db2fb9221407ba0e86d62c1f080cae9036097c99a0",
+          "returnValue": "void",
+          "events": [
+            {
+              "contract": "CBPSGFSYFFXCIMVTNMWVZ4P2RBGWB7YH5V4HGJGIQL7FVHL2E77FJB3J",
+              "topics": [
+                "eligibility_changed",
+                "GCF3N5SKKTNMQPQJOHPZAEQRQZ3WUQKHE2B7INEFC7RDCJWGLD2TLEQI"
+              ],
+              "data": {
+                "eligible": true
+              }
+            }
+          ]
+        },
+        {
+          "step": "revocation:mint_1000",
+          "hash": "82302e0730b1f1e10e9425e522797068da1c83143480caae602ea40bc147c881",
+          "status": "SUCCESS",
+          "ledger": 6498606,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/82302e0730b1f1e10e9425e522797068da1c83143480caae602ea40bc147c881",
+          "returnValue": "void",
+          "events": [
+            {
+              "contract": "CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA",
+              "topics": [
+                "mint",
+                "GDPJFCBS4M4ZT7OPIST452KL4CAZGH32YL7QQBEMPLELOBNMZ5VCHMQE"
+              ],
+              "data": {
+                "amount": "1000"
+              }
+            }
+          ]
+        },
+        {
+          "step": "revocation:approve_400",
+          "hash": "c3649fbdbf0928049706423dc7abed3bfe4576d9eede1dd638b82dc4cbb9f0b8",
+          "status": "SUCCESS",
+          "ledger": 6498608,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/c3649fbdbf0928049706423dc7abed3bfe4576d9eede1dd638b82dc4cbb9f0b8",
+          "returnValue": "void",
+          "events": [
+            {
+              "contract": "CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA",
+              "topics": [
+                "approve",
+                "GDPJFCBS4M4ZT7OPIST452KL4CAZGH32YL7QQBEMPLELOBNMZ5VCHMQE",
+                "CBNG6PFAJCZU7UQOC2FXIND4B5ARA2EGA637DRRR3OXLMBIGOSOHARB7"
+              ],
+              "data": {
+                "amount": "400",
+                "live_until_ledger": 6548606
+              }
+            }
+          ]
+        },
+        {
+          "step": "revocation:issue_1",
+          "hash": "039c8eaae1a9ed5aad4566198145c36e3194be1af1a54574b7c4d1c00e7ae8b1",
+          "status": "SUCCESS",
+          "ledger": 6498610,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/039c8eaae1a9ed5aad4566198145c36e3194be1af1a54574b7c4d1c00e7ae8b1",
+          "returnValue": "void",
+          "events": [
+            {
+              "contract": "CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665",
+              "topics": [
+                "mandate_issued",
+                1
+              ],
+              "data": {
+                "expires": 6500606,
+                "v": 1
+              }
+            }
+          ]
+        },
+        {
+          "step": "revocation:issue_2",
+          "hash": "d5b28a39c05e1a521a0dfee4c469eddae9ecbd062310cb6e758418dc62568ae8",
+          "status": "SUCCESS",
+          "ledger": 6498612,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/d5b28a39c05e1a521a0dfee4c469eddae9ecbd062310cb6e758418dc62568ae8",
+          "returnValue": "void",
+          "events": [
+            {
+              "contract": "CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665",
+              "topics": [
+                "mandate_issued",
+                2
+              ],
+              "data": {
+                "expires": 6500606,
+                "v": 1
+              }
+            }
+          ]
+        },
+        {
+          "step": "revocation:nova_50_a",
+          "hash": "08fdf51e06a3f4bcf5706c96adb6de7c6056d6055e3f649b907168a60d11dc7c",
+          "status": "SUCCESS",
+          "ledger": 6498614,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/08fdf51e06a3f4bcf5706c96adb6de7c6056d6055e3f649b907168a60d11dc7c",
+          "returnValue": {
+            "u64": "18008862255922037917"
+          },
+          "events": [
+            {
+              "contract": "CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665",
+              "topics": [
+                "mandate_executed",
+                1
+              ],
+              "data": {
+                "amount": "50",
+                "seq_after": 1,
+                "v": 1
+              }
+            },
+            {
+              "contract": "CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA",
+              "topics": [
+                "transfer",
+                "GDPJFCBS4M4ZT7OPIST452KL4CAZGH32YL7QQBEMPLELOBNMZ5VCHMQE",
+                "GDAHAC6LGS62WLOTSZWCJN76IGEQFD642XUL7YS7KNGKO4JEGXX34OKB"
+              ],
+              "data": "50"
+            }
+          ]
+        },
+        {
+          "step": "revocation:ember_50",
+          "hash": "fe232b8bddb340072709002a6a5f1e5fb8af6c28664e356d3e7b6f7754e63027",
+          "status": "SUCCESS",
+          "ledger": 6498616,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/fe232b8bddb340072709002a6a5f1e5fb8af6c28664e356d3e7b6f7754e63027",
+          "returnValue": {
+            "u64": "15622847899457851446"
+          },
+          "events": [
+            {
+              "contract": "CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665",
+              "topics": [
+                "mandate_executed",
+                2
+              ],
+              "data": {
+                "amount": "50",
+                "seq_after": 1,
+                "v": 1
+              }
+            },
+            {
+              "contract": "CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA",
+              "topics": [
+                "transfer",
+                "GDPJFCBS4M4ZT7OPIST452KL4CAZGH32YL7QQBEMPLELOBNMZ5VCHMQE",
+                "GDAHAC6LGS62WLOTSZWCJN76IGEQFD642XUL7YS7KNGKO4JEGXX34OKB"
+              ],
+              "data": "50"
+            }
+          ]
+        },
+        {
+          "step": "revocation:revoke_2",
+          "hash": "77088cc922878669c32a077d4ddf18e684ce0d92d49cb2a3c9a18644cf833eb0",
+          "status": "SUCCESS",
+          "ledger": 6498619,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/77088cc922878669c32a077d4ddf18e684ce0d92d49cb2a3c9a18644cf833eb0",
+          "returnValue": "void",
+          "events": [
+            {
+              "contract": "CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665",
+              "topics": [
+                "mandate_revoked",
+                2
+              ],
+              "data": {
+                "seq": 1,
+                "v": 1
+              }
+            }
+          ]
+        },
+        {
+          "step": "revocation:nova_50_after_revoke",
+          "hash": "46227bd5dda29c1d769762975d6983a6b3ab5aa9f7cd2aededc83b050598be93",
+          "status": "SUCCESS",
+          "ledger": 6498621,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/46227bd5dda29c1d769762975d6983a6b3ab5aa9f7cd2aededc83b050598be93",
+          "returnValue": {
+            "u64": "15365676124800055065"
+          },
+          "events": [
+            {
+              "contract": "CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665",
+              "topics": [
+                "mandate_executed",
+                1
+              ],
+              "data": {
+                "amount": "50",
+                "seq_after": 2,
+                "v": 1
+              }
+            },
+            {
+              "contract": "CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA",
+              "topics": [
+                "transfer",
+                "GDPJFCBS4M4ZT7OPIST452KL4CAZGH32YL7QQBEMPLELOBNMZ5VCHMQE",
+                "GDAHAC6LGS62WLOTSZWCJN76IGEQFD642XUL7YS7KNGKO4JEGXX34OKB"
+              ],
+              "data": "50"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "check": "code demo_identity already installed",
+          "ok": true
+        },
+        {
+          "check": "gate config and token wiring",
+          "ok": true
+        },
+        {
+          "check": "issue without issuer refused",
+          "ok": true,
+          "class": "network_simulation"
+        },
+        {
+          "check": "pre-signed order refused after revocation (Gate #10)",
+          "ok": true,
+          "class": "network_simulation",
+          "entry_sha256": "efc0bd5b8487eb0c7430a68299708ec21e5d3179ef4eb55dffa3e78f1da9d3d0",
+          "latest_ledger": 6498619,
+          "revoke_ledger": 6498619
+        },
+        {
+          "check": "over cap (Gate #12)",
+          "ok": true,
+          "class": "network_simulation"
+        },
+        {
+          "check": "other recipient (Gate #9)",
+          "ok": true,
+          "class": "network_simulation"
+        },
+        {
+          "check": "agent authorization missing",
+          "ok": true,
+          "class": "network_simulation"
+        }
+      ],
+      "vectors": [
+        {
+          "after": "bootstrap",
+          "holder": "1000",
+          "atlas": "0",
+          "allowance": "400",
+          "spent_nova": "0",
+          "spent_ember": "0",
+          "seq_nova": 0,
+          "seq_ember": 0,
+          "ember_revoked": false
+        },
+        {
+          "after": "nova_50_a",
+          "holder": "950",
+          "atlas": "50",
+          "allowance": "350",
+          "spent_nova": "50",
+          "spent_ember": "0",
+          "seq_nova": 1,
+          "seq_ember": 0,
+          "ember_revoked": false
+        },
+        {
+          "after": "ember_50",
+          "holder": "900",
+          "atlas": "100",
+          "allowance": "300",
+          "spent_nova": "50",
+          "spent_ember": "50",
+          "seq_nova": 1,
+          "seq_ember": 1,
+          "ember_revoked": false
+        },
+        {
+          "after": "revoke_2",
+          "holder": "900",
+          "atlas": "100",
+          "allowance": "300",
+          "spent_nova": "50",
+          "spent_ember": "50",
+          "seq_nova": 1,
+          "seq_ember": 1,
+          "ember_revoked": true
+        },
+        {
+          "after": "refused_after_revoke",
+          "holder": "900",
+          "atlas": "100",
+          "allowance": "300",
+          "spent_nova": "50",
+          "spent_ember": "50",
+          "seq_nova": 1,
+          "seq_ember": 1,
+          "ember_revoked": true
+        },
+        {
+          "after": "nova_50_after_revoke",
+          "holder": "850",
+          "atlas": "150",
+          "allowance": "250",
+          "spent_nova": "100",
+          "spent_ember": "50",
+          "seq_nova": 2,
+          "seq_ember": 1,
+          "ember_revoked": true
+        }
+      ],
+      "presigned": {
+        "agent": "GBI3NLMUCNPX5BNFQOLRZDKMB6B7PILLNYE2HUPUBMQ2ERRZH5USEVXR",
+        "mandate": 2,
+        "seq": 1,
+        "amount": "50",
+        "signed_at_ledger": 6498616,
+        "expires_ledger": 6498796,
+        "preimage_sha256": "823c04eeae821003a260768eeba8a34dab561b53853036d00306f1785e7426da",
+        "entry_sha256": "efc0bd5b8487eb0c7430a68299708ec21e5d3179ef4eb55dffa3e78f1da9d3d0",
+        "ed25519_verified": true,
+        "enforce_simulation_while_active": "success",
+        "forged_signature": "refused"
+      },
+      "verdict": "PASS"
+    }
+  ]
+}

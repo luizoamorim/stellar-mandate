@@ -43,11 +43,11 @@ node tools/build-dist.mjs
 shasum -a 256 dist/mandate-site.tar
 ```
 
-Reference values for the web tree (unchanged since commit `97608fc8`):
+Reference values for the web tree at commit `b723f1f1`, which added the Testnet receipts:
 
-- 93 tests;
-- 19 distributed files;
-- archive SHA-256 `877385f9c951da763a19ae49193d51ae2fb62ff71e5e3f02f15b4e927680e088`.
+- 103 tests;
+- 21 distributed files;
+- archive SHA-256 `692194643c18316a60412047b468d108e9224589be9dc96886215cce7ce75408`.
 
 Two builds from the same sources are byte-identical. Only `web/dist/site` is a web root, because the full `web/` directory also holds development files and synthetic data.
 

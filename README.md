@@ -8,6 +8,17 @@ Mandate is a Stellar prototype for token issuers and treasury developers. Four S
 
 > **Project status.** Built for Stellar Hacks Full Orbit. Local tests exercise native contracts and compiled Wasm. The browser simulates both agents without signing or submitting transactions. On Stellar Testnet: 4 of 4 contract Wasm modules uploaded (Demo Identity, Mandate Gate, Executor and RWA Token), 4 contract instances created and 11 included transactions in the selective revocation scenario. According to the demo run record, Ember's earlier order was refused in a simulation against the live Testnet state; it was never submitted and is not a transaction. The control scenario was not run on Testnet; it is a local simulation only. Every hash and ID is listed in [docs/TESTNET-RECEIPTS.md](docs/TESTNET-RECEIPTS.md), confirmed by an internal reviewer (Codex-A), not an external audit. IDs and hashes in examples and fixtures may be synthetic. See [what has been verified](#three-levels-of-execution).
 
+## For Judges
+
+- **Try the interactive demo:** <https://stellar-mandate.vercel.app/>, or run it locally with `node web/tools/build-dist.mjs && node web/tools/serve-dist.mjs` ([how to run](#how-to-run)). The demo is a browser simulation with scripted agents.
+- **Verify the on-chain evidence:** four contracts and 19 Testnet transactions, with explorer links. Read [Level 1 of the Testnet reproduction guide](docs/TESTNET-REPRODUCTION.md#level-1--verify-the-existing-on-chain-evidence) (about 2 minutes, no installation). Live Testnet reads have [time limits](docs/TESTNET-REPRODUCTION.md#time-limits): the allowance expires around 2027-01-01, and contract data and RPC history around 2027-01-05. After that, use the committed record and the offline replay.
+- **Reproduce the experiment:**
+  - locally, with the tests and the control scenario;
+  - on Stellar Testnet, with your own new accounts and contract instances, using [`scripts/testnet-runner/`](scripts/testnet-runner/).
+
+  See [docs/TESTNET-REPRODUCTION.md](docs/TESTNET-REPRODUCTION.md).
+- **Understand the trust assumptions:** the [trust model](#trust-model) and the [limitations](#limitations). The refusal of Ember's earlier order happened in a Testnet simulation, not in a ledger transaction.
+
 ## The problem
 
 The holder needs to stop an earlier order without interrupting other payments.
@@ -97,7 +108,7 @@ The table distinguishes two local environments from the Testnet receipts.
 
 | Level | What actually runs | Signatures | Status |
 |---|---|---|---|
-| **Browser simulation** (`web/`) | A JavaScript model of the two journeys, with the same values as the contracts | None. Prepared orders are simulated. | 93 unit tests, 284 browser checks on the source and 278 on the built site, all passing |
+| **Browser simulation** (`web/`) | A JavaScript model of the two journeys, with the same values as the contracts | None. Prepared orders are simulated. | 103 unit tests, 284 browser checks on the source and 278 on the built site, all passing |
 | **Local Soroban host** (`integration-tests/`) | The four contracts, natively and as compiled Wasm, on `soroban-env-host` 28.0.2 | Real Ed25519 signatures with test keys generated for each run | Full contract suites passing in both modes (below) |
 | **Stellar Testnet** (`scripts/testnet/`, `infra/testnet/`) | Only the transactions listed in the receipts. Steps without a receipt were not run on Testnet. | Testnet accounts, no real assets | On Stellar Testnet: 4 of 4 contract Wasm modules uploaded (Demo Identity, Mandate Gate, Executor and RWA Token), 4 contract instances created and 11 included transactions in the selective revocation scenario. According to the demo run record, Ember's earlier order was refused in a simulation against the live Testnet state; it was never submitted and is not a transaction. The control scenario was not run on Testnet; it is a local simulation only. See the [receipts](docs/TESTNET-RECEIPTS.md). |
 
@@ -152,6 +163,7 @@ These hashes identify files. They are not contract IDs. The [reproduction guide]
 | `dist/mandate-interfaces/` | Versioned interface packages v1 and v2: Wasm, specs, ABI and checksums |
 | `web/` | Browser demo, static packaging (`web/tools/`) and test suites |
 | `scripts/testnet/`, `infra/testnet/`, `tests/testnet/` | Offline Testnet tooling (`mt7`), deployment plan, schemas and synthetic fixtures |
+| `scripts/testnet-runner/`, `evidence/testnet-revocation/` | The runner that executed the Testnet revocation journey, and the record of that run |
 | `scripts/*.sh`, `scripts/lib/` | Reproducible build and test scripts for the contracts |
 | `reference/`, `spikes/`, `evidence/`, `results.txt` | Frozen reference implementation, the design spike and hash-pinned historical evidence |
 | `docs/` | [Documentation index](docs/README.md), interface specifications and engineering reports |
@@ -160,6 +172,7 @@ These hashes identify files. They are not contract IDs. The [reproduction guide]
 
 - [Reproduce the results](docs/REPRODUCE.md)
 - [Testnet receipts](docs/TESTNET-RECEIPTS.md) and [evidence register](docs/TESTNET-EVIDENCE.md)
+- [Reproduce the Testnet journey](docs/TESTNET-REPRODUCTION.md)
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Third-party notices](THIRD-PARTY-NOTICES.md)
 - Stellar documentation: [authorization](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization), [testing contract authorization](https://developers.stellar.org/docs/build/guides/testing/test-contract-auth), [SEP-57](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0057.md)
 
