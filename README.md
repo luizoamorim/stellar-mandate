@@ -1,4 +1,4 @@
-# Mandate
+# Mandate — Token-Level Authorization for Autonomous Payments
 
 **Two agents share one allowance. Revoke one mandate and keep the other agent running.**
 
@@ -6,12 +6,37 @@ Created by [@luizoamorim](https://github.com/luizoamorim) for Stellar Hacks Full
 
 Mandate is a Stellar prototype for token issuers and treasury developers. Four Soroban contracts let a token check delegated authority at settlement. In the demo, Nova and Ember use the same gateway. The holder revokes Ember’s mandate after Ember prepares a payment. The token rejects that payment, and Nova's next payment succeeds.
 
+**Where the authorization is enforced.** Spending limits for agents are often enforced by the wallet, client or agent framework that signs the payment. The token then sees only an allowance, so the policy covers only payments that pass through that software. Mandate enforces the policy on the token's own transfer path: at settlement, the token's compliance hook asks the Mandate Gate whether this agent may make this exact payment, whoever submits the transaction.
+
+| | Authorization in the wallet | Authorization by the token at settlement (Mandate) |
+|---|---|---|
+| Where the check runs | In the software that signs, before the transaction is sent | Inside the token's `transfer_from`, through its compliance hook |
+| What the token knows | One allowance per spender | The same allowance, plus one mandate per agent: payee, cap, expiry and sequence |
+| Stopping one of two agents that share a spender | Reset the allowance, which stops both, or rely on the wallet to stop signing | Revoke that agent's mandate. The spender, the allowance and the other agent keep working |
+| An order already signed before the revocation | The wallet can no longer stop it while the allowance remains | The token rejects it |
+
+The two approaches can be combined. This compares where the check runs; it is not a claim that Mandate is the only project to enforce policy at the token.
+
 > **Project status.** Built for Stellar Hacks Full Orbit. Local tests exercise native contracts and compiled Wasm. The browser simulates both agents without signing or submitting transactions. On Stellar Testnet: 19 confirmed transactions: 4 of 4 contract Wasm modules uploaded (Demo Identity, Mandate Gate, Executor and RWA Token), 4 contract instances created and 11 contract invocations in the selective revocation scenario. According to the demo run record, Ember's earlier order was refused in a simulation against the live Testnet state; it was never submitted and is not a transaction. The control scenario was not run on Testnet; it is a local simulation only. Every hash and ID is listed in [docs/TESTNET-RECEIPTS.md](docs/TESTNET-RECEIPTS.md), confirmed by an internal reviewer (Codex-A), not an external audit. IDs and hashes in examples and fixtures may be synthetic. See [what has been verified](#three-levels-of-execution).
 
 ## For Judges
 
+- **Watch the official video:** <https://youtu.be/qIjIX6bQRgs>. **DoraHacks submission:** <https://dorahacks.io/buidl/57678>.
 - **Try the interactive demo:** <https://stellar-mandate.vercel.app/>, or run it locally with `node web/tools/build-dist.mjs && node web/tools/serve-dist.mjs` ([how to run](#how-to-run)). The demo is a browser simulation with scripted agents.
-- **Verify the on-chain evidence:** four contracts and 19 confirmed Testnet transactions (1 earlier code upload, U1, and 18 in the revocation journey, R3), with explorer links. Read [Level 1 of the Testnet reproduction guide](docs/TESTNET-REPRODUCTION.md#level-1--verify-the-existing-on-chain-evidence) (about 2 minutes, no installation). Live Testnet reads have [time limits](docs/TESTNET-REPRODUCTION.md#time-limits): the allowance expires around 2027-01-01, and contract data and RPC history around 2027-01-05. After that, use the committed record and the offline replay.
+- **Verify the on-chain evidence:** four contracts and 19 confirmed Testnet transactions (1 earlier code upload, U1, and 18 in the revocation journey, R3), with explorer links. Read [Level 1 of the Testnet reproduction guide](docs/TESTNET-REPRODUCTION.md#level-1--verify-the-existing-on-chain-evidence) (about 2 minutes, no installation). Live Testnet reads have [time limits](docs/TESTNET-REPRODUCTION.md#time-limits). Both mandates expired after ledger 6,500,606 on 2026-12-29. The allowance expires around 2027-01-01. The instances and stored mandate records reach their TTL around 2027-01-05, when the run’s transactions also begin to leave the public RPC history. Other entries have separate lifetimes. After that, use the committed record and the offline replay.
+  - **The four historical Testnet contracts:**
+
+    | Contract | Testnet contract ID |
+    |---|---|
+    | Demo Identity | [`CBPSGFSYFFXCIMVTNMWVZ4P2RBGWB7YH5V4HGJGIQL7FVHL2E77FJB3J`](https://stellar.expert/explorer/testnet/contract/CBPSGFSYFFXCIMVTNMWVZ4P2RBGWB7YH5V4HGJGIQL7FVHL2E77FJB3J) |
+    | Mandate Gate | [`CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665`](https://stellar.expert/explorer/testnet/contract/CB2ZKY4F7AGXMVKDH6SIXIK6MQHASN6MWML3WHHE37PPFTCHA2QVX665) |
+    | Executor | [`CBNG6PFAJCZU7UQOC2FXIND4B5ARA2EGA637DRRR3OXLMBIGOSOHARB7`](https://stellar.expert/explorer/testnet/contract/CBNG6PFAJCZU7UQOC2FXIND4B5ARA2EGA637DRRR3OXLMBIGOSOHARB7) |
+    | RWA Token (MDA) | [`CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA`](https://stellar.expert/explorer/testnet/contract/CDDDVWKNGSVTCU7EAJ5OMFJOGKIEBVH6UDVFIF7PBJXBGL75VHIZFEJA) |
+
+  - **The revocation:** the holder revokes Ember's mandate M-02, and only that one, in transaction [`77088cc9…`](https://stellar.expert/explorer/testnet/tx/77088cc922878669c32a077d4ddf18e684ce0d92d49cb2a3c9a18644cf833eb0) (ledger 6498619, event `mandate_revoked`).
+  - **Nova's later payment:** Nova pays 50 again through the same Executor in transaction [`46227bd5…`](https://stellar.expert/explorer/testnet/tx/46227bd5dda29c1d769762975d6983a6b3ab5aa9f7cd2aededc83b050598be93) (ledger 6498621, events `mandate_executed` and `transfer`).
+  - Ember's prepared order, between those two steps, has no transaction. According to the run record, it was refused in a simulation against the live Testnet state and never submitted.
+- **Code time to live, separate maintenance:** on 2026-12-31, after the demonstration and in a separate maintenance round, four `ExtendFootprintTTL` transactions extended the time to live of the four contract Wasm codes to ledger 7,121,006 (an estimated 2027-02-03). They are not among the 19 demonstration transactions above. The maintenance extended only the four Wasm code entries. It did not extend the instances, contract data, allowance or mandates, and it did not change the historical record. They keep the code available for a new, independent Testnet run. Maintenance transactions: [`0cb5b20d…`](https://stellar.expert/explorer/testnet/tx/0cb5b20d10c2c4b55705259060e76640ef40800f94651f8de8684d73de104bf4) (Demo Identity), [`2b3ba131…`](https://stellar.expert/explorer/testnet/tx/2b3ba131c017e4b5925398adb908da663ab0211c3527ddd6a691aed4003699b0) (Mandate Gate), [`c6007f5f…`](https://stellar.expert/explorer/testnet/tx/c6007f5fb2538162100c2d83c550b133514c380166b6819bea5670cc58a02b1a) (Executor), [`b5043add…`](https://stellar.expert/explorer/testnet/tx/b5043add9e31887a14db4e3c388328ce4ec41ac2fda0d20e4eded77977b74511) (RWA Token).
 - **Reproduce the experiment:**
   - locally, with the tests and the control scenario;
   - on Stellar Testnet, with your own new accounts and contract instances, using [`scripts/testnet-runner/`](scripts/testnet-runner/).
