@@ -24,20 +24,23 @@ export function coverage(x) {
   return { uploaded, instances, scenarios };
 }
 
-// One plain sentence about the Testnet state, from the index alone.
+// One plain sentence about the Testnet state, from the index alone. Every row
+// with a transaction hash is one confirmed transaction: code uploads, instance
+// creations and contract invocations (the scenario steps).
 export function summary(x) {
   const { uploaded, instances, scenarios } = coverage(x);
+  const confirmed = [x.uploads, x.contracts, x.operations].reduce((n, rows) => n + rows.filter(r => r.txHash).length, 0);
   const parts = [];
   if (uploaded.length) parts.push(`${uploaded.length} of 4 contract Wasm modules uploaded (${list(uploaded.map(n => NAMES[n]))})`);
   if (instances) parts.push(`${instances} contract instance${instances === 1 ? '' : 's'} created`);
-  for (const r of scenarios) parts.push(`${r.steps} included transaction${r.steps === 1 ? '' : 's'} in the ${SCENARIO[r.s]} scenario`);
+  for (const r of scenarios) parts.push(`${r.steps} contract invocation${r.steps === 1 ? '' : 's'} in the ${SCENARIO[r.s]} scenario`);
   const missing = [];
   if (!instances) missing.push('no contract instance has been created');
   if (!scenarios.length) missing.push('no scenario has run on Testnet');
   const notes = [];
   if (x.operations.some(o => o.step === 'C5' && o.result === 'simulation_refused')) notes.push("According to the demo run record, Ember's earlier order was refused in a simulation against the live Testnet state; it was never submitted and is not a transaction.");
   for (const sc of localOnly(x)) notes.push(`The ${SCENARIO[sc]} scenario was not run on Testnet; it is a local simulation only.`);
-  return `On Stellar Testnet: ${list(parts)}.${missing.length ? ` ${missing.join(' and ').replace(/^./, c => c.toUpperCase())} yet.` : ''}${notes.map(n => ' ' + n).join('')}`;
+  return `On Stellar Testnet: ${confirmed} confirmed transaction${confirmed === 1 ? '' : 's'}: ${list(parts)}.${missing.length ? ` ${missing.join(' and ').replace(/^./, c => c.toUpperCase())} yet.` : ''}${notes.map(n => ' ' + n).join('')}`;
 }
 
 const REVIEW = 'confirmed by an internal reviewer (Codex-A), not an external audit';

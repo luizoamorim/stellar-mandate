@@ -53,13 +53,13 @@ test('the repository statements match the receipts index', () => {
 test('a single upload is described as exactly that', () => {
   const x = uploadOnly();
   assert.deepEqual(receiptProblems(x), []);
-  assert.equal(summary(x), 'On Stellar Testnet: 1 of 4 contract Wasm modules uploaded (Demo Identity). No contract instance has been created and no scenario has run on Testnet yet.');
+  assert.equal(summary(x), 'On Stellar Testnet: 1 confirmed transaction: 1 of 4 contract Wasm modules uploaded (Demo Identity). No contract instance has been created and no scenario has run on Testnet yet.');
   const edits = docEdits(x);
   assert.ok(!edits.some(e => e.from.includes('planned, not executed')), 'deployment order stays planned without instances');
   assert.ok(!edits.some(e => e.from.includes('planned Testnet demonstration')), 'no scenario claim without operations');
   const dir = pristine();
   try {
-    for (const [, text] of planDocs(dir, x)) assert.doesNotMatch(text, /instances? created|included transaction/);
+    for (const [, text] of planDocs(dir, x)) assert.doesNotMatch(text, /instances? created|contract invocation/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -68,8 +68,8 @@ test('full receipts replace every "not deployed" statement and nothing else', ()
   assert.deepEqual(receiptProblems(x), []);
   const s = summary(x);
   assert.match(s, /4 of 4 contract Wasm modules uploaded/);
-  assert.match(s, /\d+ included transactions? in the control scenario/);
-  assert.match(s, /\d+ included transactions? in the selective revocation scenario/);
+  assert.match(s, /\d+ contract invocations? in the control scenario/);
+  assert.match(s, /\d+ contract invocations? in the selective revocation scenario/);
   assert.doesNotMatch(s, /yet\./);
   const dir = pristine();
   let files;

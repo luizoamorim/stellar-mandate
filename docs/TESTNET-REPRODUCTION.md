@@ -178,7 +178,7 @@ Open <http://127.0.0.1:8090/> and select **Run interactive demo**. The browser s
 ### 2.2 Web tests and contract package checks
 
 ```sh
-(cd web && node --test 'tests/*.test.mjs')                       # 103 tests
+(cd web && node --test 'tests/*.test.mjs')                       # 106 tests
 (cd dist/mandate-interfaces/v2 && shasum -a 256 -c SHA256SUMS)   # 17 files OK
 scripts/testnet/mt7 artifacts check-set --set-id task-005        # bytes, ABI and metadata of the four v2 Wasm
 ```

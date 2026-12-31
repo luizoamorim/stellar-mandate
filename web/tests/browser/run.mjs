@@ -274,6 +274,18 @@ await run('guided', async () => {
   m = await metrics(page);
   check('step 6: state unchanged by the rejection', m.holder === 900 && m.allowance === 300 && m.ember === 50, JSON.stringify(m));
   check('trace states that the check order is didactic', /didactic/i.test(await txt(page, '.trace')));
+  // Regression: the not-evaluated rows once shared the skip link's class and were pulled off-screen.
+  const rows = await page.evaluate(() => {
+    const li = [...document.querySelectorAll('#trace li')];
+    const box = li.map(l => l.getBoundingClientRect());
+    return {
+      total: li.length,
+      skipped: li.filter(l => l.querySelector('.mk')?.textContent === '–').length,
+      inFlow: li.every(l => getComputedStyle(l).position === 'static'),
+      ordered: box.every((r, i) => r.height > 0 && (i === 0 || r.top >= box[i - 1].bottom - 1)),
+    };
+  });
+  check('step 6: checks not evaluated after the rejection stay listed, in order and in the page flow', rows.skipped > 0 && rows.inFlow && rows.ordered, JSON.stringify(rows));
   await toDemo(page);
   await shot(page, '06-desktop-step6-rejected');
   await next(page);
@@ -638,6 +650,10 @@ await run('mobile', async () => {
 await run('keyboard', async () => {
   const s = await open(REDUCED);
   const { page } = s;
+  const hidden = await page.evaluate(() => document.querySelector('.skip-link').getBoundingClientRect().bottom <= 0);
+  await page.keyboard.press('Tab');
+  const skip = await page.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); return { href: a.getAttribute('href'), top: r.top, bottom: r.bottom }; });
+  check('keyboard: the skip link is off-screen until the first Tab, then visible and pointing to the demo', hidden && skip.href === '#demo' && skip.top >= 0 && skip.bottom <= 120, JSON.stringify(skip));
   await page.focus('[data-mode=guided]');
   await page.keyboard.press('ArrowRight');
   check('arrow keys move the mode radio group', (await page.getAttribute('[data-mode=free]', 'aria-checked')) === 'true' && (await page.evaluate(() => document.activeElement.dataset.mode)) === 'free');

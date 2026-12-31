@@ -49,6 +49,8 @@ Reference values for the web tree at commit `b723f1f1`, which added the Testnet 
 - 21 distributed files;
 - archive SHA-256 `692194643c18316a60412047b468d108e9224589be9dc96886215cce7ce75408`.
 
+The current web tree has 106 tests. The values above belong to `b723f1f1` and are kept as recorded.
+
 Two builds from the same sources are byte-identical. Only `web/dist/site` is a web root, because the full `web/` directory also holds development files and synthetic data.
 
 The browser suite drives an existing Chrome or Chromium through the development dependency `playwright-core` 1.57.0, which is pinned in `web/package-lock.json`. On a connected machine, install it from `web/` with `npm ci --ignore-scripts --no-audit --no-fund`. The runner never downloads a browser. If the default Chrome channel is unavailable, set `MANDATE_BROWSER_PATH` to a Chromium executable.
@@ -58,7 +60,7 @@ npm run test:browser        # source tree
 npm run test:browser:dist   # build, then the same suite on the built site
 ```
 
-The reference run passed 284 checks on the source and 278 on the built site, on Chrome in macOS (arm64). Both runs cover nine viewports, two languages and two motion preferences. The built site does not include the inactive feed reader. Its run therefore checks that the reader is absent instead of running the seven reader cases that exist only in the source.
+The reference run of the current tree passed 280 of 280 checks on the built site, on Chrome in macOS (arm64). It covers nine viewports, two languages and two motion preferences. On the source tree 285 of 286 pass: one of the reader cases still expects the "Not available" panel shown before the Testnet receipts were added. The built site does not include the inactive feed reader. Its run therefore checks that the reader is absent instead of running the seven reader cases that exist only in the source.
 
 ## 3. Verify the contract package and the offline tooling
 
